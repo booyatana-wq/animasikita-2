@@ -64,3 +64,4 @@ textarea { flex: 1; min-width: 300px; resize: vertical; line-height: 1.4; }
 .sheet { max-height: 92vh; overflow-y: auto; }
 .sheet h3 { margin: 6px 0 0; font-size: 14px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
 .sheet select { flex: 1; }
+.pending { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; } .pend { display: inline-flex; gap: 8px; align-items: center; }

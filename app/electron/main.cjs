@@ -107,7 +107,7 @@ ipcMain.handle('agent:create', (e, form) => {
 ipcMain.handle('agent:resume', (e, slug) => {
   if (busy()) return { ok: false, error: `${busy()} is already running` };
   if (typeof slug !== 'string' || !ID.test(slug)) return { ok: false, error: 'bad slug' };
-  const sess = sessions()[slug];
+  const sess = (sessions()[slug] || {}).id;
   if (!sess) return { ok: false, error: `tidak ada sesi agent tersimpan untuk ${slug}` };
   const cli = cliPath();
   if (!cli || !fs.existsSync(cli)) return { ok: false, error: 'Claude Code CLI tidak ditemukan: isi path-nya di Settings' };
@@ -116,10 +116,14 @@ ipcMain.handle('agent:resume', (e, slug) => {
   return runAgent(e, slug, agentArgs({ resume: sess }), RESUME_PROMPT, `$ claude -p --resume ${sess.slice(0, 8)}… · films/${slug}/ (lanjutan)`, true);
 });
 const RESUME_PROMPT = 'Render Studio: the previous run of this session stopped (usage limit, timeout or Stop). Continue the same film from where you left off: check what already exists in the film folder, do not redo finished steps, follow the same brief and rules, and end with the STUDIO_RESULT line.';
-// agent sessions by film (<userData>/agent-sessions.json: { slug: session_id }), so a stopped run can be resumed
+// agent sessions by film (<userData>/agent-sessions.json: { slug: { id, done, at } }), so a stopped run can be resumed, also after a restart
 const sessionsFile = () => path.join(app.getPath('userData'), 'agent-sessions.json');
-const sessions = () => { try { return JSON.parse(fs.readFileSync(sessionsFile(), 'utf8')) || {}; } catch { return {}; } };
-const setSession = (slug, id) => { const all = sessions(); all[slug] = id; fs.writeFileSync(sessionsFile(), JSON.stringify(all, null, 1)); };
+const sessions = () => { let all = {}; try { all = JSON.parse(fs.readFileSync(sessionsFile(), 'utf8')) || {}; } catch { /* none yet */ }
+  for (const k of Object.keys(all)) if (typeof all[k] === 'string') all[k] = { id: all[k], done: false }; return all; };
+const setSession = (slug, patch) => { const all = sessions(); all[slug] = { ...(all[slug] || { done: false }), ...patch, at: Date.now() }; fs.mkdirSync(path.dirname(sessionsFile()), { recursive: true }); fs.writeFileSync(sessionsFile(), JSON.stringify(all, null, 1)); };
+// films whose agent run stopped before it finished: [{ slug, at, hasFolder }]
+ipcMain.handle('agent:pending', () => Object.entries(sessions()).filter(([s, v]) => !v.done && ID.test(s) && v.id)
+  .map(([slug, v]) => ({ slug, at: v.at || 0, hasFolder: fs.existsSync(path.join(ROOT, 'films', slug)) })).sort((a, b) => b.at - a.at));
 
 function runAgent(e, slug, args, input, banner, append) {
   const cli = cliPath();
@@ -134,7 +138,7 @@ function runAgent(e, slug, args, input, banner, append) {
   const p = spawn(cmd, [...pre, ...args], { cwd: ROOT, env: agentEnv(process.env, { ...extra, STUDIO_ROOT: ROOT }), windowsHide: true });
   agentJob = { p, slug, timedOut: false, out: '' };
   const fmt = makeFormatter(); let buf = '';
-  const line = l => { const id = sessionId(l); if (id) setSession(slug, id); const t = fmt(l); if (t) { agentJob.out += t; emit(t); } };
+  const line = l => { const id = sessionId(l); if (id) setSession(slug, { id, done: false }); const t = fmt(l); if (t) { agentJob.out += t; emit(t); } };
   p.stdout.on('data', d => { buf += d.toString('utf8'); const lines = buf.split(/\r?\n/); buf = lines.pop(); lines.forEach(line); });
   p.stderr.on('data', d => emit(d.toString('utf8')));
   p.on('error', err => emit(`\n[studio] CLI tidak bisa dijalankan: ${err.message}\n`));
@@ -145,7 +149,9 @@ function runAgent(e, slug, args, input, banner, append) {
     const j = agentJob; agentJob = null;
     const filmFound = fs.existsSync(path.join(ROOT, 'films', slug, 'build.sh'));
     const result = parseResult(j.out);
-    send('agent:exit', { slug, code: code ?? -1, signal, timedOut: j.timedOut, filmFound, result, limit: usageLimit(j.out), resumable: !!sessions()[slug] && !(code === 0 && result && result.ok), seconds: Math.round((Date.now() - started) / 100) / 10 });
+    const done = code === 0 && !!(result && result.ok);
+    if (sessions()[slug]) setSession(slug, { done });
+    send('agent:exit', { slug, code: code ?? -1, signal, timedOut: j.timedOut, filmFound, result, limit: usageLimit(j.out), resumable: !!(sessions()[slug] || {}).id && !done, seconds: Math.round((Date.now() - started) / 100) / 10 });
   });
   return { ok: true, slug };
 }

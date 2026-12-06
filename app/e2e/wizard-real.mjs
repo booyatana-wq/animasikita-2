@@ -15,10 +15,13 @@ const { findClaude } = require('../electron/lib/agent.cjs');
 const here = path.dirname(fileURLToPath(import.meta.url)), appDir = path.join(here, '..'), out = path.join(here, 'out', 'real');
 const E = process.env, TITLE = E.E2E_TITLE, TOPIC = E.E2E_TOPIC, DUR = E.E2E_DUR || '30', STYLE = E.E2E_STYLE || 'kafekita-flat', PRESET = E.E2E_PRESET || 'final';
 const TMIN = Number(E.E2E_TIMEOUT_MIN || 240), CLI = E.E2E_CLI || findClaude();
-if (!TITLE || !TOPIC || !CLI) { console.error('set E2E_TITLE and E2E_TOPIC (and E2E_CLI if the CLI is not found)'); process.exit(2); }
+// resume mode: E2E_RESUME_SLUG + E2E_RESUME_SESSION continue a run that stopped (e.g. at the Pro usage limit) through "Lanjutkan agent"
+const RSLUG = E.E2E_RESUME_SLUG, RSESS = E.E2E_RESUME_SESSION;
+if (!(RSLUG && RSESS) && (!TITLE || !TOPIC) || !CLI) { console.error('set E2E_TITLE and E2E_TOPIC (and E2E_CLI if the CLI is not found)'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-real-'));
 fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ cliPath: CLI, agentTimeoutMin: TMIN, defaultStyle: STYLE, defaultPreset: PRESET }));
+if (RSLUG) { fs.writeFileSync(path.join(userData, 'agent-sessions.json'), JSON.stringify({ [RSLUG]: { id: RSESS, done: false, at: Date.now() } })); fs.writeFileSync(path.join(userData, 'presets.json'), JSON.stringify({ [RSLUG]: PRESET })); }
 const steps = [], t0 = Date.now();
 const step = (name, ok, detail = '') => { steps.push({ name, ok, detail, at: Math.round((Date.now() - t0) / 1000) }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`); if (!ok) throw new Error(name); };
 const env = { ...E, STUDIO_USER_DATA: userData }; delete env.ANTHROPIC_API_KEY; delete env.STUDIO_NO_KEY;
@@ -31,18 +34,31 @@ try {
   step('Pro login ready (boolean)', true);
   await win.getByTestId('new-film').click();
   await win.getByTestId('w-style').locator('option').first().waitFor({ state: 'attached', timeout: 20000 });
+  if (RSLUG) {
+    info.slug = RSLUG; info.resumed = RSESS;
+    await win.getByTestId(`w-pending-${RSLUG}`).waitFor({ timeout: 20000 });
+    await win.screenshot({ path: path.join(out, '1-wizard-pending.png') });
+    await win.getByTestId(`w-pending-${RSLUG}`).click();
+  } else {
   await win.getByTestId('w-title').fill(TITLE); await win.getByTestId('w-topic').fill(TOPIC);
   await win.getByTestId('w-dur').selectOption(DUR); await win.getByTestId('w-style').selectOption(STYLE); await win.getByTestId(`w-preset-${PRESET}`).click();
   const slugText = await win.getByText(/^films\/.+\/ · feat\/film-/).innerText();
-  const slug = slugText.match(/^films\/([^/]+)\//)[1]; info.slug = slug;
+  info.slug = slugText.match(/^films\/([^/]+)\//)[1];
   await win.screenshot({ path: path.join(out, '1-wizard-form.png') });
   await win.getByTestId('w-create').click();
+  }
   await win.getByTestId('w-stop').waitFor({ timeout: 20000 });
-  step('agent started; Create disabled', await win.getByTestId('w-create').isDisabled(), slug);
+  step('agent started; Create disabled', await win.getByTestId('w-create').isDisabled(), info.slug);
   await win.waitForTimeout(150_000);
   await win.screenshot({ path: path.join(out, '2-wizard-live-log.png') });
   fs.writeFileSync(path.join(out, 'agent-live.log'), await win.getByTestId('agent-log').innerText());
-  await win.getByTestId('w-exit').waitFor({ timeout: (TMIN + 5) * 60_000 });
+  // wait for the agent; if someone switched the window to a film meanwhile, reopen the wizard (its log and exit live in the app)
+  const until = Date.now() + (TMIN + 5) * 60_000;
+  while (!(await win.getByTestId('w-exit').count())) {
+    if (Date.now() > until) throw new Error('agent did not finish in time');
+    if ((await win.getByTestId('new-film').innerText()) === 'New Film') await win.getByTestId('new-film').click();
+    await win.waitForTimeout(15_000);
+  }
   const exitText = await win.getByTestId('w-exit').innerText(), alog = await win.getByTestId('agent-log').innerText();
   fs.writeFileSync(path.join(out, 'agent.log'), alog);
   await win.screenshot({ path: path.join(out, '3-wizard-done.png') });

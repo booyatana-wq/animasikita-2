@@ -71,9 +71,11 @@ const tierOf = d => (d <= 60 ? 'T1' : d <= 120 ? 'T2' : 'T3');
 function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop, onOpenFilm }) {
   const [meta, setMeta] = useState(null);
   const [f, setF] = useState({ title: '', topic: '', dur: 30, style: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft' });
-  const [slug, setSlug] = useState(''), [err, setErr] = useState('');
+  const [slug, setSlug] = useState(''), [err, setErr] = useState(''), [pending, setPending] = useState([]);
   const logRef = useRef(null);
   useEffect(() => { api.styles().then(m => { setMeta(m); setF(x => ({ ...x, style: x.style || m.def || '' })); }); }, []);
+  useEffect(() => { if (!running) api.pendingAgents().then(setPending); }, [running, exit]);
+  const resume = async s => { setErr(''); const r = await onResume(s); if (!r.ok) setErr(r.error); };
   useEffect(() => { const t = setTimeout(() => { if (f.title.trim()) api.slug(f.title).then(setSlug); else setSlug(''); }, 200); return () => clearTimeout(t); }, [f.title]);
   useEffect(() => { const el = logRef.current; if (el) el.scrollTop = el.scrollHeight; }, [log]);
   const set = k => e => setF({ ...f, [k]: e.target.value });
@@ -112,10 +114,14 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
           {exit && !running && (<>
             <span className={`exit ${exit.code === 0 && exit.filmFound ? 'ok' : 'bad'}`} data-testid="w-exit">agent exit {exit.code}{exit.timedOut ? ' (batas waktu)' : ''} · {exit.seconds} dtk · {exit.filmFound ? `films/${exit.slug}/ ada` : 'film tidak terbentuk'}</span>
             {exit.filmFound && <button onClick={() => onOpenFilm(exit.slug)} data-testid="w-open-film">Buka film</button>}
-            {exit.resumable && <button className="primary" onClick={async () => { setErr(''); const r = await onResume(exit.slug); if (!r.ok) setErr(r.error); }} disabled={!auth?.ok} data-testid="w-resume">Lanjutkan agent</button>}
+            {exit.resumable && <button className="primary" onClick={() => resume(exit.slug)} disabled={!auth?.ok} data-testid="w-resume">Lanjutkan agent</button>}
             {exit.limit && <span className="warn-t small" data-testid="w-limit">Kuota Pro habis: {exit.limit.replace(/^.*?limit/i, 'limit')}. Lanjutkan setelah kuota pulih.</span>}</>)}
         </div>
       </div>
+      {!running && pending.filter(p => p.slug !== exit?.slug).length > 0 && (
+        <div className="card pending" data-testid="w-pending"><span className="k">Terhenti</span>
+          {pending.filter(p => p.slug !== exit?.slug).map(p => <span key={p.slug} className="pend"><span className="mono">films/{p.slug}/</span><span className="muted small">{fmtDate(p.at)}</span>
+            <button onClick={() => resume(p.slug)} disabled={!auth?.ok} data-testid={`w-pending-${p.slug}`}>Lanjutkan agent</button></span>)}</div>)}
       <pre className="log" ref={logRef} data-testid="agent-log">{log || 'Log agent muncul di sini, langsung saat agent bekerja.'}</pre>
     </section>
   );
