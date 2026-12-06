@@ -40,9 +40,36 @@ AnimasiKita-2.0/
   core/ tools/ styles/ plugin/ styleboard/ docs/   dari upstream (core/tts/elevenlabs.py ditambahkan)
   films/<nama>/       film Anda (diabaikan git, seperti di upstream)
   .venv/ node_modules/ core/tts/*.onnx core/audio/instruments/   dependensi lokal (diabaikan git)
+  app/                Render Studio: UI desktop untuk produksi (package.json sendiri)
 ```
 
 Sinkron dengan upstream: `git fetch upstream` lalu `git merge upstream/main` (atau rebase) di branch Anda. Tambahkan fork GitHub Anda sendiri sebagai `origin` bila sudah dibuat: `git remote add origin <url-fork-anda>`.
+
+## Render Studio (`app/`)
+
+Aplikasi desktop kecil (Electron + React, Windows) untuk langkah **produksi** film yang sudah ada: memilih film, menjalankan `build.sh`-nya, melihat log, lalu memeriksa hasilnya. `app/` punya `package.json` sendiri; dependensi root tidak disentuh.
+
+```powershell
+cd C:\Project\AnimasiKita-2.0\app
+npm install          # sekali
+npm run dev          # jendela + hot reload (Vite di http://localhost:5199)
+npm start            # versi build, tanpa dev server
+npm test             # unit: parsing coverage, discovery film, env build, ffprobe/loudness, settings
+npm run e2e          # smoke: app terbuka, kafekita terdaftar, Run build VOICE_ONLY dari cache (0 kredit); screenshot di app/e2e/out/
+```
+
+- **Daftar film:** setiap folder di `films/` yang punya `build.sh`. Untuk tiap film ditampilkan judul (dari `TREATMENT.md`), durasi (`out/events.json`), coverage terakhir (lewat `tools/narration_coverage.py`, hanya membaca, tidak pernah strict) dan MP4 terbaru.
+- **Detail film:**
+  - Pilihan `voice` (elevenlabs/edge) dan sakelar `ASR_STRICT`, `NARR_STRICT`, `VOICE_ONLY`.
+  - **Run build** menjalankan `sh films/<id>/build.sh` di Git Bash dan mengalirkan log langsung ke panel. Tombolnya mati selama build berjalan, dan ada tombol **Stop**. Exit code dan lama build ditampilkan.
+  - Sesudah build muncul badge coverage (PASS/WARN dan %), ringkasan ffprobe, loudness (LUFS, LRA, true peak), serta tombol **Open MP4** dan **Open folder**.
+- **Settings:** menampilkan status `ELEVENLABS_API_KEY` di env user, **hanya ada/tidak ada**. Voice ID dan speed (`EL_VOICE`, `EL_SPEED`) disimpan di `settings.json` dalam folder userData aplikasi. Path Git Bash terdeteksi otomatis (Program Files, lalu sebelah `git.exe` di PATH; bash WSL tidak pernah dipakai).
+- **Keamanan:**
+  - Kunci dibaca dari env proses atau `HKCU\Environment` dan hanya diteruskan sebagai env ke proses build, dan hanya untuk mesin elevenlabs. Kunci tidak pernah dikirim ke jendela, ditulis ke file, atau masuk log. Sebagai pengaman tambahan, log disaring dari nilai kunci.
+  - Jendela memakai `contextIsolation`, `sandbox` dan CSP ketat. Jendela hanya mengirim id film dan nama aksi; semua path ditentukan di proses utama, dan id diperiksa dengan daftar film di disk.
+  - `npm run e2e` memakai `STUDIO_NO_KEY=1`, jadi tes tidak bisa memakai kredit. Bila ada baris yang belum ada di cache, build gagal, bukan memanggil API.
+
+**Catatan desain: langkah kreatif sengaja tetap dijalankan agent.** Brief, treatment, naskah, look, figur, storyboard dan perbaikan setelah review membutuhkan penilaian dan percakapan (AGENTS.md, DIRECTOR.md), jadi tidak dibuat tombolnya. Render Studio hanya mengulang apa yang sudah diputuskan: build ulang, ganti mesin suara, cek coverage, buka hasil. Bila sebuah build gagal karena keputusan kreatif (naskah terlalu tipis, Whisper salah dengar, timeline tidak muat), perbaikannya kembali ke agent.
 
 ## Lisensi (penting untuk produk komersial)
 

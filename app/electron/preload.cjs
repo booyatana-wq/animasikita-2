@@ -1,0 +1,18 @@
+// The renderer's only door to the main process: named actions, no paths, no Node.
+const { contextBridge, ipcRenderer } = require('electron');
+
+const on = ch => cb => { const f = (_e, v) => cb(v); ipcRenderer.on(ch, f); return () => ipcRenderer.removeListener(ch, f); };
+
+contextBridge.exposeInMainWorld('studio', {
+  listFilms: () => ipcRenderer.invoke('films:list'),
+  report: (id, voice, withMedia) => ipcRenderer.invoke('film:report', id, voice, withMedia),
+  open: (id, what) => ipcRenderer.invoke('film:open', id, what),
+  runBuild: (id, opts) => ipcRenderer.invoke('build:run', id, opts),
+  stopBuild: () => ipcRenderer.invoke('build:stop'),
+  running: () => ipcRenderer.invoke('build:running'),
+  onLog: on('build:log'),
+  onExit: on('build:exit'),
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  saveSettings: s => ipcRenderer.invoke('settings:save', s),
+  keyPresent: () => ipcRenderer.invoke('settings:key'),
+});
