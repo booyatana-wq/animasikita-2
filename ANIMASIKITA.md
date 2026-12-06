@@ -1,0 +1,70 @@
+# AnimasiKita 2.0
+
+Fork dari [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (remote `upstream`). Perubahan fork ini:
+
+- `core/tts/elevenlabs.py`: suara ElevenLabs, sebagai opsi tambahan di samping Kokoro (`tts.py`) dan edge-tts (`tts_zh.py`). Antarmuka dan hasilnya sama: `lines.json` → `<id>.wav` (24 kHz mono, hening di awal/akhir dipotong) + `dur.json`, jadi `asr_check.py` dan mixer setiap film membacanya tanpa perubahan.
+- `.gitignore`: `.env`, `.env.*`, `*.key` (kunci API tidak pernah masuk repo).
+- `core/README.md`, `TECHNIQUE.md`: satu baris tentang adapter baru.
+
+## Struktur
+
+```
+AnimasiKita-2.0/
+  core/ tools/ styles/ plugin/ styleboard/ docs/   dari upstream (core/tts/elevenlabs.py ditambahkan)
+  films/<nama>/       film Anda (diabaikan git, seperti di upstream)
+  .venv/ node_modules/ core/tts/*.onnx core/audio/instruments/   dependensi lokal (diabaikan git)
+```
+
+Sinkron dengan upstream: `git fetch upstream` lalu `git merge upstream/main` (atau rebase) di branch Anda. Tambahkan fork GitHub Anda sendiri sebagai `origin` bila sudah dibuat: `git remote add origin <url-fork-anda>`.
+
+## Lisensi (penting untuk produk komersial)
+
+Kode upstream berlisensi MIT, tetapi semua file Markdown (panduan, `STYLE.md`, `DEMO.md`, README) berlisensi CC BY-NC 4.0. Izin tambahannya hanya mencakup pemakaian docs untuk membuat film Anda sendiri. Bila AnimasiKita 2.0 dijual atau dipakai sebagai layanan komersial yang memuat docs itu, perlu lisensi komersial dari LemoLab (lihat `LICENSE`, bagian COMMERCIAL LICENCE). Film yang Anda buat sendiri tetap milik Anda.
+
+## ElevenLabs
+
+Kunci API hanya dibaca dari variabel lingkungan `ELEVENLABS_API_KEY`; jangan pernah ditulis ke file.
+
+```powershell
+$env:ELEVENLABS_API_KEY = "<kunci Anda>"        # sesi ini saja
+```
+
+Voice: `--voice`, lalu `ELEVENLABS_VOICE_ID`, lalu bawaan Genesius `2lcxSPWqG78QhJnKPyMX`. Catatan: di akun Windows ini `ELEVENLABS_VOICE_ID` sudah terisi voice lain (`Da9mBQXUDjGbMqGMf3IC`), jadi tanpa `--voice` voice itulah yang terpakai. `build.sh` KafeKita selalu mengirim `--voice` sendiri.
+
+Pemakaian langsung:
+
+```sh
+.venv/Scripts/python.exe core/tts/elevenlabs.py films/<nama>/vo/lines.json films/<nama>/vo_el --voice 2lcxSPWqG78QhJnKPyMX --speed 1.1
+```
+
+Opsi: `--model` (bawaan `eleven_multilingual_v2`), `--speed` 0.7–1.2 atau `--rate +10%`, `--stability`, `--similarity`, `--style`, `--lang id` (hanya model yang menerimanya), `--seed`. Per baris di `lines.json`: `voice`, `speed`/`rate`, `lang`, `stability`, `similarity`, `style`, `seed`, `say`. Nama voice Microsoft di sebuah baris diabaikan. Audio di-cache di `<out>/.cache/el_*.mp3`, jadi build ulang tanpa perubahan teks tidak memakai kredit.
+
+## Menguji KafeKita dengan ElevenLabs
+
+Film ini sudah disalin ke `films/kafekita/`. `build.sh`-nya memilih mesin suara lewat `TTS`:
+
+| `TTS` | Suara | Folder suara | Film |
+|---|---|---|---|
+| `elevenlabs` | ElevenLabs, `EL_VOICE` (bawaan Genesius), `EL_SPEED` (bawaan 1.1) | `vo_el/` | `kafekita_el.mp4` |
+| `edge` | edge-tts `id-ID-GadisNeural` (versi asli) | `vo/` | `kafekita.mp4` |
+| kosong | `elevenlabs` bila `ELEVENLABS_API_KEY` ada, selain itu `edge` | | |
+
+Jalankan dari Git Bash, di root fork:
+
+1. Langkah suara saja (murah, ±300 karakter ElevenLabs, ±1 menit):
+
+   ```sh
+   TTS=elevenlabs VOICE_ONLY=1 sh films/kafekita/build.sh
+   ```
+
+   Dengarkan `films/kafekita/vo_el/*.wav`. Bila berhenti di **asr_check**: Whisper mendengar kata lain. Dengarkan barisnya; bila suaranya benar, tulis apa yang didengar Whisper di field `asr` baris itu di `vo/lines.json` (field ini disetel untuk suara edge-tts), lalu ulangi. Bila berhenti di **vo_timeline** ("too slow for the picture"): naikkan `EL_SPEED=1.15` (maks. 1.2) atau geser `START` di `audio/vo_timeline.py`.
+2. Film lengkap (±20 menit di mesin ini, render 3D):
+
+   ```sh
+   TTS=elevenlabs sh films/kafekita/build.sh
+   ```
+
+   Hasil: `films/kafekita/kafekita_el.mp4` dan `kafekita_el_id.srt`, di −14 LUFS. Bandingkan dengan `TTS=edge` (atau dengan film asli di `C:\Project\lemo-opuscar\films\kafekita\kafekita.mp4`).
+3. Bila ElevenLabs gagal: kode keluar 1 = konfigurasi (kunci kosong/ditolak, voice tidak ada di akun, model menolak `--lang`), 2 = jaringan, batas laju, kuota, atau error server. Pesan kesalahannya menyebut yang mana.
+
+Catatan: subtitle dan gambar mengikuti waktu mulai tetap tiap kalimat (`START`), jadi suara yang lebih lambat dari Gadis perlu `EL_SPEED` lebih tinggi. Penggunaan suara ElevenLabs tunduk pada ketentuan akun Anda; perbarui `CREDITS` film (baris "Voice-over") bila versi ElevenLabs yang dipakai.

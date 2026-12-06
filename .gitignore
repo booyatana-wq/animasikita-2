@@ -138,3 +138,8 @@ styles/*/demo/stills/*_v1*
 
 # isometric-picture-book: the character list its font subset step writes
 styles/isometric-picture-book/demo/tools/chars.txt
+
+# secrets: API keys live in the environment, never in the repository (AnimasiKita fork)
+.env
+.env.*
+*.key
