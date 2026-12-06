@@ -1,0 +1,17 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kopi Kurang Sedap?</title>
+<style>
+@font-face{font-family:MN;font-weight:200 800;src:url(fonts/Manrope-VF.ttf) format('truetype')}
+@font-face{font-family:DM;font-weight:500;src:url(fonts/DMMono-Medium.ttf) format('truetype')}
+:root{--ink:#20252b;--accent:#e8890c}
+html,body{margin:0;background:#e6e4e1;overflow:hidden;width:1080px;height:1920px}
+canvas{display:block;position:absolute;left:0;top:0}
+#sub{position:absolute;left:50%;bottom:230px;transform:translateX(-50%);display:none;align-items:center;justify-content:center;
+  width:960px;padding:18px 30px 20px;border-radius:22px;background:rgba(32,37,43,.78);pointer-events:none;box-sizing:border-box}
+#sub .zh{font:800 46px/1.22 MN;color:#fff;letter-spacing:.005em;text-align:center}
+#credit{display:none}
+</style></head><body>
+<div id="sub"><div class="zh"></div></div>
+<div id="credit"></div>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body></html>

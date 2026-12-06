@@ -1,0 +1,10 @@
+Kopi Kurang Sedap? (v2): third-party assets and tools in this film
+
+Typefaces: Manrope (Mikhail Sharanda) and DM Mono (Colophon Foundry), both SIL Open Font License 1.1 (fonts/OFL-Manrope.txt, fonts/OFL-DMMono.txt); from https://github.com/google/fonts
+Voice-over: ElevenLabs voice "Genesius" (2lcxSPWqG78QhJnKPyMX), model eleven_multilingual_v2, speed 1.1, through core/tts/elevenlabs.py; used under the terms of the account whose API key generated it.
+Voice check: faster-whisper (MIT) with the Whisper "small" model (OpenAI, MIT).
+Music: original score (audio/compose.py). Samples (CC0): Versilian Community Sample Library (Versilian Studios), https://github.com/sgossner/VCSL: marimba, vibraphone, bowed vibraphone, glockenspiel, claps, shaker, bass drum, suspended cymbal.
+Kick drum, bass, foley (sips, cups, beans, grinder, pour, steam, scale beeps) and whooshes: synthesized with numpy/scipy (audio/foley.py, core/audio/sfx.py), no third-party recordings.
+Rendering: three.js (MIT), https://threejs.org; the tabletop rig (world, camera, post-processing) and the flat-vector people are adapted from films/kafekita (KafeKita v2); the coffee props (src/props.js) are made for this film.
+Images: none. Everything, including the people, the bean bags' labels, the kettle's dial and the scale's display, is drawn in code.
+Content: brewing guidance follows common SCA-style home-brew practice (FACTS.md); the "wrong" values shown in the three signs (80 °C, 6:00, half a spoon, 3 months) are illustrative examples.

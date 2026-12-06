@@ -1,0 +1,11 @@
+[
+ {"id": "v1", "scene": "sip", "text": "Kopimu rasanya kurang pas? Cek tiga tanda ini.", "say": "Kopimu rasanya kurang pas? Cek tiga tanda ini.", "asr": "Kopi murasannya kurang pas, cek tiga tanda ini."},
+ {"id": "v2", "scene": "asam", "text": "Pertama, asam tajam: gilingan terlalu kasar, atau air kurang panas.", "say": "Pertama, asam tajam: gilingan terlalu kasar, atau air kurang panas."},
+ {"id": "v3", "scene": "pahit", "text": "Kedua, pahit sampai lidah kering. Gilingan terlalu halus, atau diseduh terlalu lama.", "say": "Kedua, pahit sampai lidah kering. Gilingan terlalu halus, atau diseduh terlalu lama."},
+ {"id": "v4", "scene": "hambar", "text": "Ketiga, hambar seperti air berwarna. Kopinya terlalu sedikit, atau bijinya sudah lama.", "say": "Ketiga, hambar seperti air berwarna. Kopinya terlalu sedikit, atau bijinya sudah lama."},
+ {"id": "v5", "scene": "habit", "text": "Kabar baiknya, satu kebiasaan memperbaiki semuanya. Ini resepnya.", "say": "Kabar baiknya, satu kebiasaan memperbaiki semuanya. Ini resepnya."},
+ {"id": "v6", "scene": "timbang", "text": "Pakai biji yang disangrai maksimal 4 minggu lalu. Timbang 20 gram.", "say": "Pakai biji yang disangrai maksimal empat minggu lalu. Timbang dua puluh gram.", "asr": "Pake biji yang disanggai maksimal 4 minggu lalu timbang 20 gram."},
+ {"id": "v7", "scene": "giling", "text": "Giling tepat sebelum diseduh, butirannya sedang seperti pasir.", "say": "Giling tepat sebelum diseduh, butirannya sedang seperti pasir."},
+ {"id": "v8", "scene": "tuang", "text": "Tuang air 92–96 °C sampai 300 gram: satu banding lima belas.", "say": "Tuang air sembilan puluh dua sampai sembilan puluh enam derajat, sampai tiga ratus gram: satu banding lima belas.", "asr": "Tuang air 92-96 derajat sampai 300 gram, 1 banding 15."},
+ {"id": "v9", "scene": "siap", "text": "Nah, hangat, harum, dan pas. Selamat menyeduh!", "say": "Nah, hangat, harum, dan pas. Selamat menyeduh!"}
+]
