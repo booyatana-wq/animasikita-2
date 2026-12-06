@@ -1,0 +1,17 @@
+{
+ "slug": "kafekita-flat",
+ "en": "KafeKita Flat",
+ "id": "KafeKita Flat (figur datar di meja 3D)",
+ "personal": true,
+ "based_on": "desktop-flythrough",
+ "borrows": [],
+ "size": "1080x1920",
+ "library_version": "ab33921",
+ "created": "2026-12-06",
+ "default_for": ["marketing", "product explainer", "service flow", "how-to"],
+ "voice": {"engine": "elevenlabs", "voice": "2lcxSPWqG78QhJnKPyMX", "name": "Genesius", "speed": 1.1, "model": "eleven_multilingual_v2"},
+ "narration_tier": "T1",
+ "demos": ["films/kafekita", "films/kopi-kurang-sedap-v2"],
+ "line": "Flat-vector people with an ink outline act out the topic at a small 3D world on a sunlit desk; causes and steps are objects and actions on the table, under a narrator.",
+ "line_id": "Figur manusia flat-vector beroutline tinta memerankan topiknya di dunia 3D kecil di atas meja bermatahari; penyebab dan langkah berupa benda dan aksi di meja, dengan narator."
+}

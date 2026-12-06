@@ -6,6 +6,7 @@ Fork dari [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (remote `ups
 - `.gitignore`: `.env`, `.env.*`, `*.key` (kunci API tidak pernah masuk repo).
 - `core/README.md`, `TECHNIQUE.md`: satu baris tentang adapter baru.
 - `DIRECTOR.md` §4 "Narration density & duration" dan satu butir di §11, serta `tools/narration_coverage.py`: aturan narasi per durasi film (di bawah).
+- `styles/kafekita-flat/`: style pribadi **KafeKita Flat** (di bawah), turunan Tabletop App Flythrough untuk pemakaian sendiri.
 
 ## Narasi & durasi
 
@@ -32,6 +33,34 @@ Pemeriksa membaca `<folder suara>/timeline.json`. Durasi film diambil dari `--du
 - `NARR_MIN=70` (atau `0.7`): ambang pengganti ambang tier.
 
 `build.sh` KafeKita menjalankan pemeriksa ini setelah mix, sebelum render video. Contoh: `NARR_STRICT=1 TTS=elevenlabs sh films/kafekita/build.sh` berhenti di situ bila narasinya terlalu tipis.
+
+## Style pribadi: KafeKita Flat
+
+**KafeKita Flat** adalah turunan pribadi dari style library *Tabletop App Flythrough* (`styles/desktop-flythrough`), **untuk pemakaian sendiri** di fork ini. Style ini bukan bagian dari galeri library dan tidak dikirim ke upstream.
+
+- **Look:** figur manusia flat-vector (outline tinta `#1c1612`, palet hangat, ekspresi wajah dan tangan yang meraih) berdiri di dunia tabletop 3D, dengan props RoundedBox/voxel di atas alas kertas bertitik di meja kayu, satu take dengan rig kamera, DOF/bloom ringan, dan subtitle ber-plate.
+- **Aturan inti:** penyebab dan langkah resep harus berupa benda atau aksi di meja, bukan halaman tipografi abstrak.
+- **Narasi:** tier T1 dengan suara Genesius (ElevenLabs) kecepatan 1.1.
+- **Default rekomendasi untuk film marketing:** penjelasan produk, alur layanan, how-to dan promosi untuk usaha kecil (kafe, toko, aplikasi) mulai dari style ini, kecuali brief meminta lain.
+
+| File | Isi |
+|---|---|
+| `styles/kafekita-flat/STYLE.md` | invarian style (11 bagian seperti `STYLE.md` library) |
+| `styles/kafekita-flat/engine/` | salinan reusable: `people.js`, `world.js`, `post.js`, `camera.js`, `anim.js`, `captions.js`, plus `cards.js` (dibutuhkan `world.js`), `voxel.js` (props saja), `main.js`, `index.html`; lihat `engine/README.md` |
+| `styles/kafekita-flat/DEMO.md` | demo rujukan: `films/kafekita` dan `films/kopi-kurang-sedap-v2` |
+| `styles/kafekita-flat/my-style.json` | metadata (slug, turunan dari, suara, tier, demo) |
+
+Cara pakai:
+
+1. Salin `engine/*.js` ke `films/<nama>/src/` dan `engine/index.html` ke `films/<nama>/`.
+2. Tulis sendiri `film.js`, `shots.js`, `props.js`, naskah, timeline, audio dan `build.sh`. Polanya ada di `films/kopi-kurang-sedap-v2/build.sh`.
+3. Treatment tetap ditulis dulu, sebelum membuka demo (AGENTS.md).
+
+Catatan:
+
+- **Tidak masuk galeri:** metadata sengaja bernama `my-style.json`, bukan `style.json`. `styleboard/build.py` membaca setiap `styles/*/style.json` untuk galeri, `styles/README.md` dan daftar 99 style, jadi style ini tidak ikut ke sana.
+- **Hitungan rilis plugin:** `tools/directory.py` (rilis plugin upstream) menghitung semua `STYLE.md`, jadi di fork ini hitungannya bertambah satu. Fork ini tidak merilis plugin, jadi hal itu tidak berpengaruh.
+- **Lisensi:** `STYLE.md` ini meniru struktur `STYLE.md` upstream (CC BY-NC 4.0). Untuk film sendiri tidak masalah. Untuk dijual atau dipakai sebagai layanan berlaku catatan lisensi di bawah.
 
 ## Struktur
 
