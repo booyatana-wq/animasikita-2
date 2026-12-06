@@ -78,7 +78,7 @@ describe('validate + buildBrief', () => {
     for (const s of ['Duration: 30.0 s', 'films/simpan-biji-kopi/', 'styles/kafekita-flat/STYLE.md', 'tier T1', 'coverage >= 85 %', 'gap without narration longer than 1.5 s',
       'Copy the engine from styles/kafekita-flat/engine/', 'anti-abstract', 'No pages of abstract typography', 'never voxel people', 'films/kopi-kurang-sedap-v2',
       'voice 2lcxSPWqG78QhJnKPyMX, speed 1.1', 'SUBF=4', 'SUBF=${SUBF:-10}', 'feat/film-simpan-biji-kopi created from feat/ui-wizard', 'git worktree add', 'Never push',
-      'sh tools/with_el_key.sh', 'Never print', '--dur 30', 'STUDIO_RESULT:', 'Cara menyimpan biji kopi'])
+      'sh tools/with_el_key.sh', 'Never print', '--dur 30', 'STUDIO_RESULT:', 'Cara menyimpan biji kopi', '# TREATMENT: "Simpan Biji Kopi" (KafeKita Flat, 30 s'])
       expect(b).toContain(s);
     expect(b).not.toMatch(/sk_[A-Za-z0-9]{10,}/);
   });

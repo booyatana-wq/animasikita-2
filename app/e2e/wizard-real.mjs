@@ -86,6 +86,6 @@ finally {
   await app.close().catch(() => {});
   fs.rmSync(userData, { recursive: true, force: true });
   fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ result, seconds: Math.round((Date.now() - t0) / 1000), info, steps }, null, 1));
-  console.log(`e2e wizard (real): ${result} (${Math.round((Date.now() - t0) / 60)} min)`, JSON.stringify(info));
+  console.log(`e2e wizard (real): ${result} (${Math.round((Date.now() - t0) / 60000)} min)`, JSON.stringify(info));
   process.exit(result === 'PASS' ? 0 : 1);
 }

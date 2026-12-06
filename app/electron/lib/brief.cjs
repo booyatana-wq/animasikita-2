@@ -82,6 +82,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   L.push('');
   L.push('## Workflow');
   L.push('1. Run sh plugin/skills/lemo-opuscar/scripts/setup.sh once (report only). Write TREATMENT.md (three candidate structures and the choice), FACTS.md if the topic has facts.');
+  L.push(`   TREATMENT.md's first line must be: # TREATMENT: "${v.title.replace(/"/g, "'")}" (${st.name}, ${v.dur} s, ...)   (Render Studio reads the title from it).`);
   L.push('2. Look frames: render style frames with core/render/still.mjs, check them against STYLE.md (faces never hidden, text readable), fix.');
   L.push('3. Voice: lines.json, then the ElevenLabs step and asr_check. Run anything that needs the ElevenLabs key through the wrapper:');
   L.push('   sh tools/with_el_key.sh <command>   (e.g. sh tools/with_el_key.sh sh films/' + slug + '/build.sh). Never print, echo, log or write the key; never read it yourself.');
