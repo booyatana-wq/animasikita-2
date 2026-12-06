@@ -5,6 +5,33 @@ Fork dari [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (remote `ups
 - `core/tts/elevenlabs.py`: suara ElevenLabs, sebagai opsi tambahan di samping Kokoro (`tts.py`) dan edge-tts (`tts_zh.py`). Antarmuka dan hasilnya sama: `lines.json` → `<id>.wav` (24 kHz mono, hening di awal/akhir dipotong) + `dur.json`, jadi `asr_check.py` dan mixer setiap film membacanya tanpa perubahan.
 - `.gitignore`: `.env`, `.env.*`, `*.key` (kunci API tidak pernah masuk repo).
 - `core/README.md`, `TECHNIQUE.md`: satu baris tentang adapter baru.
+- `DIRECTOR.md` §4 "Narration density & duration" dan satu butir di §11, serta `tools/narration_coverage.py`: aturan narasi per durasi film (di bawah).
+
+## Narasi & durasi
+
+Seberapa banyak film diisi suara narator bergantung pada panjang film (DIRECTOR.md §4). Coverage adalah waktu ada narasi (gabungan rentang `t0`–`t1` setiap kalimat) dibagi durasi film.
+
+| Tier | Durasi | Adegan | Coverage minimal | Jeda |
+|---|---|---|---|---|
+| T1 | ≤ 60 dtk | setiap adegan punya ≥ 1 kalimat narasi, tanpa adegan visual saja | 85 % | jeda tanpa narasi ≤ 1,5 dtk |
+| T2 | 61–120 dtk | semua adegan dinarasikan, kecuali paling banyak satu adegan jeda ≤ 3 dtk | 75 % | |
+| T3 | > 120 dtk | adegan visual saja boleh untuk tempo | 60 % | total hening ≤ 25 % |
+
+Rencanakan panjang naskah di treatment, sebelum render: kira-kira 10 karakter per detik (bahasa Indonesia, Genesius kecepatan 1.1). Pengecualian: `STYLE.md` yang menyatakan `narration: sparse` atau `silent`, hanya bila keheningan memang inti gayanya. Untuk film seperti itu, atur ambangnya dengan `NARR_MIN`.
+
+Pemeriksa (Python standar saja, tanpa paket tambahan):
+
+```sh
+.venv/Scripts/python.exe tools/narration_coverage.py films/<nama> vo_el    # folder suara, bawaan vo
+```
+
+Pemeriksa membaca `<folder suara>/timeline.json`. Durasi film diambil dari `--dur`, lalu `out/events.json`, lalu `out/mix*.wav` terbaru, lalu `dur` di `timeline.json`. Hasil yang dicetak: durasi film, detik narasi, coverage, tier dan ambangnya, jeda terpanjang, lalu PASS atau WARN. Status PASS/WARN hanya ditentukan oleh coverage.
+
+- Bawaan: selalu keluar dengan kode 0; WARN hanya dicetak ke log.
+- `NARR_STRICT=1`: keluar dengan kode 1 (FAIL) bila coverage di bawah ambang, atau bila coverage tidak bisa diukur.
+- `NARR_MIN=70` (atau `0.7`): ambang pengganti ambang tier.
+
+`build.sh` KafeKita menjalankan pemeriksa ini setelah mix, sebelum render video. Contoh: `NARR_STRICT=1 TTS=elevenlabs sh films/kafekita/build.sh` berhenti di situ bila narasinya terlalu tipis.
 
 ## Struktur
 

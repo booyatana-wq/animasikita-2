@@ -11,7 +11,8 @@
 # An ElevenLabs rebuild whose lines are all in vo_el/.cache needs no ELEVENLABS_API_KEY and spends no credits.
 # Other knobs: EL_SPEED (ElevenLabs speed 0.7-1.2, default 1.1), EL_MODEL (default eleven_multilingual_v2),
 #   VOICE_ONLY=1 (stop after the voice, its check and the timeline: cheap, run this first), ASR_STRICT=0 (report Whisper mismatches
-#   but keep building), SUBF (sub-frames per frame, default 10).
+#   but keep building), SUBF (sub-frames per frame, default 10), NARR_STRICT=1 (stop when the narration coverage is below the
+#   duration tier, DIRECTOR.md §4; by default it only warns), NARR_MIN (the coverage threshold in %, instead of the tier's).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 LIB=${LIB:-$(cd "$HERE/../.." && pwd)}
@@ -46,6 +47,8 @@ node "$HERE/tools/camspeed.mjs" "$HERE/out/camspeed.json"
 "$PY" -I "$HERE/audio/compose.py"
 "$PY" -I "$HERE/audio/foley.py" "$HERE/out/events.json" "$HERE/out/camspeed.json" "$HERE/music/harmony.json" "$HERE/out/sfx.wav"
 "$PY" -I "$HERE/audio/mix.py" "$HERE/music/score.wav" "$HERE/out/sfx.wav" "$HERE/out/mix_$TTS.wav" -4
+# narration coverage against the duration tier (DIRECTOR.md §4): reports WARN and goes on; NARR_STRICT=1 stops the build, NARR_MIN=70 sets the threshold
+"$PY" -I tools/narration_coverage.py "$HERE" "$VO_DIR"
 # paths go in as arguments, not inside the code: Git Bash turns /c/... into C:/... only in arguments, and Windows Python can't open /c/...
 "$PY" -c "
 import sys,json;c=json.load(open(sys.argv[1],encoding='utf-8'))['lines'];json.dump([{'t0':l['t0'],'t1':l['t1']+.5,'text':l['zh']} for l in c],open(sys.argv[2],'w',encoding='utf-8'),ensure_ascii=False)" \

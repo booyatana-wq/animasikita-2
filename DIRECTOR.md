@@ -54,6 +54,21 @@ Write `TREATMENT.md` before drawing anything, and before you open the style's `D
 7. **Sound design table**: for each section, the ambience bed, the main foley and the music state.
 8. **Subtitle and title design**: the type is part of the style.
 
+### Narration density & duration
+
+How much of the film the voice covers depends on its length. Coverage is the time when someone is speaking (the union of every line's start to end) divided by the runtime.
+
+| Tier | Runtime | Scenes | Coverage | Silence |
+|---|---|---|---|---|
+| **T1** | ≤ 60 s | every scene carries at least one narration line; no visual-only scenes | ≥ 85 % | no gap without narration longer than 1.5 s |
+| **T2** | 61–120 s | every scene narrated, except at most one beat scene of ≤ 3 s | ≥ 75 % | |
+| **T3** | > 120 s | visual-only scenes allowed for pacing | ≥ 60 % | total silence ≤ 25 % |
+
+- **Plan it in the treatment, before any render.** Estimate the script length at about 10 characters per second (Indonesian, the Genesius voice at speed 1.1) and write enough lines for the beat sheet to reach the tier's coverage. A short script is not fixed by slowing the voice down or by holding the picture longer.
+- **The silences of section 6 still apply**: in T1 they are silences of music and sound under or between the voice, each no longer than the 1.5 s gap.
+- **Exception**: a `STYLE.md` may declare `narration: sparse` or `narration: silent`, only when silence is the essence of the style (a silent film, a wordless picture book). That declaration overrides the tier; set the threshold the style needs with `NARR_MIN` (0 for silent).
+- `tools/narration_coverage.py <film> [vo_dir]` measures it from the voice timeline (section 11).
+
 ## 5. Prove the look
 
 - **With characters**: draw a model sheet (turnaround, 3–4 expressions, 2–3 key poses, palette) plus two style frames.
@@ -117,6 +132,7 @@ Render 6–9 key shots with the real drawing code, tiled into one sheet (`core/r
 - **One fix round.** Fix everything the review and the checks below find in one round, then check once more. Small fixes that second check turns up (a level, a frame) belong to the same round; anything bigger, tell the user in one line when you deliver. The user's notes after delivery are new rounds: change only what they ask.
 - **Not the demo again.** After the treatment, read `DEMO.md` and compare: structure, opening, signature shot, camera path, score shape, ending. At least four of the six must differ; rethink the ones that match. Before delivery, put your contact sheet next to the demo poster (`styles/<slug>/poster.jpg`) as a last check.
 - Voice: every line transcribes back correctly (speech-to-text check). For Chinese, one misheard character in a short line is normal: listen, and if it is right, let the check expect what the model heard (TECHNIQUE.md §4).
+- Narration coverage matches the duration tier (run `tools/narration_coverage.py`; section 4, "Narration density & duration").
 - Loudness about −14 LUFS; no black frames, no NaN frames; subtitles in sync and not covering key action.
 - Every row of the sound design table is actually in the mix.
 - Every map, globe or satellite view passes section 13, checked enlarged.
