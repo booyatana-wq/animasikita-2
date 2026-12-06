@@ -1,0 +1,10 @@
+Kopi Kurang Sedap: third-party assets and tools in this film
+
+Typeface: Inter (Rasmus Andersson), SIL Open Font License 1.1, https://github.com/google/fonts/tree/main/ofl/inter  (fonts/OFL-Inter.txt)
+Voice-over: ElevenLabs voice "Genesius" (2lcxSPWqG78QhJnKPyMX), model eleven_multilingual_v2, speed 1.1, through core/tts/elevenlabs.py; used under the terms of the account whose API key generated it.
+Voice check: faster-whisper (MIT) with the Whisper "small" model (OpenAI, MIT).
+Music: original score by this film's build (music/score.py).
+Samples (CC0): Versilian Community Sample Library (Versilian Studios), https://github.com/sgossner/VCSL: marimba, vibraphone, glockenspiel, hi-hat, claps.
+Kick drum, bass, sine voice, foley and room tone: synthesized with numpy/scipy (core/audio/sfx.py), no third-party recordings.
+Facts: see FACTS.md (SCA brewing guidance; the ratio 1:15 is a common home recipe, stronger than the SCA Golden Cup ~1:18).
+Images: none. Everything is drawn in code.

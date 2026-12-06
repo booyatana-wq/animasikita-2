@@ -1,0 +1,11 @@
+[
+ {"id": "v1", "scene": "hook", "text": "Kopimu rasanya kurang pas? Cek tiga tanda ini.", "say": "Kopimu rasanya kurang pas? Cek tiga tanda ini.", "asr": "Kopi murasannya kurang pas, cek tiga tanda ini."},
+ {"id": "v2", "scene": "peta", "text": "Anggap rasa kopi itu peta: atas pahit, bawah asam, kiri hambar.", "say": "Anggap rasa kopi itu peta: atas pahit, bawah asam, kiri hambar."},
+ {"id": "v3", "scene": "asam", "text": "Tanda pertama: asam tajam, seperti jeruk muda.", "say": "Tanda pertama: asam tajam, seperti jeruk muda."},
+ {"id": "v4", "scene": "asam", "text": "Kopinya kurang terseduh: gilingan terlalu kasar, atau air kurang panas.", "say": "Kopinya kurang terseduh: gilingan terlalu kasar, atau air kurang panas."},
+ {"id": "v5", "scene": "pahit", "text": "Tanda kedua: pahit sampai lidah kering. Kopinya terlalu lama terseduh, atau gilingannya terlalu halus.", "say": "Tanda kedua: pahit sampai lidah kering. Kopinya terlalu lama terseduh, atau gilingannya terlalu halus."},
+ {"id": "v6", "scene": "hambar", "text": "Tanda ketiga: hambar, seperti air berwarna. Kopinya kurang, atau bijinya sudah lama.", "say": "Tanda ketiga: hambar, seperti air berwarna. Kopinya kurang, atau bijinya sudah lama."},
+ {"id": "v7", "scene": "resep", "text": "Satu kebiasaan memperbaiki semuanya: pakai resep yang sama.", "say": "Satu kebiasaan memperbaiki semuanya: pakai resep yang sama."},
+ {"id": "v8", "scene": "resep", "text": "1 gram kopi untuk 15 gram air, air segar yang baru mendidih, dan biji yang baru digiling.", "say": "Satu gram kopi untuk lima belas gram air, air segar yang baru mendidih, dan biji yang baru digiling."},
+ {"id": "v9", "scene": "akhir", "text": "Masih meleset? Ubah satu hal saja. Selamat menyeduh!", "say": "Masih meleset? Ubah satu hal saja. Selamat menyeduh!"}
+]
