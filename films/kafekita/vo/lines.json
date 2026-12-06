@@ -1,0 +1,50 @@
+[
+ {
+  "id": "v1",
+  "text": "Cuma beli kopi, kok antre 20 menit?",
+  "say": "Cuma beli kopi, kok antre dua puluh menit?",
+  "asr": "Cuma beli kopi, kok antre 20 menit?"
+ },
+ {
+  "id": "v2",
+  "text": "Panggil pelayan? Lewat aja.",
+  "say": "Panggil pelayan? Lewat aja.",
+  "asr": "Panggil pelayan? Lewat aja."
+ },
+ {
+  "id": "v3",
+  "text": "Makanya ada KafeKita.",
+  "say": "Makanya ada Kafe Kita.",
+  "asr": "Makanya ada kaffek kita."
+ },
+ {
+  "id": "v4",
+  "text": "Di meja ada QR. Atau tap NFC.",
+  "say": "Di meja ada kyu-ar. Atau tap en-ef-si.",
+  "asr": "Di meja ada QR atau tab NFC."
+ },
+ {
+  "id": "v5",
+  "text": "Scan, menu muncul. Pilih, bayar, selesai.",
+  "say": "Scan, menu muncul. Pilih, bayar, selesai.",
+  "asr": "Scan menu muncul. Pilih bayar selesai."
+ },
+ {
+  "id": "v6",
+  "text": "Pesanan langsung ke dapur. Tanpa antre.",
+  "say": "Pesanan langsung ke dapur. Tanpa antre.",
+  "asr": "Pesanan langsung kedapur. Tanpa antre."
+ },
+ {
+  "id": "v7",
+  "text": "Punya kafe? Saatnya modernisasi. Pelanggan? Duduk manis.",
+  "say": "Punya kafe? Saatnya modernisasi. Pelanggan? Duduk manis.",
+  "asr": "Punya kafe saatnya modernisasi. Pelanggan duduk manis."
+ },
+ {
+  "id": "v8",
+  "text": "KafeKita. Scan, pesan, santai.",
+  "say": "Kafe Kita. Scan, pesan, santai.",
+  "asr": "Cafe kita. Scan, pesan, santai."
+ }
+]

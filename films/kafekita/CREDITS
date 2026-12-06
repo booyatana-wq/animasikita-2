@@ -1,0 +1,11 @@
+KafeKita: third-party assets and tools in this film
+
+Typefaces: Manrope (Mikhail Sharanda) and DM Mono (Colophon Foundry), both SIL Open Font License 1.1 (fonts/OFL-Manrope.txt, fonts/OFL-DMMono.txt); from https://github.com/google/fonts
+Voice-over: Microsoft neural voice id-ID-GadisNeural through the edge-tts library (https://github.com/rany2/edge-tts), synthesized online; check Microsoft's terms before commercial use.
+Voice check: faster-whisper (MIT) with the Whisper "small" model (OpenAI, MIT).
+Music: original score (audio/compose.py). Samples (CC0): Versilian Community Sample Library (Versilian Studios), https://github.com/sgossner/VCSL: marimba, vibraphone, bowed vibraphone, glockenspiel, claps, shaker, bass drum, suspended cymbal.
+Kick drum, bass, foley and whooshes: synthesized with numpy/scipy (core/audio/sfx.py), no third-party recordings.
+Rendering: three.js (MIT), https://threejs.org; the tabletop rig (cards, voxel cast, camera, post-processing) is adapted from this library's Tabletop App Flythrough engine.
+Images: none. Everything, including the QR pattern on the tent card (decorative, not a working code) and the pixel characters, is drawn in code.
+Brand: "KafeKita" is the product name given by the client; the wordmark in the film is set in Manrope and is a stand-in, not an official logo.
+Content: menu items, prices and order numbers on the phone and kitchen screens are illustrative examples.
