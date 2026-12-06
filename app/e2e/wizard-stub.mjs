@@ -1,7 +1,8 @@
 // E2E for the New Film wizard with a stub agent (e2e/fake-claude.mjs): no Claude, no ElevenLabs, no credits.
 // A throwaway library root (styles + the coverage checker) and a throwaway profile; the fake CLI writes a tiny film there.
 // Checks: style list (personal first, KafeKita Flat default), Create disabled while the agent runs, the live log, a clean agent
-// environment, the film appearing in the list, Run build passing SUBF from the Draft preset, and the coverage badge.
+// environment, a first run stopped by the Pro usage limit and continued with "Lanjutkan agent" (same session), the film appearing in
+// the list, Run build passing SUBF from the Draft preset, and the coverage badge.
 // Run: npm run e2e:wizard   Screenshots, logs and result.json go to e2e/out/wizard/.
 import { _electron as electron } from 'playwright-core';
 import { createRequire } from 'node:module';
@@ -52,7 +53,7 @@ try {
   step('styles: "Style saya" first, then the library', groups[0][0] === 'Style saya' && groups[1][0] === 'Library' && groups[1][1] > 50, JSON.stringify(groups));
   step('default style is KafeKita Flat', (await sel.inputValue()) === 'kafekita-flat');
   await win.getByTestId('w-title').fill(TITLE);
-  await win.getByTestId('w-topic').fill('Cara menyimpan biji kopi di rumah supaya tetap segar: wadah kedap udara, jauh dari panas dan cahaya, beli secukupnya untuk dua sampai empat minggu.');
+  await win.getByTestId('w-topic').fill('Cara menyimpan biji kopi di rumah supaya tetap segar: wadah kedap udara, jauh dari panas dan cahaya, beli secukupnya untuk dua sampai empat minggu. LIMIT-TEST');
   await win.getByTestId('w-dur').selectOption('30');
   await win.getByTestId('w-preset-draft').click();
   await win.getByText(`films/${SLUG}/ · feat/film-${SLUG}`).waitFor({ timeout: 10000 });
@@ -65,6 +66,12 @@ try {
   step('agent log streams live (before the agent exits)', !(await win.getByTestId('w-exit').count()));
   await win.screenshot({ path: path.join(out, '3-wizard-live-log.png') });
 
+  await win.getByTestId('w-resume').waitFor({ timeout: 60000 });
+  step('a run stopped by the usage limit offers "Lanjutkan agent"', (await win.getByTestId('w-limit').isVisible()) && /agent exit 1/.test(await win.getByTestId('w-exit').innerText()), await win.getByTestId('w-exit').innerText());
+  await win.screenshot({ path: path.join(out, '3b-wizard-limit.png') });
+  await win.getByTestId('w-resume').click();
+  await win.getByTestId('agent-log').filter({ hasText: 'Lanjutan sesi' }).waitFor({ timeout: 20000 });
+  step('resume continues the same session (log kept)', (await win.getByTestId('agent-log').innerText()).includes('Brief diterima'));
   await win.getByTestId('w-exit').waitFor({ timeout: 60000 });
   const exitText = await win.getByTestId('w-exit').innerText(), alog = await win.getByTestId('agent-log').innerText();
   fs.writeFileSync(path.join(out, 'agent.log'), alog);

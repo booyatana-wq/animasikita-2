@@ -68,7 +68,7 @@ function Report({ r, busy }) {
 const DUR_LABEL = d => (d >= 120 ? `${d / 60} menit` : `${d} dtk`);
 const tierOf = d => (d <= 60 ? 'T1' : d <= 120 ? 'T2' : 'T3');
 
-function Wizard({ defaults, auth, running, log, exit, onCreate, onStop, onOpenFilm }) {
+function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop, onOpenFilm }) {
   const [meta, setMeta] = useState(null);
   const [f, setF] = useState({ title: '', topic: '', dur: 30, style: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft' });
   const [slug, setSlug] = useState(''), [err, setErr] = useState('');
@@ -111,7 +111,9 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onStop, onOpenFi
           {err && <span className="warn-t small" data-testid="w-error">{err}</span>}
           {exit && !running && (<>
             <span className={`exit ${exit.code === 0 && exit.filmFound ? 'ok' : 'bad'}`} data-testid="w-exit">agent exit {exit.code}{exit.timedOut ? ' (batas waktu)' : ''} · {exit.seconds} dtk · {exit.filmFound ? `films/${exit.slug}/ ada` : 'film tidak terbentuk'}</span>
-            {exit.filmFound && <button onClick={() => onOpenFilm(exit.slug)} data-testid="w-open-film">Buka film</button>}</>)}
+            {exit.filmFound && <button onClick={() => onOpenFilm(exit.slug)} data-testid="w-open-film">Buka film</button>}
+            {exit.resumable && <button className="primary" onClick={async () => { setErr(''); const r = await onResume(exit.slug); if (!r.ok) setErr(r.error); }} disabled={!auth?.ok} data-testid="w-resume">Lanjutkan agent</button>}
+            {exit.limit && <span className="warn-t small" data-testid="w-limit">Kuota Pro habis: {exit.limit.replace(/^.*?limit/i, 'limit')}. Lanjutkan setelah kuota pulih.</span>}</>)}
         </div>
       </div>
       <pre className="log" ref={logRef} data-testid="agent-log">{log || 'Log agent muncul di sini, langsung saat agent bekerja.'}</pre>
@@ -236,6 +238,11 @@ export default function App() {
     const r = await api.createFilm(form);
     if (r.ok) setAgent(r.slug); return r;
   };
+  const resumeFilm = async slug => {
+    setAgentExit(null); setAgentLog(l => l + `\n— lanjutan —\n`);
+    const r = await api.resumeAgent(slug);
+    if (r.ok) setAgent(r.slug); return r;
+  };
   const busyAny = running || (agent ? `agent:${agent}` : null);
 
   return (
@@ -252,7 +259,7 @@ export default function App() {
       </div>
       <div className="body">
         <FilmList films={films} sel={sel} onSel={id => { setSel(id); setView('film'); }} loading={loading} />
-        {view === 'wizard' && defaults ? <Wizard defaults={defaults} auth={auth} running={agent} log={agentLog} exit={agentExit} onCreate={createFilm} onStop={() => api.stopAgent()} onOpenFilm={id => { setSel(id); setView('film'); }} />
+        {view === 'wizard' && defaults ? <Wizard defaults={defaults} auth={auth} running={agent} log={agentLog} exit={agentExit} onCreate={createFilm} onResume={resumeFilm} onStop={() => api.stopAgent()} onOpenFilm={id => { setSel(id); setView('film'); }} />
           : film ? <Detail film={film} running={busyAny} onRun={run} onStop={() => api.stopBuild()} log={log} exit={exit} defaultPreset={defaults?.defaultPreset} />
           : <section className="detail muted pad">Pilih film.</section>}
       </div>

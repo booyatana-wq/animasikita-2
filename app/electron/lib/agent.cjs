@@ -57,12 +57,13 @@ function version(cli, base = process.env) {
 }
 
 // the CLI arguments for one headless run (the brief goes in on stdin)
-function agentArgs({ model } = {}) {
+function agentArgs({ model, resume } = {}) {
   const a = ['-p', '--output-format', 'stream-json', '--verbose',
     '--permission-mode', 'acceptEdits',
     '--allowedTools', 'Bash Read Write Edit Glob Grep TodoWrite',
     '--disallowedTools', 'Bash(git push:*) Bash(git push) WebFetch WebSearch'];
   if (model) a.push('--model', model);
+  if (resume) a.push('--resume', resume);
   return a;
 }
 
@@ -101,4 +102,12 @@ function makeFormatter() {
   };
 }
 
-module.exports = { findClaude, command, agentEnv, parseAuth, authStatus, version, agentArgs, makeFormatter, isScript };
+// the session id from the stream's init line (to resume a stopped run), or null
+function sessionId(line) {
+  const s = String(line); if (!s.includes('"init"')) return null;
+  try { const m = JSON.parse(s); return m.type === 'system' && m.subtype === 'init' && /^[0-9a-f-]{36}$/.test(m.session_id || '') ? m.session_id : null; } catch { return null; }
+}
+// the subscription's usage limit, as the CLI reports it ("You've hit your 5-hour limit · resets 1:10am ..."), or null
+const usageLimit = text => (String(text || '').match(/hit your [^\n]*limit[^\n]*/i) || [null])[0];
+
+module.exports = { sessionId, usageLimit, findClaude, command, agentEnv, parseAuth, authStatus, version, agentArgs, makeFormatter, isScript };

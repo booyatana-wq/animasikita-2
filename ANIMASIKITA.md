@@ -138,7 +138,7 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
 - login yang berupa API key ditolak;
 - Create mati selama status login Pro bukan "ya".
 
-Satu film penuh memakai banyak kuota: model bawaan headless adalah Opus, dan agent bekerja puluhan menit sampai beberapa jam. Pro punya batas pemakaian per jendela beberapa jam. Bila kuota habis di tengah jalan, agent berhenti dengan exit ≠ 0. Ulangi setelah kuota pulih: filmnya tetap di `films/<slug>/` dan bisa diteruskan.
+Satu film penuh memakai banyak kuota: model bawaan headless adalah Opus, dan agent bekerja puluhan menit sampai beberapa jam. Pro punya batas pemakaian per jendela beberapa jam. Kuota itu dipakai bersama sesi Claude lain di akun yang sama. Bila kuota habis di tengah jalan, agent berhenti dengan exit ≠ 0 dan wizard menampilkan pesan batasnya ("hit your 5-hour limit · resets …"). Setelah kuota pulih, tekan **Lanjutkan agent**: app menjalankan `claude -p --resume <sesi>` dengan sesi yang sama (id sesi per film dicatat di `<userData>/agent-sessions.json`), jadi agent meneruskan film di `films/<slug>/` tanpa mengulang langkah yang sudah selesai.
 
 **Keamanan:**
 
@@ -149,7 +149,8 @@ Satu film penuh memakai banyak kuota: model bawaan headless adalah Opus, dan age
 **Tes:**
 
 - `npm test`: unit untuk brief builder, sanitasi slug, discovery style termasuk `my-style.json`, status login, env agent, format log, preset → `SUBF`.
-- `npm run e2e:wizard`: memakai library dan profil sementara serta CLI tiruan, lalu memeriksa daftar gaya, Create yang mati saat agent berjalan, log langsung, env agent yang bersih, film yang muncul, `SUBF=4` di Run build, dan badge coverage.
+- `npm run e2e:wizard`: memakai library dan profil sementara serta CLI tiruan, lalu memeriksa daftar gaya, Create yang mati saat agent berjalan, log langsung, env agent yang bersih, run pertama yang berhenti karena batas kuota lalu **Lanjutkan agent**, film yang muncul, `SUBF=4` di Run build, dan badge coverage.
+- `node app/e2e/wizard-real.mjs` (dengan `E2E_TITLE`, `E2E_TOPIC`): wizard sungguhan dengan CLI asli dan ElevenLabs. Ini **memakai kuota Pro dan kredit**, jadi jalankan hanya dengan persetujuan owner.
 
 ## Lisensi (penting untuk produk komersial)
 

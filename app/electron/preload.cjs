@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('studio', {
   slug: title => ipcRenderer.invoke('wizard:slug', title),
   createFilm: form => ipcRenderer.invoke('agent:create', form),
   stopAgent: () => ipcRenderer.invoke('agent:stop'),
+  resumeAgent: slug => ipcRenderer.invoke('agent:resume', slug),
   agentRunning: () => ipcRenderer.invoke('agent:running'),
   onAgentLog: on('agent:log'),
   onAgentExit: on('agent:exit'),

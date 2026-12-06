@@ -14,24 +14,33 @@ if (args[0] === 'auth' && args[1] === 'status') { console.log(JSON.stringify({ l
 if (!args.includes('-p')) { console.error('fake-claude: unsupported', args.join(' ')); process.exit(2); }
 
 let brief = ''; for await (const c of process.stdin) brief += c;
-const slug = (brief.match(/Slug \/ folder: films\/([a-z0-9-]+)\//) || [])[1];
 const root = process.env.STUDIO_ROOT;
+// sessions: a new id per -p run, kept in $STUDIO_ROOT/.fake-sessions.json with its slug; --resume <id> continues that film
+const ri = args.indexOf('--resume'), resumed = ri >= 0 ? args[ri + 1] : null;
+const sfile = path.join(root || '.', '.fake-sessions.json'), known = fs.existsSync(sfile) ? JSON.parse(fs.readFileSync(sfile, 'utf8')) : {};
+const session = resumed || '00000000-0000-4000-8000-' + String(Date.now()).slice(-12).padStart(12, '0');
+const slug = resumed ? known[resumed] : (brief.match(/Slug \/ folder: films\/([a-z0-9-]+)\//) || [])[1];
+if (slug && root) { known[session] = slug; fs.writeFileSync(sfile, JSON.stringify(known)); }
+// a topic containing LIMIT-TEST makes the first run stop like a Pro usage limit, before build.sh exists
+const limitTest = !resumed && brief.includes('LIMIT-TEST');
 const bad = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELEVENLABS_API_KEY'].filter(k => process.env[k]);
 const say = text => out({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
 let n = 0; const tool = async (name, input, result) => { const id = 'tu' + (++n); out({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } }); await sleep(250); out({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: result }] } }); await sleep(250); };
 
-out({ type: 'system', subtype: 'init', model: 'fake-model', cwd: process.cwd() });
+out({ type: 'system', subtype: 'init', model: 'fake-model', cwd: process.cwd(), session_id: session });
 await sleep(300);
-say(`Brief diterima (${brief.length} karakter). env-check: ${bad.length ? 'LEAK ' + bad.join(',') : 'clean'}`);
+if (resumed) say(`Lanjutan sesi ${session.slice(0, 8)} untuk films/${slug}/. env-check: ${['ANTHROPIC_API_KEY', 'ELEVENLABS_API_KEY'].some(k => process.env[k]) ? 'LEAK' : 'clean'}`);
+else say(`Brief diterima (${brief.length} karakter). env-check: ${bad.length ? 'LEAK ' + bad.join(',') : 'clean'}`);
 if (!slug || !root) { out({ type: 'result', is_error: true, num_turns: 1, duration_ms: 300, result: 'STUDIO_RESULT: {"ok": false, "notes": "no slug or STUDIO_ROOT"}' }); process.exit(1); }
 const dir = path.join(root, 'films', slug);
 await tool('Bash', { command: 'sh plugin/skills/lemo-opuscar/scripts/setup.sh' }, 'all tools present');
 fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
-fs.writeFileSync(path.join(dir, 'brief.txt'), brief);
+if (!resumed) fs.writeFileSync(path.join(dir, 'brief.txt'), brief);
 const title = (brief.match(/- Title: (.+)/) || [])[1] || slug;
 await tool('Write', { file_path: `films/${slug}/TREATMENT.md` }, 'File created');
 fs.writeFileSync(path.join(dir, 'TREATMENT.md'), `# TREATMENT: "${title}" (stub, 30 s)\n`);
 for (const s of ['Menulis treatment: tiga struktur, pilih nomor 2.', 'Look frames dicek terhadap STYLE.md.', 'Suara (stub), timeline, coverage.']) { say(s); await sleep(400); }
+if (limitTest) { say("You've hit your 5-hour limit · resets 1:10am (Asia/Bangkok) · out of usage credits"); out({ type: 'result', is_error: true, num_turns: 5, duration_ms: 2000, result: "You've hit your 5-hour limit · resets 1:10am (Asia/Bangkok) · out of usage credits" }); process.exit(1); }
 await tool('Bash', { command: `cp styles/kafekita-flat/engine/*.js films/${slug}/src/` }, 'copied 9 files');
 fs.writeFileSync(path.join(dir, 'build.sh'), `#!/bin/sh
 # stub build for the wizard e2e: reports what Render Studio passed in, writes a timeline and a 2 s MP4

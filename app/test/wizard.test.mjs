@@ -6,7 +6,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const { slugify, uniqueSlug, tier, validate, buildBrief, parseResult } = require('../electron/lib/brief.cjs');
 const { discoverStyles, defaultStyle } = require('../electron/lib/styles.cjs');
-const { agentEnv, parseAuth, agentArgs, makeFormatter, findClaude, command } = require('../electron/lib/agent.cjs');
+const { agentEnv, parseAuth, agentArgs, makeFormatter, findClaude, command, sessionId, usageLimit } = require('../electron/lib/agent.cjs');
 const { buildEnv } = require('../electron/lib/env.cjs');
 const { loadSettings, saveSettings, clean } = require('../electron/lib/settings.cjs');
 
@@ -112,6 +112,15 @@ describe('agent', () => {
     const a = agentArgs().join(' ');
     expect(a).toContain('-p'); expect(a).toContain('stream-json'); expect(a).toMatch(/--disallowedTools [^-]*git push/);
     expect(a).not.toContain('dangerously');
+  });
+  it('resumes a session, and reads the session id and the usage-limit message', () => {
+    const id = '57086ae5-a8b5-4f82-8466-16be79ae6c9a';
+    expect(agentArgs({ resume: id }).slice(-2)).toEqual(['--resume', id]);
+    expect(sessionId(JSON.stringify({ type: 'system', subtype: 'init', session_id: id }))).toBe(id);
+    expect(sessionId(JSON.stringify({ type: 'system', subtype: 'init', session_id: '../x' }))).toBe(null);
+    expect(sessionId('{"type":"result"}')).toBe(null);
+    expect(usageLimit("x\nYou've hit your 5-hour limit · resets 1:10am (Asia/Bangkok)\ny")).toBe("hit your 5-hour limit · resets 1:10am (Asia/Bangkok)");
+    expect(usageLimit('all good')).toBe(null);
   });
   it('formats stream-json into a readable log', () => {
     const f = makeFormatter();

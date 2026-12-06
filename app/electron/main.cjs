@@ -5,14 +5,14 @@ const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { discoverFilms, filmDir, latestMp4, duration, VO_DIR } = require('./lib/films.cjs');
+const { discoverFilms, filmDir, latestMp4, duration, VO_DIR, ID } = require('./lib/films.cjs');
 const { runCoverage } = require('./lib/coverage.cjs');
 const { mediaReport } = require('./lib/media.cjs');
 const { findGitBash, readKey, keyPresent, buildEnv, scrub } = require('./lib/env.cjs');
 const { loadSettings, saveSettings } = require('./lib/settings.cjs');
 const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
 const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
-const { findClaude, command, agentEnv, authStatus, version, agentArgs, makeFormatter } = require('./lib/agent.cjs');
+const { findClaude, command, agentEnv, authStatus, version, agentArgs, makeFormatter, sessionId, usageLimit } = require('./lib/agent.cjs');
 
 const ROOT = path.resolve(process.env.ANIMASIKITA_ROOT || path.join(__dirname, '..', '..'));   // the library: app/ sits in it
 if (process.env.STUDIO_USER_DATA) app.setPath('userData', path.resolve(process.env.STUDIO_USER_DATA));   // tests: a throwaway profile
@@ -101,30 +101,54 @@ ipcMain.handle('agent:create', (e, form) => {
   const base = git('rev-parse', '--abbrev-ref', 'HEAD') || 'HEAD';
   const brief = buildBrief(v, slug, { baseBranch: base });
   setPreset(slug, v.preset);
+  return runAgent(e, slug, agentArgs(), brief, `$ claude -p (brief ${brief.length} karakter) · films/${slug}/ · branch feat/film-${slug} dari ${base}`, false);
+});
+// continue a run that stopped (Pro quota, timeout, Stop) in the same Claude session: the agent keeps its context and the film folder
+ipcMain.handle('agent:resume', (e, slug) => {
+  if (busy()) return { ok: false, error: `${busy()} is already running` };
+  if (typeof slug !== 'string' || !ID.test(slug)) return { ok: false, error: 'bad slug' };
+  const sess = sessions()[slug];
+  if (!sess) return { ok: false, error: `tidak ada sesi agent tersimpan untuk ${slug}` };
+  const cli = cliPath();
+  if (!cli || !fs.existsSync(cli)) return { ok: false, error: 'Claude Code CLI tidak ditemukan: isi path-nya di Settings' };
+  const auth = authStatus(cli);
+  if (!auth.ok) return { ok: false, error: 'CLI belum login dengan langganan Pro' };
+  return runAgent(e, slug, agentArgs({ resume: sess }), RESUME_PROMPT, `$ claude -p --resume ${sess.slice(0, 8)}… · films/${slug}/ (lanjutan)`, true);
+});
+const RESUME_PROMPT = 'Render Studio: the previous run of this session stopped (usage limit, timeout or Stop). Continue the same film from where you left off: check what already exists in the film folder, do not redo finished steps, follow the same brief and rules, and end with the STUDIO_RESULT line.';
+// agent sessions by film (<userData>/agent-sessions.json: { slug: session_id }), so a stopped run can be resumed
+const sessionsFile = () => path.join(app.getPath('userData'), 'agent-sessions.json');
+const sessions = () => { try { return JSON.parse(fs.readFileSync(sessionsFile(), 'utf8')) || {}; } catch { return {}; } };
+const setSession = (slug, id) => { const all = sessions(); all[slug] = id; fs.writeFileSync(sessionsFile(), JSON.stringify(all, null, 1)); };
+
+function runAgent(e, slug, args, input, banner, append) {
+  const cli = cliPath();
   const key = readKey(), send = (ch, ...a) => { if (!e.sender.isDestroyed()) e.sender.send(ch, ...a); };
   const logDir = path.join(app.getPath('userData'), 'agent-logs'); fs.mkdirSync(logDir, { recursive: true });
-  const logFile = path.join(logDir, `${slug}.log`); fs.writeFileSync(logFile, '');
+  const logFile = path.join(logDir, `${slug}.log`); if (!append) fs.writeFileSync(logFile, '');
   const emit = text => { if (!text) return; const t = scrub(text, key); fs.appendFileSync(logFile, t); send('agent:log', t); };
   const [cmd, pre, extra] = command(cli);
   const timeoutMin = settings().agentTimeoutMin;
-  emit(`$ claude -p (brief ${brief.length} karakter) · films/${slug}/ · branch feat/film-${slug} dari ${base} · batas waktu ${timeoutMin} menit\n`);
+  emit(`${banner} · batas waktu ${timeoutMin} menit\n`);
   const started = Date.now();
-  const p = spawn(cmd, [...pre, ...agentArgs()], { cwd: ROOT, env: agentEnv(process.env, { ...extra, STUDIO_ROOT: ROOT }), windowsHide: true });
+  const p = spawn(cmd, [...pre, ...args], { cwd: ROOT, env: agentEnv(process.env, { ...extra, STUDIO_ROOT: ROOT }), windowsHide: true });
   agentJob = { p, slug, timedOut: false, out: '' };
   const fmt = makeFormatter(); let buf = '';
-  p.stdout.on('data', d => { buf += d.toString('utf8'); const lines = buf.split(/\r?\n/); buf = lines.pop(); for (const l of lines) { const t = fmt(l); if (t) { agentJob.out += t; emit(t); } } });
+  const line = l => { const id = sessionId(l); if (id) setSession(slug, id); const t = fmt(l); if (t) { agentJob.out += t; emit(t); } };
+  p.stdout.on('data', d => { buf += d.toString('utf8'); const lines = buf.split(/\r?\n/); buf = lines.pop(); lines.forEach(line); });
   p.stderr.on('data', d => emit(d.toString('utf8')));
   p.on('error', err => emit(`\n[studio] CLI tidak bisa dijalankan: ${err.message}\n`));
-  p.stdin.on('error', () => {}); p.stdin.end(brief);
+  p.stdin.on('error', () => {}); p.stdin.end(input);
   const timer = setTimeout(() => { if (agentJob && agentJob.p === p) { agentJob.timedOut = true; emit(`\n[studio] batas waktu ${timeoutMin} menit tercapai: agent dihentikan\n`); killTree(p); } }, timeoutMin * 60_000);
   p.on('close', (code, signal) => {
-    clearTimeout(timer); if (buf) { const t = fmt(buf); if (t) { agentJob.out += t; emit(t); } }
+    clearTimeout(timer); if (buf) line(buf);
     const j = agentJob; agentJob = null;
     const filmFound = fs.existsSync(path.join(ROOT, 'films', slug, 'build.sh'));
-    send('agent:exit', { slug, code: code ?? -1, signal, timedOut: j.timedOut, filmFound, result: parseResult(j.out), seconds: Math.round((Date.now() - started) / 100) / 10 });
+    const result = parseResult(j.out);
+    send('agent:exit', { slug, code: code ?? -1, signal, timedOut: j.timedOut, filmFound, result, limit: usageLimit(j.out), resumable: !!sessions()[slug] && !(code === 0 && result && result.ok), seconds: Math.round((Date.now() - started) / 100) / 10 });
   });
   return { ok: true, slug };
-});
+}
 ipcMain.handle('agent:stop', () => { if (!agentJob) return false; killTree(agentJob.p); return true; });
 ipcMain.handle('agent:running', () => (agentJob ? agentJob.slug : null));
 ipcMain.handle('settings:save', (_e, s) => saveSettings(app.getPath('userData'), s));
