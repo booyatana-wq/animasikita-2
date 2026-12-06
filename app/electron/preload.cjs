@@ -15,4 +15,12 @@ contextBridge.exposeInMainWorld('studio', {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: s => ipcRenderer.invoke('settings:save', s),
   keyPresent: () => ipcRenderer.invoke('settings:key'),
+  agentAuth: () => ipcRenderer.invoke('agent:auth'),
+  styles: () => ipcRenderer.invoke('styles:list'),
+  slug: title => ipcRenderer.invoke('wizard:slug', title),
+  createFilm: form => ipcRenderer.invoke('agent:create', form),
+  stopAgent: () => ipcRenderer.invoke('agent:stop'),
+  agentRunning: () => ipcRenderer.invoke('agent:running'),
+  onAgentLog: on('agent:log'),
+  onAgentExit: on('agent:exit'),
 });

@@ -85,6 +85,7 @@ npm run dev          # jendela + hot reload (Vite di http://localhost:5199)
 npm start            # versi build, tanpa dev server
 npm test             # unit: parsing coverage, discovery film, env build, ffprobe/loudness, settings
 npm run e2e          # smoke: app terbuka, kafekita terdaftar, Run build VOICE_ONLY dari cache (0 kredit); screenshot di app/e2e/out/
+npm run e2e:wizard   # wizard New Film dengan agent tiruan (e2e/fake-claude.mjs): tanpa Claude, tanpa ElevenLabs, 0 kredit; app/e2e/out/wizard/
 ```
 
 - **Daftar film:** setiap folder di `films/` yang punya `build.sh`. Untuk tiap film ditampilkan judul (dari `TREATMENT.md`), durasi (`out/events.json`), coverage terakhir (lewat `tools/narration_coverage.py`, hanya membaca, tidak pernah strict) dan MP4 terbaru.
@@ -99,6 +100,56 @@ npm run e2e          # smoke: app terbuka, kafekita terdaftar, Run build VOICE_O
   - `npm run e2e` memakai `STUDIO_NO_KEY=1`, jadi tes tidak bisa memakai kredit. Bila ada baris yang belum ada di cache, build gagal, bukan memanggil API.
 
 **Catatan desain: langkah kreatif sengaja tetap dijalankan agent.** Brief, treatment, naskah, look, figur, storyboard dan perbaikan setelah review membutuhkan penilaian dan percakapan (AGENTS.md, DIRECTOR.md), jadi tidak dibuat tombolnya. Render Studio hanya mengulang apa yang sudah diputuskan: build ulang, ganti mesin suara, cek coverage, buka hasil. Bila sebuah build gagal karena keputusan kreatif (naskah terlalu tipis, Whisper salah dengar, timeline tidak muat), perbaikannya kembali ke agent.
+
+### Wizard "New Film"
+
+Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headless (Claude Code CLI, `claude -p`) di root fork. Agent itu membuat satu film lengkap mengikuti AGENTS.md: treatment, look, suara, timeline, audio, `build.sh`, cek coverage dan readcheck. Wizard ini tidak mengubah catatan desain di atas: semua keputusan kreatif tetap dibuat agent. Wizard hanya menyusun brief-nya dari formulir dan menyiarkan log agent secara langsung.
+
+- **Formulir:**
+  - judul (menjadi slug `films/<slug>/` dan branch `feat/film-<slug>`; huruf ASCII kecil, maks. 48 karakter, nama yang sudah dipakai mendapat `-2`, `-3`);
+  - topik;
+  - durasi 30/40/45/50/60/120/180 dtk; tier narasi mengikuti durasi: ≤ 60 dtk T1, ≤ 120 dtk T2, lebih panjang T3;
+  - gaya: style pribadi (`styles/*/my-style.json`) di atas, bawaan **KafeKita Flat**, lalu 99 style library (`styles/*/style.json`);
+  - voice ID (bawaan Genesius) dan speed;
+  - preset **Draft** (`SUBF=4`) atau **Final** (`SUBF=10`).
+- **Brief untuk agent** (`app/electron/lib/brief.cjs`) memuat:
+  - topik, durasi, gaya, bahasa, voice dan tier narasi (DIRECTOR.md §4);
+  - salin engine dari `styles/<gaya>/engine/` bila ada;
+  - untuk KafeKita Flat, aturan anti-abstrak: penyebab dan langkah harus berupa benda atau aksi di meja;
+  - `build.sh` membaca `SUBF` dari env;
+  - commit hanya source di branch `feat/film-<slug>`, dikerjakan lewat `git worktree` supaya branch checkout utama tidak berpindah;
+  - jangan pernah push;
+  - baris penutup `STUDIO_RESULT: {...}` yang dibaca app.
+- **Selama agent berjalan:** log agent (stream-json yang diringkas: teks, tool, potongan hasil) tampil langsung di panel. Create dan Run build mati sampai agent selesai. Tombol **Stop** menghentikan seluruh pohon proses. Batas waktu per run diatur di Settings (bawaan 180 menit). Log juga disimpan di `<userData>/agent-logs/<slug>.log`.
+- **Sesudah agent selesai:** film muncul di daftar dan tombol **Buka film** membukanya. **Run build** memakai preset film itu (dicatat di `<userData>/presets.json`) dan meneruskan `SUBF`. Badge coverage tampil sesudah build.
+- **Settings:**
+  - path Claude CLI (kosong = otomatis: `~/.local/bin/claude.exe`, lalu `claude.exe` di paket npm, lalu `PATH`);
+  - status login Pro, sebagai **ya/tidak** saja;
+  - gaya default, preset default, batas waktu agent.
+
+**Dependensi:**
+
+- **Claude Code CLI** (diuji 2.1.337): `npm i -g @anthropic-ai/claude-code`.
+- **Login Pro:** sekali, di terminal, jalankan `claude auth login` dengan akun Claude Pro. Cek dengan `claude auth status` (`authMethod: claude.ai`, `subscriptionType: pro`).
+
+**Kuota Pro:** agent berjalan dengan **kuota langganan Pro**, tidak pernah dengan API key berbayar. Ada tiga pengaman:
+
+- env agent dibersihkan dari `ANTHROPIC_API_KEY` dan `ANTHROPIC_AUTH_TOKEN`;
+- login yang berupa API key ditolak;
+- Create mati selama status login Pro bukan "ya".
+
+Satu film penuh memakai banyak kuota: model bawaan headless adalah Opus, dan agent bekerja puluhan menit sampai beberapa jam. Pro punya batas pemakaian per jendela beberapa jam. Bila kuota habis di tengah jalan, agent berhenti dengan exit ≠ 0. Ulangi setelah kuota pulih: filmnya tetap di `films/<slug>/` dan bisa diteruskan.
+
+**Keamanan:**
+
+- Kunci ElevenLabs tidak masuk ke env agent. Agent menjalankan langkah suara dan build lewat `sh tools/with_el_key.sh <perintah>`. Skrip itu membaca kunci dari env atau `HKCU\Environment` dan hanya memberikannya ke perintah tersebut. Dengan `STUDIO_NO_KEY=1`, perintah berjalan tanpa kunci.
+- Log agent dan log build disaring dari nilai kunci. UI hanya menerima boolean.
+- Agent tidak boleh `git push`: diblok lewat `--disallowedTools`, selain larangan di brief. Agent juga tidak memakai web fetch/search.
+
+**Tes:**
+
+- `npm test`: unit untuk brief builder, sanitasi slug, discovery style termasuk `my-style.json`, status login, env agent, format log, preset → `SUBF`.
+- `npm run e2e:wizard`: memakai library dan profil sementara serta CLI tiruan, lalu memeriksa daftar gaya, Create yang mati saat agent berjalan, log langsung, env agent yang bersih, film yang muncul, `SUBF=4` di Run build, dan badge coverage.
 
 ## Lisensi (penting untuk produk komersial)
 

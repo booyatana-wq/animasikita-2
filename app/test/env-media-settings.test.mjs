@@ -63,7 +63,7 @@ describe('settings', () => {
   it('saves only known, valid fields and never a key', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-set-'));
     const s = saveSettings(dir, { voiceId: ' abc123 ', speed: '1.15', bashPath: 'C:\\Git\\bin\\bash.exe', ELEVENLABS_API_KEY: KEY });
-    expect(s).toEqual({ voiceId: 'abc123', speed: 1.15, bashPath: 'C:\\Git\\bin\\bash.exe' });
+    expect(s).toEqual({ voiceId: 'abc123', speed: 1.15, bashPath: 'C:\\Git\\bin\\bash.exe', cliPath: '', defaultStyle: 'kafekita-flat', defaultPreset: 'draft', agentTimeoutMin: 180 });
     expect(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).not.toContain(KEY);
     expect(loadSettings(dir)).toEqual(s);
     expect(saveSettings(dir, { speed: 3, voiceId: 'bad id!' })).toMatchObject({ speed: 1.1, voiceId: '2lcxSPWqG78QhJnKPyMX' });

@@ -1,0 +1,103 @@
+// E2E for the New Film wizard with a stub agent (e2e/fake-claude.mjs): no Claude, no ElevenLabs, no credits.
+// A throwaway library root (styles + the coverage checker) and a throwaway profile; the fake CLI writes a tiny film there.
+// Checks: style list (personal first, KafeKita Flat default), Create disabled while the agent runs, the live log, a clean agent
+// environment, the film appearing in the list, Run build passing SUBF from the Draft preset, and the coverage badge.
+// Run: npm run e2e:wizard   Screenshots, logs and result.json go to e2e/out/wizard/.
+import { _electron as electron } from 'playwright-core';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const here = path.dirname(fileURLToPath(import.meta.url)), appDir = path.join(here, '..'), lib = path.join(appDir, '..'), out = path.join(here, 'out', 'wizard');
+fs.mkdirSync(out, { recursive: true });
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-wiz-e2e-')), root = path.join(tmp, 'lib'), userData = path.join(tmp, 'profile');
+// the throwaway library: every style's metadata, KafeKita Flat with its engine, the coverage checker
+for (const d of fs.readdirSync(path.join(lib, 'styles'), { withFileTypes: true })) {
+  if (!d.isDirectory()) continue;
+  for (const f of ['style.json', 'my-style.json']) { const p = path.join(lib, 'styles', d.name, f); if (fs.existsSync(p)) { fs.mkdirSync(path.join(root, 'styles', d.name), { recursive: true }); fs.copyFileSync(p, path.join(root, 'styles', d.name, f)); } }
+}
+fs.cpSync(path.join(lib, 'styles', 'kafekita-flat', 'engine'), path.join(root, 'styles', 'kafekita-flat', 'engine'), { recursive: true });
+fs.mkdirSync(path.join(root, 'tools'), { recursive: true }); fs.copyFileSync(path.join(lib, 'tools', 'narration_coverage.py'), path.join(root, 'tools', 'narration_coverage.py'));
+fs.mkdirSync(path.join(root, 'films'), { recursive: true });
+fs.mkdirSync(userData, { recursive: true });
+fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ cliPath: path.join(here, 'fake-claude.mjs'), agentTimeoutMin: 5 }));
+
+const steps = [], t0 = Date.now();
+const step = (name, ok, detail = '') => { steps.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`); if (!ok) throw new Error(name); };
+const app = await electron.launch({
+  executablePath: createRequire(import.meta.url)('electron'), args: [appDir],
+  env: { ...process.env, ANIMASIKITA_ROOT: root, STUDIO_USER_DATA: userData, STUDIO_NO_KEY: '1', ELEVENLABS_API_KEY: '', ANTHROPIC_API_KEY: 'sk-ant-e2e-must-not-reach-the-agent' },
+});
+let result = 'FAIL';
+const TITLE = 'Simpan Biji Kopi', SLUG = 'simpan-biji-kopi';
+try {
+  const win = await app.firstWindow();
+  await win.setViewportSize({ width: 1240, height: 860 }).catch(() => {});
+  step('app opens', (await win.title()).includes('Render Studio'));
+  await win.getByTestId('top-auth').filter({ hasText: 'siap' }).waitFor({ timeout: 20000 });
+  step('agent login badge (boolean): ready', true, await win.getByTestId('top-auth').innerText());
+
+  await win.getByTestId('open-settings').click();
+  await win.getByTestId('auth-status').filter({ hasText: 'ya' }).waitFor({ timeout: 20000 });
+  step('settings: CLI path and login status', (await win.getByTestId('cli-path').inputValue()).endsWith('fake-claude.mjs'), await win.getByTestId('auth-status').innerText());
+  await win.screenshot({ path: path.join(out, '1-settings.png') });
+  await win.getByText('Tutup').click();
+
+  await win.getByTestId('new-film').click();
+  const sel = win.getByTestId('w-style');
+  await sel.locator('option').first().waitFor({ state: 'attached', timeout: 20000 });
+  const groups = await sel.locator('optgroup').evaluateAll(g => g.map(x => [x.label, x.children.length]));
+  step('styles: "Style saya" first, then the library', groups[0][0] === 'Style saya' && groups[1][0] === 'Library' && groups[1][1] > 50, JSON.stringify(groups));
+  step('default style is KafeKita Flat', (await sel.inputValue()) === 'kafekita-flat');
+  await win.getByTestId('w-title').fill(TITLE);
+  await win.getByTestId('w-topic').fill('Cara menyimpan biji kopi di rumah supaya tetap segar: wadah kedap udara, jauh dari panas dan cahaya, beli secukupnya untuk dua sampai empat minggu.');
+  await win.getByTestId('w-dur').selectOption('30');
+  await win.getByTestId('w-preset-draft').click();
+  await win.getByText(`films/${SLUG}/ · feat/film-${SLUG}`).waitFor({ timeout: 10000 });
+  await win.screenshot({ path: path.join(out, '2-wizard-form.png') });
+
+  await win.getByTestId('w-create').click();
+  await win.getByTestId('w-stop').waitFor({ timeout: 10000 });
+  step('Create disabled while the agent runs', await win.getByTestId('w-create').isDisabled());
+  await win.getByTestId('agent-log').filter({ hasText: 'Menulis treatment' }).waitFor({ timeout: 20000 });
+  step('agent log streams live (before the agent exits)', !(await win.getByTestId('w-exit').count()));
+  await win.screenshot({ path: path.join(out, '3-wizard-live-log.png') });
+
+  await win.getByTestId('w-exit').waitFor({ timeout: 60000 });
+  const exitText = await win.getByTestId('w-exit').innerText(), alog = await win.getByTestId('agent-log').innerText();
+  fs.writeFileSync(path.join(out, 'agent.log'), alog);
+  await win.screenshot({ path: path.join(out, '4-wizard-done.png') });
+  step('agent exits 0 and the film exists', /agent exit 0/.test(exitText) && exitText.includes(`films/${SLUG}/ ada`), exitText);
+  step('agent env: no Anthropic API key, no ElevenLabs key', alog.includes('env-check: clean'));
+  step('the film appears in the list', await win.getByTestId(`film-${SLUG}`).isVisible());
+  const brief = fs.readFileSync(path.join(root, 'films', SLUG, 'brief.txt'), 'utf8');
+  fs.writeFileSync(path.join(out, 'brief.txt'), brief);
+  step('brief: topic, 30 s, KafeKita Flat, T1, engine, anti-abstract, branch, no push', ['Cara menyimpan biji kopi', 'Duration: 30.0 s', 'KafeKita Flat', 'tier T1', 'styles/kafekita-flat/engine/', 'anti-abstract', `feat/film-${SLUG}`, 'Never push', 'SUBF=4'].every(s => brief.includes(s)));
+
+  await win.getByTestId('w-open-film').click();
+  await win.getByTestId('run').waitFor({ timeout: 10000 });
+  step('detail opens with the wizard preset (Draft)', (await win.getByTestId('preset-draft').getAttribute('class')) === 'on');
+  await win.getByTestId('run').click();
+  await win.getByTestId('exit-code').waitFor({ timeout: 120000 });
+  const blog = await win.getByTestId('log').innerText();
+  fs.writeFileSync(path.join(out, 'build.log'), blog);
+  step('build exits 0', /^exit 0\b/.test(await win.getByTestId('exit-code').innerText()));
+  step('Run build passes SUBF=4 from the Draft preset', blog.includes('stub build SUBF=4 TTS=elevenlabs key=\n') || /stub build SUBF=4 TTS=elevenlabs key=\s*$/m.test(blog), (blog.match(/stub build .*/) || [''])[0]);
+  const badge = win.getByTestId('report').getByTestId('coverage-badge');
+  await badge.filter({ hasText: 'PASS' }).waitFor({ timeout: 30000 });
+  step('coverage badge after the build', true, await badge.innerText());
+  await win.getByTestId('probe').waitFor({ timeout: 30000 });
+  await win.screenshot({ path: path.join(out, '5-film-after-build.png') });
+  step('no key in any log', ![alog, blog].some(l => /sk-ant-|sk_[A-Za-z0-9]{10,}/.test(l)));
+  result = 'PASS';
+} catch (e) {
+  console.log(`error: ${e.message}`);
+} finally {
+  await app.close().catch(() => {});
+  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ result, seconds: Math.round((Date.now() - t0) / 1000), steps }, null, 1));
+  console.log(`e2e wizard (stub agent): ${result} (${Math.round((Date.now() - t0) / 1000)} s); screenshots in ${out}`);
+  process.exit(result === 'PASS' ? 0 : 1);
+}

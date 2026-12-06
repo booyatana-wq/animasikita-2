@@ -64,8 +64,65 @@ function Report({ r, busy }) {
   );
 }
 
-function Detail({ film, running, onRun, onStop, log, exit }) {
+
+const DUR_LABEL = d => (d >= 120 ? `${d / 60} menit` : `${d} dtk`);
+const tierOf = d => (d <= 60 ? 'T1' : d <= 120 ? 'T2' : 'T3');
+
+function Wizard({ defaults, auth, running, log, exit, onCreate, onStop, onOpenFilm }) {
+  const [meta, setMeta] = useState(null);
+  const [f, setF] = useState({ title: '', topic: '', dur: 30, style: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft' });
+  const [slug, setSlug] = useState(''), [err, setErr] = useState('');
+  const logRef = useRef(null);
+  useEffect(() => { api.styles().then(m => { setMeta(m); setF(x => ({ ...x, style: x.style || m.def || '' })); }); }, []);
+  useEffect(() => { const t = setTimeout(() => { if (f.title.trim()) api.slug(f.title).then(setSlug); else setSlug(''); }, 200); return () => clearTimeout(t); }, [f.title]);
+  useEffect(() => { const el = logRef.current; if (el) el.scrollTop = el.scrollHeight; }, [log]);
+  const set = k => e => setF({ ...f, [k]: e.target.value });
+  const mine = meta ? meta.styles.filter(s => s.personal) : [], lib = meta ? meta.styles.filter(s => !s.personal) : [];
+  const style = meta?.styles.find(s => s.slug === f.style);
+  const create = async () => { setErr(''); const r = await onCreate({ ...f, dur: Number(f.dur), speed: Number(f.speed) }); if (!r.ok) setErr(r.error); };
+  const locked = !!running;
+  return (
+    <section className="detail" data-testid="wizard">
+      <header className="d-head"><div><h1>New Film</h1><span className="muted">Brief untuk agent headless (Claude Code, langganan Pro). Agent menulis film di films/&lt;slug&gt;/ dan meng-commit source-nya di branch sendiri.</span></div></header>
+      <div className="card wiz">
+        <label className="field"><span className="k">Judul</span><input value={f.title} onChange={set('title')} disabled={locked} placeholder="mis. Cara Menyimpan Biji Kopi" data-testid="w-title" />
+          <span className="muted small mono">{slug ? `films/${slug}/ · feat/film-${slug}` : ''}</span></label>
+        <label className="field top"><span className="k">Topik</span><textarea rows={5} value={f.topic} onChange={set('topic')} disabled={locked} placeholder="Apa yang harus dijelaskan film ini, untuk siapa, fakta atau nama yang wajib muncul." data-testid="w-topic" /></label>
+        <div className="row2">
+          <label className="field"><span className="k">Durasi</span>
+            <select value={f.dur} onChange={set('dur')} disabled={locked} data-testid="w-dur">{(meta?.durations || [30, 40, 45, 50, 60, 120, 180]).map(d => <option key={d} value={d}>{DUR_LABEL(d)} · {tierOf(d)}</option>)}</select></label>
+          <label className="field"><span className="k">Gaya</span>
+            <select value={f.style} onChange={set('style')} disabled={locked} data-testid="w-style">
+              {mine.length > 0 && <optgroup label="Style saya">{mine.map(s => <option key={s.slug} value={s.slug}>{s.name}</option>)}</optgroup>}
+              <optgroup label="Library">{lib.map(s => <option key={s.slug} value={s.slug}>{s.name}{s.category ? ` · ${s.category}` : ''}</option>)}</optgroup>
+            </select></label>
+        </div>
+        <div className="row2">
+          <label className="field"><span className="k">Voice</span><input className="mono" value={f.voiceId} onChange={set('voiceId')} disabled={locked} data-testid="w-voice" /><span className="muted small">{f.voiceId === '2lcxSPWqG78QhJnKPyMX' ? 'Genesius' : ''}</span></label>
+          <label className="field"><span className="k">Speed</span><input type="number" min=".7" max="1.2" step=".05" value={f.speed} onChange={set('speed')} disabled={locked} data-testid="w-speed" /></label>
+        </div>
+        <div className="field"><span className="k">Preset</span>
+          <div className="seg">{[['draft', 'Draft · SUBF 4'], ['final', 'Final · SUBF 10']].map(([k, l]) => <button key={k} className={f.preset === k ? 'on' : ''} onClick={() => setF({ ...f, preset: k })} disabled={locked} data-testid={`w-preset-${k}`}>{l}</button>)}</div></div>
+        {style && <div className="muted small">{style.personal ? 'Style pribadi' : 'Style library'}{style.hasEngine ? ' · engine disalin dari styles/' + style.slug + '/engine' : ''}{style.slug === 'kafekita-flat' ? ' · aturan anti-abstrak: penyebab & langkah berupa benda/aksi di meja' : ''}{(style.needs || []).includes('image-generation') ? ' · butuh image generator' : ''}</div>}
+        <div className="run">
+          <button className="primary" onClick={create} disabled={locked || !auth?.ok || !f.title.trim() || f.topic.trim().length < 10} data-testid="w-create">{running ? 'Agent berjalan…' : 'Create'}</button>
+          {running && <button onClick={onStop} data-testid="w-stop">Stop</button>}
+          {!auth?.ok && <span className="warn-t small" data-testid="w-auth-warn">{auth == null ? 'cek login CLI…' : !auth.cli ? 'Claude Code CLI tidak ditemukan (Settings)' : 'CLI belum login dengan langganan Pro: jalankan `claude auth login`'}</span>}
+          {err && <span className="warn-t small" data-testid="w-error">{err}</span>}
+          {exit && !running && (<>
+            <span className={`exit ${exit.code === 0 && exit.filmFound ? 'ok' : 'bad'}`} data-testid="w-exit">agent exit {exit.code}{exit.timedOut ? ' (batas waktu)' : ''} · {exit.seconds} dtk · {exit.filmFound ? `films/${exit.slug}/ ada` : 'film tidak terbentuk'}</span>
+            {exit.filmFound && <button onClick={() => onOpenFilm(exit.slug)} data-testid="w-open-film">Buka film</button>}</>)}
+        </div>
+      </div>
+      <pre className="log" ref={logRef} data-testid="agent-log">{log || 'Log agent muncul di sini, langsung saat agent bekerja.'}</pre>
+    </section>
+  );
+}
+
+function Detail({ film, running, onRun, onStop, log, exit, defaultPreset }) {
   const [voice, setVoice] = useState('elevenlabs');
+  const [preset, setPreset] = useState(film.preset || defaultPreset || 'final');
+  useEffect(() => { setPreset(film.preset || defaultPreset || 'final'); }, [film.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [asrStrict, setAsr] = useState(true), [narrStrict, setNarr] = useState(false), [voiceOnly, setVo] = useState(false);
   const [rep, setRep] = useState(null), [busy, setBusy] = useState(false);
   const logRef = useRef(null);
@@ -95,8 +152,12 @@ function Detail({ film, running, onRun, onStop, log, exit }) {
           <Toggle id="t-narr" label="NARR_STRICT" hint="berhenti bila coverage di bawah tier" value={narrStrict} onChange={setNarr} disabled={!!running} />
           <Toggle id="t-vo" label="VOICE_ONLY" hint="suara, cek dan timeline saja (murah, cepat)" value={voiceOnly} onChange={setVo} disabled={!!running} />
         </div>
+        <div className="seg" role="radiogroup" aria-label="preset">
+          <span className="k">preset</span>
+          {[['draft', 'Draft · SUBF 4'], ['final', 'Final · SUBF 10']].map(([k, l]) => <button key={k} className={preset === k ? 'on' : ''} onClick={() => setPreset(k)} disabled={!!running} data-testid={`preset-${k}`}>{l}</button>)}
+        </div>
         <div className="run">
-          <button className="primary" onClick={() => onRun(film.id, { voice, asrStrict, narrStrict, voiceOnly })} disabled={!!running} data-testid="run">
+          <button className="primary" onClick={() => onRun(film.id, { voice, asrStrict, narrStrict, voiceOnly, preset })} disabled={!!running} data-testid="run">
             {thisRunning ? 'Berjalan…' : 'Run build'}</button>
           {thisRunning && <button onClick={onStop} data-testid="stop">Stop</button>}
           {otherRunning && <span className="muted">build lain sedang berjalan ({running})</span>}
@@ -113,10 +174,11 @@ function Detail({ film, running, onRun, onStop, log, exit }) {
 }
 
 function Settings({ onClose }) {
-  const [s, setS] = useState(null), [saved, setSaved] = useState(false);
-  useEffect(() => { api.getSettings().then(setS); }, []);
+  const [s, setS] = useState(null), [saved, setSaved] = useState(false), [auth, setAuth] = useState(null), [styles, setStyles] = useState([]);
+  const check = () => { setAuth(null); api.agentAuth().then(setAuth); };
+  useEffect(() => { api.getSettings().then(setS); check(); api.styles().then(m => setStyles(m.styles)); }, []);
   if (!s) return null;
-  const save = () => api.saveSettings({ voiceId: s.voiceId, speed: s.speed, bashPath: s.bashPath }).then(c => { setS({ ...s, ...c }); setSaved(true); });
+  const save = () => api.saveSettings({ voiceId: s.voiceId, speed: s.speed, bashPath: s.bashPath, cliPath: s.cliPath, defaultStyle: s.defaultStyle, defaultPreset: s.defaultPreset, agentTimeoutMin: s.agentTimeoutMin }).then(c => { setS({ ...s, ...c }); setSaved(true); check(); });
   return (
     <div className="modal" onClick={onClose}>
       <div className="sheet" onClick={e => e.stopPropagation()} data-testid="settings">
@@ -128,6 +190,16 @@ function Settings({ onClose }) {
         <label className="field"><span className="k">Speed</span><input type="number" min=".7" max="1.2" step=".05" value={s.speed} onChange={e => setS({ ...s, speed: e.target.value })} /><span className="muted small">0.7–1.2 (EL_SPEED)</span></label>
         <label className="field"><span className="k">Git Bash</span><input value={s.bashPath} placeholder={s.detectedBash || 'tidak terdeteksi'} onChange={e => setS({ ...s, bashPath: e.target.value })} className="mono" />
           <span className="muted small">kosong = otomatis: {s.detectedBash || 'tidak ditemukan'}</span></label>
+        <h3>Agent (New Film)</h3>
+        <label className="field"><span className="k">Claude CLI</span><input value={s.cliPath} placeholder={s.detectedCli || 'tidak terdeteksi'} onChange={e => setS({ ...s, cliPath: e.target.value })} className="mono" data-testid="cli-path" />
+          <span className="muted small">kosong = otomatis: {s.detectedCli || 'tidak ditemukan'}</span></label>
+        <div className="field"><span className="k">Login Pro</span>
+          <span className={`badge ${auth?.ok ? 'pass' : 'warn'}`} data-testid="auth-status">{auth == null ? '…' : auth.ok ? 'ya' : 'tidak'}</span>
+          <span className="muted small">{auth?.version || ''} Hanya status. Agent berjalan dengan langganan Claude; login API key berbayar ditolak.</span><button onClick={check}>Cek</button></div>
+        <label className="field"><span className="k">Gaya default</span><select value={s.defaultStyle} onChange={e => setS({ ...s, defaultStyle: e.target.value })} data-testid="default-style">
+          {styles.map(x => <option key={x.slug} value={x.slug}>{x.personal ? '★ ' : ''}{x.name}</option>)}</select></label>
+        <div className="field"><span className="k">Preset default</span><div className="seg">{['draft', 'final'].map(k => <button key={k} className={s.defaultPreset === k ? 'on' : ''} onClick={() => setS({ ...s, defaultPreset: k })}>{k === 'draft' ? 'Draft · SUBF 4' : 'Final · SUBF 10'}</button>)}</div></div>
+        <label className="field"><span className="k">Batas waktu</span><input type="number" min="1" max="720" value={s.agentTimeoutMin} onChange={e => setS({ ...s, agentTimeoutMin: e.target.value })} data-testid="agent-timeout" /><span className="muted small">menit per run agent</span></label>
         <div className="field"><span className="k">Library</span><span className="mono small">{s.root}</span></div>
         <div className="sheet-foot">{saved && <span className="ok">tersimpan</span>}<button onClick={onClose}>Tutup</button><button className="primary" onClick={save} data-testid="save-settings">Simpan</button></div>
       </div>
@@ -139,13 +211,18 @@ export default function App() {
   const [films, setFilms] = useState([]), [loading, setLoading] = useState(true), [sel, setSel] = useState(null);
   const [running, setRunning] = useState(null), [log, setLog] = useState(''), [exit, setExit] = useState(null);
   const [showSettings, setShowSettings] = useState(false), [key, setKey] = useState(null);
+  const [view, setView] = useState('film'), [defaults, setDefaults] = useState(null), [auth, setAuth] = useState(null);
+  const [agent, setAgent] = useState(null), [agentLog, setAgentLog] = useState(''), [agentExit, setAgentExit] = useState(null);
 
   const reload = () => api.listFilms().then(f => { setFilms(f); setLoading(false); setSel(s => s ?? f[0]?.id ?? null); });
   useEffect(() => {
     reload(); api.running().then(setRunning); api.keyPresent().then(setKey);
+    api.getSettings().then(setDefaults); api.agentAuth().then(setAuth); api.agentRunning().then(setAgent);
+    const offALog = api.onAgentLog(chunk => setAgentLog(l => (l + chunk).slice(-MAX_LOG)));
+    const offAExit = api.onAgentExit(x => { setAgent(null); setAgentExit(x); reload(); });
     const offLog = api.onLog(chunk => setLog(l => (l + chunk).slice(-MAX_LOG)));
     const offExit = api.onExit(x => { setRunning(null); setExit(x); reload(); });
-    return () => { offLog(); offExit(); };
+    return () => { offLog(); offExit(); offALog(); offAExit(); };
   }, []);                                                                                  // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (id, opts) => {
@@ -154,6 +231,12 @@ export default function App() {
     if (r.ok) setRunning(id); else setLog(`[studio] ${r.error}\n`);
   };
   const film = useMemo(() => films.find(f => f.id === sel), [films, sel]);
+  const createFilm = async form => {
+    setAgentLog(''); setAgentExit(null);
+    const r = await api.createFilm(form);
+    if (r.ok) setAgent(r.slug); return r;
+  };
+  const busyAny = running || (agent ? `agent:${agent}` : null);
 
   return (
     <div className="app">
@@ -161,16 +244,19 @@ export default function App() {
         <div className="brand">Render Studio <span className="muted">AnimasiKita · produksi</span></div>
         <div className="top-r">
           <span className={`badge ${key ? 'pass' : 'warn'}`} title="ELEVENLABS_API_KEY di env user">{key == null ? '…' : key ? 'kunci ElevenLabs: ada' : 'kunci ElevenLabs: tidak ada'}</span>
+          <span className={`badge ${auth?.ok ? 'pass' : 'warn'}`} title="Claude Code CLI: login langganan (boolean)" data-testid="top-auth">{auth == null ? '…' : auth.ok ? 'agent: siap' : 'agent: belum login'}</span>
+          <button className={view === 'wizard' ? 'primary' : ''} onClick={() => setView(view === 'wizard' ? 'film' : 'wizard')} data-testid="new-film">{view === 'wizard' ? 'Tutup wizard' : 'New Film'}</button>
           <button onClick={() => reload()} disabled={loading}>Muat ulang</button>
           <button onClick={() => setShowSettings(true)} data-testid="open-settings">Settings</button>
         </div>
       </div>
       <div className="body">
-        <FilmList films={films} sel={sel} onSel={setSel} loading={loading} />
-        {film ? <Detail film={film} running={running} onRun={run} onStop={() => api.stopBuild()} log={log} exit={exit} />
+        <FilmList films={films} sel={sel} onSel={id => { setSel(id); setView('film'); }} loading={loading} />
+        {view === 'wizard' && defaults ? <Wizard defaults={defaults} auth={auth} running={agent} log={agentLog} exit={agentExit} onCreate={createFilm} onStop={() => api.stopAgent()} onOpenFilm={id => { setSel(id); setView('film'); }} />
+          : film ? <Detail film={film} running={busyAny} onRun={run} onStop={() => api.stopBuild()} log={log} exit={exit} defaultPreset={defaults?.defaultPreset} />
           : <section className="detail muted pad">Pilih film.</section>}
       </div>
-      {showSettings && <Settings onClose={() => { setShowSettings(false); api.keyPresent().then(setKey); }} />}
+      {showSettings && <Settings onClose={() => { setShowSettings(false); api.keyPresent().then(setKey); api.getSettings().then(setDefaults); api.agentAuth().then(setAuth); }} />}
     </div>
   );
 }

@@ -1,0 +1,108 @@
+// The New Film wizard's brief: form checks, the film's slug, and the structured prompt handed to the headless agent. Pure.
+const fs = require('fs');
+const path = require('path');
+
+const DURATIONS = [30, 40, 45, 50, 60, 120, 180];
+const PRESETS = { draft: 4, final: 10 };                       // SUBF (motion-blur sub-frames per frame) per preset
+const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
+
+// a film folder name from a title: ASCII, lower case, words joined by '-', at most 48 characters
+function slugify(title) {
+  const s = String(title || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, ' dan ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/g, '');
+  return s || 'film';
+}
+// the slug not yet taken in films/ (nor as a branch name the caller knows of): base, base-2, base-3 ...
+function uniqueSlug(root, base, taken = () => false) {
+  const free = s => !fs.existsSync(path.join(root, 'films', s)) && !taken(s);
+  if (free(base)) return base;
+  for (let i = 2; i < 1000; i++) { const s = `${base.slice(0, 44)}-${i}`; if (free(s)) return s; }
+  throw new Error('no free slug');
+}
+
+// narration tier by length (DIRECTOR.md §4, ANIMASIKITA.md)
+function tier(dur) {
+  if (dur <= 60) return { name: 'T1', min: 85, rule: 'every scene has narration (no visual-only scene), coverage >= 85 %, no gap without narration longer than 1.5 s' };
+  if (dur <= 120) return { name: 'T2', min: 75, rule: 'every scene narrated except at most one pause of <= 3 s, coverage >= 75 %' };
+  return { name: 'T3', min: 60, rule: 'visual-only scenes allowed for pace, coverage >= 60 %, total silence <= 25 %' };
+}
+
+// check and normalise the form; throws Error with a message the UI can show
+function validate(form, styles) {
+  const f = form || {};
+  const title = String(f.title || '').trim(), topic = String(f.topic || '').trim();
+  if (title.length < 2 || title.length > 120) throw new Error('Judul 2–120 karakter.');
+  if (topic.length < 10 || topic.length > 4000) throw new Error('Topik 10–4000 karakter.');
+  const dur = Number(f.dur);
+  if (!DURATIONS.includes(dur)) throw new Error(`Durasi harus salah satu dari ${DURATIONS.join('/')} dtk.`);
+  const style = styles.find(s => s.slug === f.style);
+  if (!style) throw new Error('Gaya tidak dikenal.');
+  const voiceId = String(f.voiceId || '').trim();
+  if (!VOICE_ID.test(voiceId)) throw new Error('Voice ID tidak valid.');
+  const speed = Number(f.speed);
+  if (!(speed >= .7 && speed <= 1.2)) throw new Error('Speed 0.7–1.2.');
+  const preset = f.preset === 'final' ? 'final' : 'draft';
+  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset };
+}
+
+// the prompt for `claude -p` (read from stdin). Everything the agent needs to work alone; the owner reviews afterwards.
+function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
+  const t = tier(v.dur), st = v.style, flat = st.slug === 'kafekita-flat', br = `feat/film-${slug}`;
+  const L = [];
+  L.push(`You are producing one short film in this repository (AnimasiKita 2.0, a fork of Lemo-Opuscar), headless: nobody can answer questions during this run.`);
+  L.push(`Follow CLAUDE.md / AGENTS.md (workflow), DIRECTOR.md and TECHNIQUE.md. Where they say to ask the user, use the sensible default instead and note it in TREATMENT.md.`);
+  L.push('');
+  L.push('## Brief (decided by the owner in Render Studio)');
+  L.push(`- Title: ${v.title}`);
+  L.push(`- Slug / folder: films/${slug}/  (create it; work only there)`);
+  L.push(`- Duration: ${v.dur.toFixed(1)} s, vertical 1080x1920, 30 fps`);
+  L.push(`- Style: ${st.name} (styles/${st.slug}/STYLE.md${st.personal ? ', a personal style of this fork' : ''})`);
+  L.push(`- Language: Bahasa Indonesia, conversational; avoid colloquial words starting with "ng-". Subtitles in the same language.`);
+  L.push(`- Voice: ElevenLabs voice ${v.voiceId}, speed ${v.speed}, model eleven_multilingual_v2; always pass --voice and --speed explicitly.`);
+  L.push(`- Render preset chosen by the owner: ${v.preset} (SUBF=${PRESETS[v.preset]}). build.sh must read SUBF from the environment (SUBF=\${SUBF:-10}) and pass --q "n=$SUBF" to core/render/video.mjs.`);
+  L.push(`- Storyboard review: no. Own material: none (no logos, photos or music supplied).`);
+  L.push('- Topic (the owner\'s words, the film is about this):');
+  L.push('```text');
+  L.push(v.topic.replace(/```/g, "'''"));
+  L.push('```');
+  L.push('');
+  L.push(`## Narration: tier ${t.name} (DIRECTOR.md §4, ANIMASIKITA.md)`);
+  L.push(`- ${t.rule}. Subtitles held >= speech + 0.6 s. Music >= 6 dB under the voice during every line. Plan about 15 characters per second of speech.`);
+  L.push(`- build.sh runs: python -I tools/narration_coverage.py <film> vo_el --dur ${v.dur} with NARR_STRICT=1 by default, and core/render/readcheck.mjs.`);
+  L.push('');
+  L.push('## Style and engine');
+  if (st.hasEngine) L.push(`- Copy the engine from styles/${st.slug}/engine/ into films/${slug}/ (the .js files into src/, index.html into the film folder; see its README.md). Do not edit styles/ or core/.`);
+  else L.push(`- Copy what you need from styles/${st.slug}/demo/ into films/${slug}/ only after TREATMENT.md exists (AGENTS.md: treatment first). Do not edit styles/ or core/.`);
+  if (flat) {
+    L.push('- KafeKita Flat rule (anti-abstract): every cause, step, number and claim must be a concrete object or a physical action on the table (a display, a dial, a label, a hand doing it).');
+    L.push('  No pages of abstract typography, no floating lists of rules, no Swiss-style type cards. Flat-vector people (engine/people.js) react with face and gesture; never voxel people.');
+    L.push('  Reference demos (for technique only, after the treatment): films/kafekita and films/kopi-kurang-sedap-v2 (its build.sh, tools/timeline.py, tools/subs.py and audio/*.py are good templates).');
+  }
+  if ((st.needs || []).includes('image-generation')) L.push('- This style needs an image generator: run python core/image/gen_image.py --check first; if it fails, stop and report "STUDIO_RESULT: {\\"ok\\": false, \\"reason\\": \\"no image generator\\"}". Never draw the characters in code instead.');
+  L.push('');
+  L.push('## Workflow');
+  L.push('1. Run sh plugin/skills/lemo-opuscar/scripts/setup.sh once (report only). Write TREATMENT.md (three candidate structures and the choice), FACTS.md if the topic has facts.');
+  L.push('2. Look frames: render style frames with core/render/still.mjs, check them against STYLE.md (faces never hidden, text readable), fix.');
+  L.push('3. Voice: lines.json, then the ElevenLabs step and asr_check. Run anything that needs the ElevenLabs key through the wrapper:');
+  L.push('   sh tools/with_el_key.sh <command>   (e.g. sh tools/with_el_key.sh sh films/' + slug + '/build.sh). Never print, echo, log or write the key; never read it yourself.');
+  L.push('   Cached lines cost nothing; keep re-runs on the cache. Report the characters sent to ElevenLabs.');
+  L.push('4. Timeline, picture, score, foley, mix; build.sh in the pattern of the reference films (TTS=elevenlabs, VO_DIR=vo_el, NARR_STRICT=1, SUBF from env).');
+  L.push(`5. Verify: narration_coverage PASS, readcheck OK. You may render a draft (SUBF=4) to check; the owner renders the final from Render Studio.`);
+  L.push('');
+  L.push('## Git');
+  L.push(`- Commit only the film's source (TREATMENT.md, FACTS.md, CREDITS, build.sh, index.html, lines.json, src/, audio/*.py, tools/) with git add -f, on a new branch ${br} created from ${baseBranch}.`);
+  L.push(`- Do it in a separate worktree so the main checkout keeps its branch: git worktree add ../.studio-wt-${slug} -b ${br} ${baseBranch}; copy those files into ../.studio-wt-${slug}/films/${slug}/; commit there (end the message with "Co-Authored-By: Claude <noreply@anthropic.com>"); then git worktree remove ../.studio-wt-${slug}.`);
+  L.push('- Never push. Never commit renders, audio, fonts, caches or keys. Never kill processes you did not start; leave no background processes running.');
+  L.push('');
+  L.push('## Last line of your final answer (Render Studio parses it)');
+  L.push(`STUDIO_RESULT: {"ok": true|false, "slug": "${slug}", "branch": "${br}", "commit": "<hash>", "coverage": <percent>, "el_chars": <characters sent>, "notes": "<one line>"}`);
+  return L.join('\n');
+}
+
+function parseResult(text) {
+  const m = String(text || '').match(/STUDIO_RESULT:\s*(\{.*\})/);
+  if (!m) return null;
+  try { return JSON.parse(m[1]); } catch { return null; }
+}
+
+module.exports = { slugify, uniqueSlug, tier, validate, buildBrief, parseResult, DURATIONS, PRESETS };

@@ -53,3 +53,14 @@ input { font: inherit; border: 1px solid var(--line); border-radius: 6px; paddin
 .sheet h2 { margin: 0; font-size: 18px; }
 .field { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .field input { flex: 1; min-width: 200px; }
 .sheet-foot { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+
+/* New Film wizard */
+select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; color: var(--ink); }
+textarea { flex: 1; min-width: 300px; resize: vertical; line-height: 1.4; }
+.wiz { display: flex; flex-direction: column; gap: 10px; }
+.wiz .field.top { align-items: flex-start; } .wiz .field.top .k { padding-top: 8px; }
+.wiz select { min-width: 200px; flex: 1; }
+.row2 { display: flex; gap: 18px; flex-wrap: wrap; } .row2 > .field { flex: 1; min-width: 260px; }
+.sheet { max-height: 92vh; overflow-y: auto; }
+.sheet h3 { margin: 6px 0 0; font-size: 14px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
+.sheet select { flex: 1; }

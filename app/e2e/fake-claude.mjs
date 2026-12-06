@@ -1,0 +1,48 @@
+// A stand-in for the Claude Code CLI in the wizard's e2e: no network, no credits. Render Studio runs it through Electron's Node.
+//   fake-claude.mjs --version | auth status | -p ... (brief on stdin, stream-json out)
+// For -p it checks the brief and its own environment, streams a few agent events slowly (so the live log can be seen), and writes a
+// tiny film into $STUDIO_ROOT/films/<slug>/ whose build.sh only reports SUBF/TTS and writes a timeline and an MP4.
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const args = process.argv.slice(2);
+const out = o => process.stdout.write(JSON.stringify(o) + '\n');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+if (args[0] === '--version') { console.log('9.9.9 (fake Claude Code for e2e)'); process.exit(0); }
+if (args[0] === 'auth' && args[1] === 'status') { console.log(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty', subscriptionType: 'pro' })); process.exit(0); }
+if (!args.includes('-p')) { console.error('fake-claude: unsupported', args.join(' ')); process.exit(2); }
+
+let brief = ''; for await (const c of process.stdin) brief += c;
+const slug = (brief.match(/Slug \/ folder: films\/([a-z0-9-]+)\//) || [])[1];
+const root = process.env.STUDIO_ROOT;
+const bad = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELEVENLABS_API_KEY'].filter(k => process.env[k]);
+const say = text => out({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
+let n = 0; const tool = async (name, input, result) => { const id = 'tu' + (++n); out({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } }); await sleep(250); out({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: result }] } }); await sleep(250); };
+
+out({ type: 'system', subtype: 'init', model: 'fake-model', cwd: process.cwd() });
+await sleep(300);
+say(`Brief diterima (${brief.length} karakter). env-check: ${bad.length ? 'LEAK ' + bad.join(',') : 'clean'}`);
+if (!slug || !root) { out({ type: 'result', is_error: true, num_turns: 1, duration_ms: 300, result: 'STUDIO_RESULT: {"ok": false, "notes": "no slug or STUDIO_ROOT"}' }); process.exit(1); }
+const dir = path.join(root, 'films', slug);
+await tool('Bash', { command: 'sh plugin/skills/lemo-opuscar/scripts/setup.sh' }, 'all tools present');
+fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+fs.writeFileSync(path.join(dir, 'brief.txt'), brief);
+const title = (brief.match(/- Title: (.+)/) || [])[1] || slug;
+await tool('Write', { file_path: `films/${slug}/TREATMENT.md` }, 'File created');
+fs.writeFileSync(path.join(dir, 'TREATMENT.md'), `# TREATMENT: "${title}" (stub, 30 s)\n`);
+for (const s of ['Menulis treatment: tiga struktur, pilih nomor 2.', 'Look frames dicek terhadap STYLE.md.', 'Suara (stub), timeline, coverage.']) { say(s); await sleep(400); }
+await tool('Bash', { command: `cp styles/kafekita-flat/engine/*.js films/${slug}/src/` }, 'copied 9 files');
+fs.writeFileSync(path.join(dir, 'build.sh'), `#!/bin/sh
+# stub build for the wizard e2e: reports what Render Studio passed in, writes a timeline and a 2 s MP4
+HERE=$(cd "$(dirname "$0")" && pwd)
+echo "stub build SUBF=\${SUBF:-unset} TTS=\${TTS:-unset} key=\${ELEVENLABS_API_KEY:+present}"
+mkdir -p "$HERE/vo_el" "$HERE/out"
+printf '{"dur": 30, "lines": [{"id":"v1","t0":0.2,"t1":9.6},{"id":"v2","t0":10.2,"t1":19.6},{"id":"v3","t0":20.2,"t1":29.4}]}' > "$HERE/vo_el/timeline.json"
+printf '{"dur": 30, "ev": []}' > "$HERE/out/events.json"
+ffmpeg -v error -y -f lavfi -i testsrc=s=270x480:r=30:d=2 -f lavfi -i sine=f=440:d=2 -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac "$HERE/${slug}.mp4" && echo "wrote ${slug}.mp4"
+echo "done"
+`);
+await tool('Bash', { command: `git worktree add ../.studio-wt-${slug} -b feat/film-${slug} (stub: skipped)` }, 'stub: no git in the e2e');
+say('Selesai.');
+out({ type: 'result', is_error: false, num_turns: 9, duration_ms: 4200, result: `Film stub siap.\nSTUDIO_RESULT: {"ok": true, "slug": "${slug}", "branch": "feat/film-${slug}", "commit": "stub", "coverage": 93.3, "el_chars": 0, "notes": "stub agent"}` });

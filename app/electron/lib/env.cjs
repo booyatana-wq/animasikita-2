@@ -34,11 +34,12 @@ const keyPresent = () => readKey().length > 0;                       // what the
 // the build's environment, from the user's choices. Pure (testable): the key comes in as an argument.
 function buildEnv(base, opts, settings, key) {
   const env = { ...base };
-  delete env[KEY]; delete env.NARR_STRICT; delete env.ASR_STRICT; delete env.VOICE_ONLY; delete env.TTS;
+  delete env[KEY]; delete env.NARR_STRICT; delete env.ASR_STRICT; delete env.VOICE_ONLY; delete env.TTS; delete env.SUBF;
   env.TTS = opts.voice === 'edge' ? 'edge' : 'elevenlabs';
   if (opts.asrStrict === false) env.ASR_STRICT = '0';               // build.sh: ASR_STRICT=0 reports mismatches and goes on
   if (opts.narrStrict) env.NARR_STRICT = '1';
   if (opts.voiceOnly) env.VOICE_ONLY = '1';
+  if (opts.preset === 'draft') env.SUBF = '4'; else if (opts.preset === 'final') env.SUBF = '10';   // build.sh: SUBF=${SUBF:-10}
   if (settings && settings.voiceId) env.EL_VOICE = String(settings.voiceId);
   if (settings && settings.speed) env.EL_SPEED = String(settings.speed);
   if (env.TTS === 'elevenlabs' && key) env[KEY] = key;             // only the ElevenLabs engine gets the key

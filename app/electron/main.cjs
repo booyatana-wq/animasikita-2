@@ -1,26 +1,39 @@
-// Render Studio, main process: discovers films, runs a film's build.sh in Git Bash, streams its log, reports coverage and the MP4.
+// Render Studio, main process: discovers films, runs a film's build.sh in Git Bash, streams its log, reports coverage and the MP4;
+// the New Film wizard hands a structured brief to a headless agent (Claude Code CLI on the user's subscription) and streams its log.
 // The renderer only ever names a film by id and an action; every path is resolved here.
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 const { discoverFilms, filmDir, latestMp4, duration, VO_DIR } = require('./lib/films.cjs');
 const { runCoverage } = require('./lib/coverage.cjs');
 const { mediaReport } = require('./lib/media.cjs');
 const { findGitBash, readKey, keyPresent, buildEnv, scrub } = require('./lib/env.cjs');
 const { loadSettings, saveSettings } = require('./lib/settings.cjs');
+const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
+const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
+const { findClaude, command, agentEnv, authStatus, version, agentArgs, makeFormatter } = require('./lib/agent.cjs');
 
 const ROOT = path.resolve(process.env.ANIMASIKITA_ROOT || path.join(__dirname, '..', '..'));   // the library: app/ sits in it
 if (process.env.STUDIO_USER_DATA) app.setPath('userData', path.resolve(process.env.STUDIO_USER_DATA));   // tests: a throwaway profile
 
-let win = null, job = null;                                          // one build at a time
+let win = null, job = null, agentJob = null;                         // one build or one agent run at a time
 const settings = () => loadSettings(app.getPath('userData'));
 const bashPath = () => settings().bashPath || findGitBash();
+const cliPath = () => settings().cliPath || findClaude();
+const busy = () => (job ? `build ${job.id}` : agentJob ? `agent ${agentJob.slug}` : null);
+// the preset each wizard film was made with (<userData>/presets.json: { slug: 'draft' | 'final' })
+const presetsFile = () => path.join(app.getPath('userData'), 'presets.json');
+const presets = () => { try { return JSON.parse(fs.readFileSync(presetsFile(), 'utf8')) || {}; } catch { return {}; } };
+const setPreset = (slug, p) => { const all = presets(); all[slug] = p; fs.mkdirSync(path.dirname(presetsFile()), { recursive: true }); fs.writeFileSync(presetsFile(), JSON.stringify(all, null, 1)); };
+const git = (...a) => { const r = spawnSync('git', a, { cwd: ROOT, encoding: 'utf8', windowsHide: true }); return r.status === 0 ? r.stdout.trim() : null; };
+const killTree = p => { if (process.platform === 'win32') spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }); else p.kill('SIGTERM'); };
 
 function filmCoverage(dir, voDir) { return voDir ? runCoverage(ROOT, dir, voDir) : null; }
 
 function listFilms() {
   return discoverFilms(ROOT).map(f => ({
-    id: f.id, name: f.name, dur: f.dur,
+    id: f.id, name: f.name, dur: f.dur, preset: presets()[f.id] || null,
     mp4: f.mp4 ? { name: f.mp4.name, size: f.mp4.size, mtimeMs: f.mp4.mtimeMs } : null,
     voices: f.voiceDirs.map(v => v.voice),
     coverage: f.voiceDirs.length ? { ...strip(filmCoverage(f.dir, f.voiceDirs[0].dir)), voice: f.voiceDirs[0].voice } : null,   // the newest timeline
@@ -44,14 +57,14 @@ ipcMain.handle('film:open', (_e, id, what) => {
 });
 
 ipcMain.handle('build:run', (e, id, opts) => {
-  if (job) return { ok: false, error: 'a build is already running' };
+  if (busy()) return { ok: false, error: `${busy()} is already running` };
   const dir = filmDir(ROOT, id);                                     // throws on an unknown id
   const bash = bashPath();
   if (!bash) return { ok: false, error: 'Git Bash not found: set its path in Settings' };
   const key = readKey(), send = (ch, ...a) => { if (!e.sender.isDestroyed()) e.sender.send(ch, ...a); };
   const env = buildEnv(process.env, opts || {}, settings(), key);
   const rel = path.relative(ROOT, path.join(dir, 'build.sh')).split(path.sep).join('/');
-  const flags = ['TTS', 'ASR_STRICT', 'NARR_STRICT', 'VOICE_ONLY', 'EL_VOICE', 'EL_SPEED'].filter(k => env[k] !== undefined).map(k => `${k}=${env[k]}`).join(' ');
+  const flags = ['TTS', 'ASR_STRICT', 'NARR_STRICT', 'VOICE_ONLY', 'SUBF', 'EL_VOICE', 'EL_SPEED'].filter(k => env[k] !== undefined).map(k => `${k}=${env[k]}`).join(' ');
   send('build:log', `$ ${flags} sh ${rel}\n`);
   const started = Date.now();
   const p = spawn(bash, ['-c', `sh "${rel}"`], { cwd: ROOT, env, windowsHide: true });
@@ -64,13 +77,56 @@ ipcMain.handle('build:run', (e, id, opts) => {
 });
 ipcMain.handle('build:stop', () => {
   if (!job) return false;
-  if (process.platform === 'win32') spawn('taskkill', ['/pid', String(job.p.pid), '/T', '/F'], { windowsHide: true });   // the whole tree: bash, python, node
-  else job.p.kill('SIGTERM');
+  killTree(job.p);                                                     // the whole tree: bash, python, node
   return true;
 });
 ipcMain.handle('build:running', () => (job ? job.id : null));
 
-ipcMain.handle('settings:get', () => ({ ...settings(), detectedBash: findGitBash(), keyPresent: keyPresent(), root: ROOT }));
+ipcMain.handle('settings:get', () => ({ ...settings(), detectedBash: findGitBash(), detectedCli: findClaude(), keyPresent: keyPresent(), root: ROOT }));
+// the CLI's login, as booleans only; and its version string
+ipcMain.handle('agent:auth', () => { const cli = cliPath(); const a = authStatus(cli); return { cli: !!a.cli, loggedIn: a.loggedIn, subscription: a.subscription, ok: a.ok, version: a.cli ? version(cli) : null }; });
+
+// —— New Film wizard ——
+ipcMain.handle('styles:list', () => { const styles = discoverStyles(ROOT); return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS }; });
+const branchTaken = s => git('rev-parse', '--verify', '--quiet', `refs/heads/feat/film-${s}`) !== null;
+ipcMain.handle('wizard:slug', (_e, title) => uniqueSlug(ROOT, slugify(title), branchTaken));
+ipcMain.handle('agent:create', (e, form) => {
+  if (busy()) return { ok: false, error: `${busy()} is already running` };
+  let v; try { v = validate(form, discoverStyles(ROOT)); } catch (err) { return { ok: false, error: err.message }; }
+  const cli = cliPath();
+  if (!cli || !fs.existsSync(cli)) return { ok: false, error: 'Claude Code CLI tidak ditemukan: isi path-nya di Settings' };
+  const auth = authStatus(cli);
+  if (!auth.ok) return { ok: false, error: auth.loggedIn ? 'CLI login bukan langganan Claude (Pro): tidak dijalankan, supaya tidak memakai API key berbayar' : 'CLI belum login: jalankan `claude auth login` dengan akun Pro' };
+  const slug = uniqueSlug(ROOT, slugify(v.title), branchTaken);
+  const base = git('rev-parse', '--abbrev-ref', 'HEAD') || 'HEAD';
+  const brief = buildBrief(v, slug, { baseBranch: base });
+  setPreset(slug, v.preset);
+  const key = readKey(), send = (ch, ...a) => { if (!e.sender.isDestroyed()) e.sender.send(ch, ...a); };
+  const logDir = path.join(app.getPath('userData'), 'agent-logs'); fs.mkdirSync(logDir, { recursive: true });
+  const logFile = path.join(logDir, `${slug}.log`); fs.writeFileSync(logFile, '');
+  const emit = text => { if (!text) return; const t = scrub(text, key); fs.appendFileSync(logFile, t); send('agent:log', t); };
+  const [cmd, pre, extra] = command(cli);
+  const timeoutMin = settings().agentTimeoutMin;
+  emit(`$ claude -p (brief ${brief.length} karakter) · films/${slug}/ · branch feat/film-${slug} dari ${base} · batas waktu ${timeoutMin} menit\n`);
+  const started = Date.now();
+  const p = spawn(cmd, [...pre, ...agentArgs()], { cwd: ROOT, env: agentEnv(process.env, { ...extra, STUDIO_ROOT: ROOT }), windowsHide: true });
+  agentJob = { p, slug, timedOut: false, out: '' };
+  const fmt = makeFormatter(); let buf = '';
+  p.stdout.on('data', d => { buf += d.toString('utf8'); const lines = buf.split(/\r?\n/); buf = lines.pop(); for (const l of lines) { const t = fmt(l); if (t) { agentJob.out += t; emit(t); } } });
+  p.stderr.on('data', d => emit(d.toString('utf8')));
+  p.on('error', err => emit(`\n[studio] CLI tidak bisa dijalankan: ${err.message}\n`));
+  p.stdin.on('error', () => {}); p.stdin.end(brief);
+  const timer = setTimeout(() => { if (agentJob && agentJob.p === p) { agentJob.timedOut = true; emit(`\n[studio] batas waktu ${timeoutMin} menit tercapai: agent dihentikan\n`); killTree(p); } }, timeoutMin * 60_000);
+  p.on('close', (code, signal) => {
+    clearTimeout(timer); if (buf) { const t = fmt(buf); if (t) { agentJob.out += t; emit(t); } }
+    const j = agentJob; agentJob = null;
+    const filmFound = fs.existsSync(path.join(ROOT, 'films', slug, 'build.sh'));
+    send('agent:exit', { slug, code: code ?? -1, signal, timedOut: j.timedOut, filmFound, result: parseResult(j.out), seconds: Math.round((Date.now() - started) / 100) / 10 });
+  });
+  return { ok: true, slug };
+});
+ipcMain.handle('agent:stop', () => { if (!agentJob) return false; killTree(agentJob.p); return true; });
+ipcMain.handle('agent:running', () => (agentJob ? agentJob.slug : null));
 ipcMain.handle('settings:save', (_e, s) => saveSettings(app.getPath('userData'), s));
 ipcMain.handle('settings:key', () => keyPresent());
 
@@ -88,6 +144,7 @@ function createWindow() {
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => {
-  if (job && process.platform === 'win32') spawn('taskkill', ['/pid', String(job.p.pid), '/T', '/F'], { windowsHide: true });
+  if (job) killTree(job.p);
+  if (agentJob) killTree(agentJob.p);
   app.quit();
 });
