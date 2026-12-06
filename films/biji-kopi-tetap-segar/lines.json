@@ -1,0 +1,8 @@
+[
+ {"id": "v1", "scene": "apek", "text": "Kok aromanya hilang? Rasanya juga datar... Biji kopinya sudah apek.", "say": "Kok aromanya hilang? Rasanya juga datar... Biji kopinya sudah apek.", "asr": "Kok aromanya hilang? Rasanya juga datar. Biji kopinya sudah hapek."},
+ {"id": "v2", "scene": "kompor", "text": "Penyebabnya: toples terbuka, dekat kompor yang panas dan kena cahaya.", "say": "Penyebabnya: toples terbuka, dekat kompor yang panas dan kena cahaya.", "asr": "Penyebabnya, topless terbuka dekat kompor yang panas dan kena cahaya."},
+ {"id": "v3", "scene": "kulkas", "text": "Kulkas juga bukan tempatnya. Tiap kali pintu dibuka, lembapnya masuk.", "say": "Kulkas juga bukan tempatnya. Tiap kali pintu dibuka, lembapnya masuk.", "asr": "Kulkas juga bukan tempatnya. Tiap kali pintu dibuka, lembabnya masuk."},
+ {"id": "v4", "scene": "wadah", "text": "Pakai wadah kedap udara, tutup rapat. Simpan di lemari gelap, sejuk, kering.", "say": "Pakai wadah kedap udara, tutup rapat. Simpan di lemari gelap, sejuk, kering.", "asr": "Pakai wadah kedap udara, tutup rapat, simpan dilemari gelap, sejuk, kering."},
+ {"id": "v5", "scene": "sangrai", "text": "Beli secukupnya, untuk 2 sampai 4 minggu setelah tanggal sangrai.", "say": "Beli secukupnya, untuk dua sampai empat minggu setelah tanggal sangrai.", "asr": "Beli secukupnya untuk 2-4 minggu setelah tanggal Sangrai."},
+ {"id": "v6", "scene": "segar", "text": "Hasilnya? Wangi sampai seduhan terakhir. Biji kopi tetap segar!", "say": "Hasilnya? Wangi sampai seduhan terakhir. Biji kopi tetap segar!"}
+]
