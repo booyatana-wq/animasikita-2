@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { card, pill, rbox } from './world.js';
 import { makeMonster } from './voxel.js';
+import { makePerson } from './people.js';
 import * as K from './cards.js';
 import { clamp, lerp, seg, ss, eo, ei, eio, back, hash, V, arc, pop, beatBounce, squash, hops } from './anim.js';
 import { VO, DUR as VDUR } from './vo.js';
@@ -36,23 +37,12 @@ export const at = (n, u, v, y = TOP) => { const d = CARDS[n]; return V(u / 1000 
 
 // ── pixel art ──
 const toArt = (rows, pal) => { const cells = []; rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') cells.push([i, j, pal[ch]]); })); return { w: rows[0].length, h: rows.length, cells }; };
-// a person, 11 x 14 pixels: hair, skin, eyes (pure black), shirt, trousers, shoes. Arms can be up (a wave); a cook gets a hat.
-function person(pal, o = {}) {
-  const g = [
-    '...hhhhh...', '..hhhhhhh..', '..hsssssh..', '..hsksksh..', '..sssssss..', '...sssss...', '....sss....',
-    '.ooooooooo.', '.ooooooooo.', '.ooooooooo.', 'sooooooooos', '..ppp.ppp..', '..ppp.ppp..', '..ddd.ddd..',
-  ].map(r => [...r]);
-  if (o.smile) g[5][5] = 'm';
-  if (o.sad) { g[5][4] = 'm'; g[5][5] = 'm'; g[5][6] = 'm'; g[4][4] = 's'; }
-  if (o.hat) { g[0] = [...'...wwwww...']; g[1] = [...'..wwwwwww..']; }
-  if (o.armUp) { g[10][10] = '.'; g[3][10] = 's'; for (let j = 4; j <= 9; j++) g[j][10] = 'o'; }
-  return toArt(g.map(r => r.join('')), { h: pal.h, s: pal.s, k: '#0d0d0d', m: '#c0524a', o: pal.o, p: pal.p, d: '#2b2f36', w: '#f7efe0' });
-}
-const SKIN = '#f2c29b';
-const HERO = { h: '#3b2a20', s: SKIN, o: C.accent, p: '#3b4a63' };
-const GREY = { h: '#5b6270', s: '#d9c2b3', o: '#9aa6b8', p: '#6b7587' };
-const WAITER = { h: '#1f1f1f', s: '#e6b48d', o: C.teal, p: '#2b2f36' };
-const COOK = { h: '#4a3a30', s: '#e6b48d', o: C.plum, p: '#2b2f36' };
+// people are flat-vector figures (people.js): ink outline, rounded shapes, flat warm fills. Shirt, trousers, hair (or hat) + skin.
+// The hero wears the film's amber (what matters now); the queue is a muted warm taupe (the old road), the staff brick and mustard.
+const HERO = { shirt: C.accent, trousers: '#6b4430', hair: '#3a2419', skin: '#f2c29b' };
+const QUEUE = { shirt: '#c2ab95', trousers: '#8a7464', hair: '#5e4a3c', skin: '#e4c6aa' };
+const WAITER = { shirt: '#c4533a', trousers: '#4a3226', hair: '#24180f', skin: '#dba783' };
+const COOK = { shirt: '#e3a83c', trousers: '#5a3c2c', hat: '#fbf3e4', skin: '#dba783' };
 const CUP = ['.s..s...', 'wwwwww..', 'wbbbbw..', 'wbbbbwww', 'wbbbbw.w', '.wbbw.ww', '..ww....'];
 const BELL = ['....y....', '...YYY...', '..YYYYY..', '..YYYYY..', '.YYYYYYY.', '.YYYYYYY.', 'YYYYYYYYY', '....D....'];
 const BANG = ['R', 'R', 'R', 'R', '.', 'R'];
@@ -249,10 +239,10 @@ export function build(ctx) {
   const beam = new THREE.Mesh(new THREE.BoxGeometry(.088, .0016, .0022), new THREE.MeshStandardMaterial({ color: C.accent, emissive: C.accent, emissiveIntensity: 1.2, roughness: .4 })); scene.add(beam);
 
   // ── cast ──
-  const mkP = (pal, o, cell = .0088, name = 'p') => makeMonster(person(pal, o), cell, name, .9);
+  const mkP = (pal, o, cell = .0088, name = 'p') => makePerson(pal, o, cell, name);
   const hero = mkP(HERO, { smile: 1 }, .0095, 'hero'), heroUp = mkP(HERO, { armUp: 1 }, .0095, 'heroUp'), heroSad = mkP(HERO, { sad: 1 }, .0095, 'heroSad'), heroGlad = mkP(HERO, { smile: 1, armUp: 1 }, .0095, 'heroGlad');
   const waiter = mkP(WAITER, { smile: 1 }, .0092, 'waiter'), cook = mkP(COOK, { hat: 1, smile: 1 }, .0092, 'cook');
-  const queueP = [0, 1, 2].map(i => mkP(GREY, { sad: i !== 1 }, .0088, 'q' + i));
+  const queueP = [0, 1, 2].map(i => mkP(QUEUE, { sad: i !== 1 }, .0088, 'q' + i));
   const cup = makeMonster(toArt(CUP, { s: '#e9edf0', w: C.teal, b: '#5a3d2b' }), .0078, 'cup', .9);
   const bell = makeMonster(toArt(BELL, { Y: C.mustard, y: '#e0a93a', D: '#a8744a' }), .0068, 'bell');
   const bang = makeMonster(toArt(BANG, { R: C.red }), .011, 'bang', .8);

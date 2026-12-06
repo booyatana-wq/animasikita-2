@@ -37,24 +37,28 @@ Catatan: tampilan aplikasi KafeKita (menu, tombol) tidak diberikan sehingga **sa
 
 Angka dan istilah: "QR code", "NFC", "HP" diucapkan seperti orang Indonesia sehari-hari.
 
-| # | Mulai | Kalimat (subtitle) |
-|---|---|---|
-| 1 | 0.4 | Cuma beli kopi, kok antre 20 menit? |
-| 2 | 3.5 | Panggil pelayan? Lewat aja. |
-| 3 | 7.0 | Makanya ada KafeKita. |
-| 4 | 9.3 | Di meja ada QR. Atau tap NFC. |
-| 5 | 13.5 | Scan, menu muncul. Pilih, bayar, selesai. |
-| 6 | 19.0 | Pesanan langsung ke dapur. Tanpa antre. |
-| 7 | 23.5 | Punya kafe? Saatnya modernisasi. Pelanggan? Duduk manis. |
-| 8 | 33.5 | KafeKita. Scan, pesan, santai. |
+Versi 2 (tier T1, DIRECTOR.md §4): setiap scene bernarasi, coverage ≥ 85 %, tidak ada jeda tanpa narasi > 1,5 dtk, kartu judul penutup ikut dinarasikan.
 
-Waktu di atas adalah waktu final (suara jadi: Gadis, edge-tts, +18 %; semua kalimat lolos cek Whisper). Hook: pertanyaan tentang pengalaman yang dikenal semua orang (antri untuk kopi). CTA: ajakan langsung ke dua target, lalu nama + tiga kata terakhir.
+| # | Scene | Mulai–selesai | Kalimat (subtitle) |
+|---|---|---|---|
+| 1 | S1 jam antrean | 0.40–3.25 | Cuma mau beli kopi, kok antrenya sampai 20 menit? |
+| 2 | S2 pelayan lewat | 3.85–6.41 | Panggil pelayan? Dia lewat begitu aja. |
+| 3 | S3 tent card dihantamkan | 7.00–8.31 | Nah, sekarang ada KafeKita. |
+| 4 | S4 QR / NFC | 8.70–13.70 | Di meja ada QR. Scan pakai kamera, atau tempel HP ke tanda NFC. |
+| 5 | S5 menu, pilih, bayar | 14.05–18.29 | Menu langsung muncul. Pilih kopi susu sama roti bakar, bayar, lunas! |
+| 6 | S6 ke dapur | 18.64–22.44 | Pesanan masuk ke dapur detik itu juga. Tanpa teriak, tanpa antre. |
+| 7 | S6 barista | 22.79–25.39 | Barista langsung bikin, dan kopimu cepat siap. |
+| 8 | S7 kopi kembali | 25.90–29.33 | Kopinya datang sendiri ke meja. Tinggal duduk dan menikmati. |
+| 9 | S8 CTA | 29.80–33.55 | Punya kafe? Saatnya modernisasi. Pelanggan? Duduk manis. |
+| 10 | S8 kartu judul | 33.90–39.36 | KafeKita. Scan, pesan, santai. Yuk, pasang di kafe kamu mulai hari ini. |
+
+Waktu di atas adalah waktu final (suara: ElevenLabs Genesius, kecepatan 1.1, 15,5 karakter/detik; semua kalimat lolos cek Whisper). Coverage 87,5 % (35,0 dtk dari 40), jeda terpanjang 0,60 dtk. Hook: pertanyaan tentang pengalaman yang dikenal semua orang (antre untuk kopi). CTA: ajakan langsung ke dua target, lalu nama + tiga kata + ajakan pasang.
 
 ## 5. Meja, kartu, tokoh
 
 - **Palet:** *Cool grey and amber* (makanan/logistik): kertas `#e5e9ed`, titik `#c8cfd7`, kartu `#fdfdfc`, tinta `#20252b`, aksen amber `#e8890c` untuk apa yang penting sekarang (rute, QR, tombol bayar, kata kunci). Dukungan: teal `#2f8fb0`, plum `#8a5a9e`, krem `#f4e3b5`. **Merah hanya untuk masalah** (tanda seru pelanggan, jam antrean), **hijau hanya untuk sukses** (LUNAS, pesanan siap).
 - **Tata letak (z = arah rute, dari depan ke belakang):** kartu JAM ANTREAN dan kartu MEJA 7 di depan; HP di tengah; kartu DAPUR di belakang. Antrean lama (kartu KASIR dengan 3 pelanggan abu-abu) di sisi kiri jauh, terlihat lagi di wide akhir.
-- **Tokoh voxel (sprite piksel):** *Pelanggan* (hangat, jingga-krem, topi kecil), *Pelayan* (teal, nampan), *Koki* (plum, topi koki), tiga *pelanggan antre* (abu-abu kebiruan). Properti voxel: cangkir kopi, bel, tanda seru, tent card (bukan voxel: slab kertas berdiri).
+- **Tokoh (versi 2: manusia flat-vector, `src/people.js`):** bentuk membulat dengan isi warna rata dan outline tinta `#1c1612`, 2–3 warna hangat per tokoh. *Pelanggan* (kaus amber), *Pelayan* (merah bata, nampan), *Koki* (mustard, topi koki krem), tiga *pelanggan antre* (taupe hangat yang redup: jalan lama). Blocking tetap sama dengan versi voxel. Properti tetap voxel: cangkir kopi, bel, tanda seru; tent card adalah slab kertas berdiri.
 - **Barang meja:** pena, sticky note, cangkir kosong, earbud di tepi (lapis depan/belakang).
 - **Cap judul:** semua teks cetak Indonesia, satu bahasa per baris (tidak ada tumpukan dua bahasa).
 

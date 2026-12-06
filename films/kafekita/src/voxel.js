@@ -50,7 +50,7 @@ export function makeMonster(data, cell, name = '', depthK = 1) {
   };
   M.set = (st = {}) => {
     const { pos, yaw = 0, e = 1, hinge = 1, sq = 1, tiltX = 0, tiltZ = 0, spinX = 0, spinZ = 0, scale = 1, vis = true } = st;
-    root.visible = vis && scale > .001; if (!root.visible) return;
+    root.visible = !!vis && scale > .001; if (!root.visible) return;     // a boolean: three.js hides only visible === false (a 0 would show)
     if (pos) root.position.copy(pos);
     root.rotation.y = yaw;
     hingeG.rotation.x = -Math.PI / 2 * (1 - clamp(hinge));

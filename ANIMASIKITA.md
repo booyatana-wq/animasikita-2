@@ -17,7 +17,7 @@ Seberapa banyak film diisi suara narator bergantung pada panjang film (DIRECTOR.
 | T2 | 61–120 dtk | semua adegan dinarasikan, kecuali paling banyak satu adegan jeda ≤ 3 dtk | 75 % | |
 | T3 | > 120 dtk | adegan visual saja boleh untuk tempo | 60 % | total hening ≤ 25 % |
 
-Rencanakan panjang naskah di treatment, sebelum render: kira-kira 10 karakter per detik (bahasa Indonesia, Genesius kecepatan 1.1). Pengecualian: `STYLE.md` yang menyatakan `narration: sparse` atau `silent`, hanya bila keheningan memang inti gayanya. Untuk film seperti itu, atur ambangnya dengan `NARR_MIN`.
+Rencanakan panjang naskah di treatment, sebelum render: kira-kira 15 karakter per detik (terukur: bahasa Indonesia, Genesius kecepatan 1.1; ukur ulang sekali setiap suara atau kecepatan berganti, pemeriksa mencetak karakter/detik yang terucap). Film T1 40 detik butuh sekitar 34 detik ucapan, kira-kira 520 karakter. Pengecualian: `STYLE.md` yang menyatakan `narration: sparse` atau `silent`, hanya bila keheningan memang inti gayanya. Untuk film seperti itu, atur ambangnya dengan `NARR_MIN`.
 
 Pemeriksa (Python standar saja, tanpa paket tambahan):
 

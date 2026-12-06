@@ -64,7 +64,7 @@ How much of the film the voice covers depends on its length. Coverage is the tim
 | **T2** | 61–120 s | every scene narrated, except at most one beat scene of ≤ 3 s | ≥ 75 % | |
 | **T3** | > 120 s | visual-only scenes allowed for pacing | ≥ 60 % | total silence ≤ 25 % |
 
-- **Plan it in the treatment, before any render.** Estimate the script length at about 10 characters per second (Indonesian, the Genesius voice at speed 1.1) and write enough lines for the beat sheet to reach the tier's coverage. A short script is not fixed by slowing the voice down or by holding the picture longer.
+- **Plan it in the treatment, before any render.** Estimate the script length at about 15 characters per second (measured: Genesius, speed 1.1, Indonesian; re-measure once whenever the voice or speed changes: `tools/narration_coverage.py` prints the spoken chars/s) and write enough lines for the beat sheet to reach the tier's coverage: a 40 s T1 film needs about 34 s of speech, some 520 characters. A short script is not fixed by slowing the voice down or by holding the picture longer.
 - **The silences of section 6 still apply**: in T1 they are silences of music and sound under or between the voice, each no longer than the 1.5 s gap.
 - **Exception**: a `STYLE.md` may declare `narration: sparse` or `narration: silent`, only when silence is the essence of the style (a silent film, a wordless picture book). That declaration overrides the tier; set the threshold the style needs with `NARR_MIN` (0 for silent).
 - `tools/narration_coverage.py <film> [vo_dir]` measures it from the voice timeline (section 11).

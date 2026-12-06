@@ -1,50 +1,57 @@
 [
  {
   "id": "v1",
-  "text": "Cuma beli kopi, kok antre 20 menit?",
-  "say": "Cuma beli kopi, kok antre dua puluh menit?",
-  "asr": "Cuma beli kopi, kok antre 20 menit?"
+  "text": "Cuma mau beli kopi, kok antrenya sampai 20 menit?",
+  "say": "Cuma mau beli kopi, kok antrenya sampai dua puluh menit?"
  },
  {
   "id": "v2",
-  "text": "Panggil pelayan? Lewat aja.",
-  "say": "Panggil pelayan? Lewat aja.",
-  "asr": "Panggil pelayan? Lewat aja."
+  "text": "Panggil pelayan? Dia lewat begitu aja.",
+  "say": "Panggil pelayan? Dia lewat begitu aja."
  },
  {
   "id": "v3",
-  "text": "Makanya ada KafeKita.",
-  "say": "Makanya ada Kafe Kita.",
-  "asr": "Makanya ada kaffek kita."
+  "text": "Nah, sekarang ada KafeKita.",
+  "say": "Nah, sekarang ada Kafe Kita.",
+  "asr": "Nah sekarang ada cafe kita."
  },
  {
   "id": "v4",
-  "text": "Di meja ada QR. Atau tap NFC.",
-  "say": "Di meja ada kyu-ar. Atau tap en-ef-si.",
-  "asr": "Di meja ada QR atau tab NFC."
+  "text": "Di meja ada QR. Scan pakai kamera, atau tempel HP ke tanda NFC.",
+  "say": "Di meja ada kyu-ar. Scan pakai kamera, atau tempel ha-pe ke tanda en-ef-si.",
+  "asr": "Di meja ada QR, scan pakai kamera atau tempel hape ketanda NFC."
  },
  {
   "id": "v5",
-  "text": "Scan, menu muncul. Pilih, bayar, selesai.",
-  "say": "Scan, menu muncul. Pilih, bayar, selesai.",
-  "asr": "Scan menu muncul. Pilih bayar selesai."
+  "text": "Menu langsung muncul. Pilih kopi susu sama roti bakar, bayar, lunas!",
+  "say": "Menu langsung muncul. Pilih kopi susu sama roti bakar, bayar, lunas!"
  },
  {
   "id": "v6",
-  "text": "Pesanan langsung ke dapur. Tanpa antre.",
-  "say": "Pesanan langsung ke dapur. Tanpa antre.",
-  "asr": "Pesanan langsung kedapur. Tanpa antre."
+  "text": "Pesanan masuk ke dapur detik itu juga. Tanpa teriak, tanpa antre.",
+  "say": "Pesanan masuk ke dapur detik itu juga. Tanpa teriak, tanpa antre."
  },
  {
   "id": "v7",
-  "text": "Punya kafe? Saatnya modernisasi. Pelanggan? Duduk manis.",
-  "say": "Punya kafe? Saatnya modernisasi. Pelanggan? Duduk manis.",
-  "asr": "Punya kafe saatnya modernisasi. Pelanggan duduk manis."
+  "text": "Barista langsung bikin, dan kopimu cepat siap.",
+  "say": "Barista langsung bikin, dan kopimu cepat siap.",
+  "asr": "Barista langsung bikin, dan kopi mu cepet siap."
  },
  {
   "id": "v8",
-  "text": "KafeKita. Scan, pesan, santai.",
-  "say": "Kafe Kita. Scan, pesan, santai.",
-  "asr": "Cafe kita. Scan, pesan, santai."
+  "text": "Kopinya datang sendiri ke meja. Tinggal duduk dan menikmati.",
+  "say": "Kopinya datang sendiri ke meja. Tinggal duduk dan menikmati."
+ },
+ {
+  "id": "v9",
+  "text": "Punya kafe? Saatnya modernisasi. Pelanggan? Duduk manis.",
+  "say": "Punya kafe? Saatnya modernisasi. Pelanggan? Duduk manis.",
+  "asr": "Punya kaffee saatnya modernisasi pelanggan duduk manis."
+ },
+ {
+  "id": "v10",
+  "text": "KafeKita. Scan, pesan, santai. Yuk, pasang di kafe kamu mulai hari ini.",
+  "say": "Kafe Kita. Scan, pesan, santai. Yuk, pasang di kafe kamu mulai hari ini.",
+  "asr": "Kafe kita, scan pesan santai, yuk pasang di kafe kamu mulai hari ini."
  }
 ]
