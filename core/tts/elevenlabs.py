@@ -9,7 +9,7 @@ Output is the same as tts.py and tts_zh.py: out_dir/<id>.wav (24 kHz mono, leadi
   so asr_check.py and every film's mixer read it as they are.
 
 The API key is read from the environment variable ELEVENLABS_API_KEY and from nowhere else: never put it in lines.json, build.sh or
-  any file that is committed. The voice comes from --voice, else ELEVENLABS_VOICE_ID, else DEFAULT_VOICE below.
+  any file that is committed. It is needed only for lines not yet in the cache (below): a rebuild from the cache runs without it. The voice comes from --voice, else ELEVENLABS_VOICE_ID, else DEFAULT_VOICE below.
   ELEVENLABS_BASE_URL overrides https://api.elevenlabs.io (a regional endpoint, or a local mock for tests).
 The mp3s are cached in out_dir/.cache/ (prefix el_); unchanged text, voice, model and settings are not requested again, so a rebuild
   costs no credits. Written to .part first and renamed only on success.
@@ -97,9 +97,7 @@ def main():
     ap.add_argument('--seed', type=int, default=None, help='fixed seed for more repeatable takes')
     a = ap.parse_args()
 
-    key = os.environ.get('ELEVENLABS_API_KEY', '').strip()
-    if not key: die('ELEVENLABS_API_KEY is not set.\n  PowerShell: $env:ELEVENLABS_API_KEY = "<your key>"   Git Bash: export ELEVENLABS_API_KEY=<your key>\n'
-                    '  offline alternative: tts.py (Kokoro); free online alternative: tts_zh.py (edge-tts)')
+    key = os.environ.get('ELEVENLABS_API_KEY', '').strip()     # checked only when a line is not in the cache: a cached rebuild needs no key
     base = os.environ.get('ELEVENLABS_BASE_URL', 'https://api.elevenlabs.io')
     try: lines = json.load(open(a.lines, encoding='utf-8'))
     except Exception as e: die(f'cannot read {a.lines}: {e}')
@@ -128,7 +126,10 @@ def main():
         cached += decoded is not None
         if decoded is None:
             if os.path.exists(mp3): os.remove(mp3); print(f"elevenlabs.py: cached audio for line '{L['id']}' was damaged; requesting it again", file=sys.stderr)
-            audio = request(base, key, voice, body); spent += len(say)
+            if not key: die(f"ELEVENLABS_API_KEY is not set, and line '{L['id']}' is not in the cache.\n"
+                            '  PowerShell: $env:ELEVENLABS_API_KEY = "<your key>"   Git Bash: export ELEVENLABS_API_KEY=<your key>\n'
+                            '  offline alternative: tts.py (Kokoro); free online alternative: tts_zh.py (edge-tts)')
+            audio =request(base, key, voice, body); spent += len(say)
             with open(mp3 + '.part', 'wb') as fh: fh.write(audio)
             os.replace(mp3 + '.part', mp3)
             decoded = to_wav(mp3)

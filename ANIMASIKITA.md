@@ -37,11 +37,13 @@ Pemakaian langsung:
 .venv/Scripts/python.exe core/tts/elevenlabs.py films/<nama>/vo/lines.json films/<nama>/vo_el --voice 2lcxSPWqG78QhJnKPyMX --speed 1.1
 ```
 
-Opsi: `--model` (bawaan `eleven_multilingual_v2`), `--speed` 0.7–1.2 atau `--rate +10%`, `--stability`, `--similarity`, `--style`, `--lang id` (hanya model yang menerimanya), `--seed`. Per baris di `lines.json`: `voice`, `speed`/`rate`, `lang`, `stability`, `similarity`, `style`, `seed`, `say`. Nama voice Microsoft di sebuah baris diabaikan. Audio di-cache di `<out>/.cache/el_*.mp3`, jadi build ulang tanpa perubahan teks tidak memakai kredit.
+Opsi: `--model` (bawaan `eleven_multilingual_v2`), `--speed` 0.7–1.2 atau `--rate +10%`, `--stability`, `--similarity`, `--style`, `--lang id` (hanya model yang menerimanya), `--seed`. Per baris di `lines.json`: `voice`, `speed`/`rate`, `lang`, `stability`, `similarity`, `style`, `seed`, `say`. Nama voice Microsoft di sebuah baris diabaikan. Audio di-cache di `<out>/.cache/el_*.mp3`, jadi build ulang tanpa perubahan teks tidak memakai kredit, dan bila semua baris sudah ada di cache, `ELEVENLABS_API_KEY` tidak diperlukan.
 
 ## Menguji KafeKita dengan ElevenLabs
 
 Film ini sudah disalin ke `films/kafekita/`. `build.sh`-nya memilih mesin suara lewat `TTS`:
+
+Setiap mesin menyimpan suaranya, `dur.json` dan `timeline.json` di foldernya sendiri; `vo/lines.json` (naskah) dipakai keduanya.
 
 | `TTS` | Suara | Folder suara | Film |
 |---|---|---|---|
