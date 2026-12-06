@@ -1,0 +1,11 @@
+[
+ {"id": "v1", "scene": "sip", "text": "Kopimu rasanya kurang pas? Cek tiga tanda ini.", "say": "Kopimu rasanya kurang pas? Cek tiga tanda ini.", "asr": "Kopi murasannya kurang pas, cek tiga tanda ini."},
+ {"id": "v2", "scene": "asam", "text": "Pertama, asam tajam: gilingan terlalu kasar, atau air kurang panas.", "say": "Pertama, asam tajam: gilingan terlalu kasar, atau air kurang panas."},
+ {"id": "v3", "scene": "pahit", "text": "Kedua, pahit sampai lidah kering. Gilingan terlalu halus, atau diseduh terlalu lama.", "say": "Kedua, pahit sampai lidah kering. Gilingan terlalu halus, atau diseduh terlalu lama."},
+ {"id": "v4", "scene": "hambar", "text": "Ketiga, hambar seperti air berwarna. Kopinya terlalu sedikit, atau bijinya sudah lama.", "say": "Ketiga, hambar seperti air berwarna. Kopinya terlalu sedikit, atau bijinya sudah lama."},
+ {"id": "v5", "scene": "habit", "text": "Kabar baiknya, satu kebiasaan memperbaiki semuanya. Ini resepnya.", "say": "Kabar baiknya, satu kebiasaan memperbaiki semuanya. Ini resepnya."},
+ {"id": "v6", "scene": "timbang", "text": "Satu: timbang. 20 gram kopi untuk 300 gram air, satu banding lima belas.", "say": "Satu: timbang. Dua puluh gram kopi untuk tiga ratus gram air, satu banding lima belas.", "asr": "Satu. Timbang. 20 gram kopi untuk 300 gram air, satu banding 15."},
+ {"id": "v7", "scene": "giling", "text": "Dua: giling biji segar, tepat sebelum diseduh. Butirannya sedang, seperti pasir.", "say": "Dua: giling biji segar, tepat sebelum diseduh. Butirannya sedang, seperti pasir."},
+ {"id": "v8", "scene": "tuang", "text": "Tiga: tuang air segar yang baru mendidih, pelan dan merata.", "say": "Tiga: tuang air segar yang baru mendidih, pelan dan merata."},
+ {"id": "v9", "scene": "siap", "text": "Kopi siap: hangat, harum, dan pas. Selamat menyeduh!", "say": "Kopi siap: hangat, harum, dan pas. Selamat menyeduh!"}
+]

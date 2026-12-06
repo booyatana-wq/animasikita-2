@@ -1,0 +1,10 @@
+Kopi Kurang Sedap (v2): third-party assets and tools in this film
+
+Typefaces: Oleo Script (soytutype), Alfa Slab One (JM Solé), Jost (indestructible type*), all SIL Open Font License 1.1 (fonts/OFL-*.txt); from https://github.com/google/fonts
+Voice-over: ElevenLabs voice "Genesius" (2lcxSPWqG78QhJnKPyMX), model eleven_multilingual_v2, speed 1.1, through core/tts/elevenlabs.py; used under the terms of the account whose API key generated it.
+Voice check: faster-whisper (MIT) with the Whisper "small" model (OpenAI, MIT).
+Music: original score by this film's build (music/score.py), a cool-jazz combo.
+Samples (CC0): Versilian Community Sample Library and VS Chamber Orchestra: Community Edition (Versilian Studios); Karoryfer Samples (sfzinstruments): vibraphone, upright bass, flute, muted trumpet, glockenspiel, hi-hat, claps.
+Brushes, kick, foley and room tone: synthesized with numpy/scipy (core/audio/sfx.py), no third-party recordings.
+Drawing engine: src/engine/toon.js, copied from this library's Mid-century Cartoon style (styles/midcentury-toon); the drinker, the cup and every prop (src/props.js) are drawn for this film.
+Facts: see FACTS.md. Images: none. Everything is drawn in code.
