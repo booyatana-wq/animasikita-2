@@ -1,0 +1,7 @@
+[
+ {"id": "v1", "scene": "tanya", "text": "Apa yang terjadi kalau kita tidak minum selama sebulan? Tubuh memberi tanda jauh lebih awal.", "say": "Apa yang terjadi kalau kita tidak minum selama sebulan? Tubuh memberi tanda jauh lebih awal."},
+ {"id": "v2", "scene": "kartu", "text": "Lihat dulu warna pipis. Kuning muda berarti cukup. Kuning tua sampai cokelat, tanda kurang minum.", "say": "Lihat dulu warna pipis. Kuning muda berarti cukup. Kuning tua sampai cokelat, tanda kurang minum.", "asr": "Lihat dulu warna pipis. Kuning muda berarti cukup. Kuning tua sampai coklat, tanda kurang minum."},
+ {"id": "v3", "scene": "pusing", "text": "Kalau dibiarkan, kepala mulai pusing, badan lemas, mulut kering, dan susah fokus.", "say": "Kalau dibiarkan, kepala mulai pusing, badan lemas, mulut kering, dan susah fokus."},
+ {"id": "v4", "scene": "batas", "text": "Tanpa air sama sekali, orang umumnya hanya bertahan sekitar 3 hari. Jadi bukan sebulan.", "say": "Tanpa air sama sekali, orang umumnya hanya bertahan sekitar tiga hari. Jadi, bukan sebulan."},
+ {"id": "v5", "scene": "minum", "text": "Mulai sekarang, cek warna pipismu, kalau pekat, segera minum segelas air.", "say": "Mulai sekarang, cek warna pipismu, kalau pekat, segera minum segelas air.", "asr": "Mulai sekarang, cek warna pipismu, kalau pekat, segera minum seglas air."}
+]

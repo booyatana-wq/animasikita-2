@@ -1,0 +1,10 @@
+Apa yang terjadi jika manusia tidak minum 1 bulan: third-party assets and tools in this film
+
+Typefaces: Manrope (Mikhail Sharanda) and DM Mono (Colophon Foundry), both SIL Open Font License 1.1 (fonts/OFL-Manrope.txt, fonts/OFL-DMMono.txt); from https://github.com/google/fonts
+Voice-over: ElevenLabs voice "Genesius" (2lcxSPWqG78QhJnKPyMX), model eleven_multilingual_v2, speed 1.1, through core/tts/elevenlabs.py; used under the terms of the account whose API key generated it.
+Voice check: faster-whisper (MIT) with the Whisper "small" model (OpenAI, MIT).
+Music: original score (audio/compose.py). Samples (CC0): Versilian Community Sample Library (Versilian Studios), https://github.com/sgossner/VCSL: marimba, vibraphone, bowed vibraphone, glockenspiel, claps, shaker, bass drum, suspended cymbal.
+Kick drum, bass, foley (cups, cards, sand, stamp, sweep, glass, gulps) and whooshes: synthesized with numpy/scipy (audio/foley.py, core/audio/sfx.py), no third-party recordings.
+Rendering: three.js (MIT), https://threejs.org; the tabletop rig and the flat-vector people come from the KafeKita Flat engine (styles/kafekita-flat/engine); the props (src/props.js) are made for this film.
+Images: none. Everything, including the people, the calendar, the colour cards, the hourglass sign and the title, is drawn in code.
+Content: general health information (FACTS.md); not medical advice.
