@@ -1,0 +1,9 @@
+[
+ {"id": "v1", "scene": "tanya", "text": "Apa jadinya kalau Bulan tidak ada? Coba kita lihat di mangkuk ini.", "say": "Apa jadinya kalau Bulan tidak ada? Coba kita lihat di mangkuk ini.", "asr": "Apa jadinya kalau bulan tidak ada? Coba kita lihat di mangkok ini."},
+ {"id": "v2", "scene": "pasang", "text": "Saat Bulan mendekat, airnya naik di tepi mangkuk. Begitulah laut pasang.", "say": "Saat Bulan mendekat, airnya naik di tepi mangkuk. Begitulah laut pasang."},
+ {"id": "v3", "scene": "diambil", "text": "Sekarang Bulannya kita ambil. Riak mengecil, lautnya jauh lebih tenang.", "say": "Sekarang Bulannya kita ambil. Riak mengecil, lautnya jauh lebih tenang."},
+ {"id": "v4", "scene": "matahari", "text": "Tinggal Matahari. Tarikan pasangnya cuma sekitar 46% dari Bulan.", "say": "Tinggal Matahari. Tarikan pasangnya cuma sekitar empat puluh enam persen dari Bulan.", "asr": "Tinggal matahari. Tarikan pasangnya cuma sekitar 46 persen dari bulan."},
+ {"id": "v5", "scene": "garis", "text": "Jadi pasang tetap ada, tapi kurang dari separuh kekuatan sekarang.", "say": "Jadi pasang tetap ada, tapi kurang dari separuh kekuatan sekarang.", "asr": "Jadi pasang tetep ada, tapi kurang dari separuh kekuatan sekarang."},
+ {"id": "v6", "scene": "setia", "text": "Untungnya, Bulan masih setia di sana. Jadi, laut kita tetap rajin pasang.", "say": "Untungnya, Bulan masih setia di sana. Jadi, laut kita tetap rajin pasang."},
+ {"id": "v7", "scene": "sapa", "text": "Malam ini, coba sapa Bulan dulu.", "say": "Malam ini, coba sapa Bulan dulu."}
+]
