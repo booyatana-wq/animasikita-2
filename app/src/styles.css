@@ -58,10 +58,20 @@ input { font: inherit; border: 1px solid var(--line); border-radius: 6px; paddin
 select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; color: var(--ink); }
 textarea { flex: 1; min-width: 300px; resize: vertical; line-height: 1.4; }
 .wiz { display: flex; flex-direction: column; gap: 10px; }
-.wiz .field.top { align-items: flex-start; } .wiz .field.top .k { padding-top: 8px; }
+.wiz .field.ta { align-items: flex-start; } .wiz .field.ta .k { padding-top: 8px; }
 .wiz select { min-width: 200px; flex: 1; }
 .row2 { display: flex; gap: 18px; flex-wrap: wrap; } .row2 > .field { flex: 1; min-width: 260px; }
 .sheet { max-height: 92vh; overflow-y: auto; }
 .sheet h3 { margin: 6px 0 0; font-size: 14px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
 .sheet select { flex: 1; }
 .pending { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; } .pend { display: inline-flex; gap: 8px; align-items: center; }
+/* "Buatkan 3 topik" */
+.topic-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 132px; }
+.topics { display: flex; flex-direction: column; gap: 6px; margin-left: 88px; }
+.topic-opt { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; cursor: pointer; line-height: 1.4; }
+.topic-opt.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+.topic-opt input { margin-top: 3px; }
+.topic-opt .n { font-weight: 600; min-width: 1em; }
+.topic-opt .t { flex: 1; }
+.topics-foot, .topics-err { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.topics-err { margin-left: 88px; justify-content: flex-start; }

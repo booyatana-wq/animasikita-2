@@ -10,7 +10,8 @@
     "start": "vite build && electron .",
     "test": "vitest run",
     "e2e": "vite build && node e2e/smoke.mjs",
-    "e2e:wizard": "vite build && node e2e/wizard-stub.mjs"
+    "e2e:wizard": "vite build && node e2e/wizard-stub.mjs",
+    "e2e:topics": "vite build && node e2e/topics.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",

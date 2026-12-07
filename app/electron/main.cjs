@@ -12,6 +12,7 @@ const { findGitBash, readKey, keyPresent, buildEnv, scrub } = require('./lib/env
 const { loadSettings, saveSettings } = require('./lib/settings.cjs');
 const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
 const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
+const topics = require('./lib/topics.cjs');
 const { findClaude, command, agentEnv, authStatus, version, agentArgs, makeFormatter, sessionId, usageLimit } = require('./lib/agent.cjs');
 
 const ROOT = path.resolve(process.env.ANIMASIKITA_ROOT || path.join(__dirname, '..', '..'));   // the library: app/ sits in it
@@ -155,6 +156,28 @@ function runAgent(e, slug, args, input, banner, append) {
   });
   return { ok: true, slug };
 }
+// "Buatkan 3 topik": one cheap sonnet answer, no tools, in an empty folder (no project CLAUDE.md). The log gets one summary line
+// per call (no prompt, no answer text); the UI gets the three options or an error message.
+let topicsBusy = false;
+ipcMain.handle('topics:suggest', async (_e, form) => {
+  if (topicsBusy) return { ok: false, options: [], error: 'Topik sedang dibuat.' };
+  if (agentJob) return { ok: false, options: [], error: `agent ${agentJob.slug} sedang berjalan` };
+  const f = form || {}, title = String(f.title || '').trim(), dur = Number(f.dur);
+  if (title.length < 2 || title.length > 120) return { ok: false, options: [], error: 'Isi judul dulu (2–120 karakter).' };
+  if (!DURATIONS.includes(dur)) return { ok: false, options: [], error: 'Durasi tidak dikenal.' };
+  const style = discoverStyles(ROOT).find(s => s.slug === f.style);
+  const cli = cliPath();
+  if (!cli || !fs.existsSync(cli)) return { ok: false, options: [], error: 'Claude Code CLI tidak ditemukan: isi path-nya di Settings' };
+  const auth = authStatus(cli);
+  if (!auth.ok) return { ok: false, options: [], error: 'CLI belum login dengan langganan Pro' };
+  topicsBusy = true;
+  try {
+    const r = await topics.run(cli, topics.topicPrompt({ title, dur, style }), { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S });
+    const logDir = path.join(app.getPath('userData'), 'agent-logs'); fs.mkdirSync(logDir, { recursive: true });
+    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}\n`);
+    return r;
+  } finally { topicsBusy = false; }
+});
 ipcMain.handle('agent:stop', () => { if (!agentJob) return false; killTree(agentJob.p); return true; });
 ipcMain.handle('agent:running', () => (agentJob ? agentJob.slug : null));
 ipcMain.handle('settings:save', (_e, s) => saveSettings(app.getPath('userData'), s));

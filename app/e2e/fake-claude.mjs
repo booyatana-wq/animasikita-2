@@ -14,6 +14,30 @@ if (args[0] === 'auth' && args[1] === 'status') { console.log(JSON.stringify({ l
 if (!args.includes('-p')) { console.error('fake-claude: unsupported', args.join(' ')); process.exit(2); }
 
 let brief = ''; for await (const c of process.stdin) brief += c;
+
+// "Buatkan 3 topik": -p --model sonnet --output-format json --tools "" … ; one JSON result. The title picks the case:
+// GAGAL → an error result, LAMBAT → too slow (the e2e sets a short timeout), DUA → only two options; otherwise messy output on the
+// first call and tidy, different options on the next (Ulangi). It checks its own arguments, environment and folder first.
+if (args.includes('--output-format') && args[args.indexOf('--output-format') + 1] === 'json') {
+  const res = (result, is_error = false) => { process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success', is_error, duration_ms: 1500, result, session_id: 'x' }) + '\n'); process.exit(is_error ? 1 : 0); };
+  const title = (brief.match(/Judul film: (.+)/) || [])[1] || '', dur = (brief.match(/Durasi: (\d+) detik/) || [])[1] || '?', style = ((brief.match(/Gaya visual: ([^(.\n]+)/) || [])[1] || '?').trim();
+  const problems = [];
+  if (args[args.indexOf('--model') + 1] !== 'sonnet') problems.push('model');
+  if (!args.includes('--tools') || args[args.indexOf('--tools') + 1] !== '') problems.push('tools');
+  if (!args.includes('--no-session-persistence')) problems.push('session');
+  if (['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELEVENLABS_API_KEY'].some(k => process.env[k])) problems.push('env');
+  if (path.basename(process.cwd()) !== 'topic-cwd') problems.push('cwd');
+  if (!/TEPAT 3 opsi/.test(brief) || !/anti-abstrak/.test(brief)) problems.push('prompt');
+  if (problems.length) res('fake-claude topics: ' + problems.join(','), true);
+  await sleep(1500);
+  if (/GAGAL/.test(title)) res('something went wrong upstream', true);
+  if (/LAMBAT/.test(title)) { await sleep(10000); res('1. terlambat'); }
+  const tag = `(${title}, ${dur} dtk, ${style})`;
+  if (/DUA/.test(title)) res(`1. Pesan utama: opsi satu ${tag}. Di meja: toples dan timbangan.\n2. Pesan utama: opsi dua ${tag}. Di meja: kalender dan kantong.`);
+  const cfile = path.join(process.cwd(), '.fake-topics-count'); const n = (fs.existsSync(cfile) ? Number(fs.readFileSync(cfile, 'utf8')) : 0) + 1; fs.writeFileSync(cfile, String(n));
+  if (n % 2) res(`Tentu! Berikut tiga opsi brief topik ${tag}:\n\n**1. Musuh biji kopi** — Pesan utama: biji kopi cepat apek kalau salah simpan ${tag}. Di meja: toples terbuka di dekat kompor bertanda PANAS, lalu tangan memindahkan biji ke wadah KEDAP UDARA.\n   Fakta: habiskan dalam 2–4 minggu setelah sangrai. Penutup: "Simpan rapat, seduh senang!"\n\n**2. Kulkas bukan rumahnya** — Pesan utama: kulkas membuat biji lembap. Di meja: kulkas mini berembun, bawang di sebelah kopi, tangan memindahkan kopi ke lemari gelap. Fakta: tidak ada. Penutup: ajak cek lemari dapur hari ini.\n\n**3. Beli secukupnya** — Pesan utama: beli sedikit, seduh lebih segar. Di meja: timbangan 250 g, kalender dengan dua minggu dilingkari. Fakta: 250 g cukup sekitar dua minggu. Penutup: "Beli sedikit, seduh lebih segar."\n\nSemoga membantu!`);
+  res(`1. Versi ${n}: Pesan utama: aroma kopi hilang karena udara ${tag}. Di meja: kantong terbuka mengempis, lalu klip penjepit dan wadah kedap udara. Fakta: tidak ada. Penutup: "Tutup rapat sekarang!"\n2. Versi ${n}: Pesan utama: cahaya dan panas merusak biji. Di meja: toples kaca di bawah sinar matahari, termometer naik, tangan memindahkan ke lemari. Fakta: tidak ada. Penutup: ajak pindahkan toples hari ini.\n3. Versi ${n}: Pesan utama: giling sesaat sebelum seduh. Di meja: grinder manual, biji utuh vs bubuk, timer 30 detik. Fakta: tidak ada. Penutup: "Giling, seduh, nikmati."`);
+}
 const root = process.env.STUDIO_ROOT;
 // sessions: a new id per -p run, kept in $STUDIO_ROOT/.fake-sessions.json with its slug; --resume <id> continues that film
 const ri = args.indexOf('--resume'), resumed = ri >= 0 ? args[ri + 1] : null;

@@ -86,6 +86,7 @@ npm start            # versi build, tanpa dev server
 npm test             # unit: parsing coverage, discovery film, env build, ffprobe/loudness, settings
 npm run e2e          # smoke: app terbuka, kafekita terdaftar, Run build VOICE_ONLY dari cache (0 kredit); screenshot di app/e2e/out/
 npm run e2e:wizard   # wizard New Film dengan agent tiruan (e2e/fake-claude.mjs): tanpa Claude, tanpa ElevenLabs, 0 kredit; app/e2e/out/wizard/
+npm run e2e:topics   # "Buatkan 3 topik" dengan CLI tiruan: 0 kredit; app/e2e/out/topics/
 ```
 
 - **Daftar film:** setiap folder di `films/` yang punya `build.sh`. Untuk tiap film ditampilkan judul (dari `TREATMENT.md`), durasi (`out/events.json`), coverage terakhir (lewat `tools/narration_coverage.py`, hanya membaca, tidak pernah strict) dan MP4 terbaru.
@@ -107,7 +108,7 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
 
 - **Formulir:**
   - judul (menjadi slug `films/<slug>/` dan branch `feat/film-<slug>`; huruf ASCII kecil, maks. 48 karakter, nama yang sudah dipakai mendapat `-2`, `-3`);
-  - topik;
+  - topik, diketik sendiri atau dipilih dari **Buatkan 3 topik** (lihat di bawah);
   - durasi 30/40/45/50/60/120/180 dtk; tier narasi mengikuti durasi: ≤ 60 dtk T1, ≤ 120 dtk T2, lebih panjang T3;
   - gaya: style pribadi (`styles/*/my-style.json`) di atas, bawaan **KafeKita Flat**, lalu 99 style library (`styles/*/style.json`);
   - voice ID (bawaan Genesius) dan speed;
@@ -126,6 +127,26 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
   - path Claude CLI (kosong = otomatis: `~/.local/bin/claude.exe`, lalu `claude.exe` di paket npm, lalu `PATH`);
   - status login Pro, sebagai **ya/tidak** saja;
   - gaya default, preset default, batas waktu agent.
+
+**Buatkan 3 topik:** tombol di samping TOPIK, aktif begitu JUDUL terisi (dan login Pro "ya").
+
+- Satu panggilan murah: `claude -p --model sonnet --output-format json --tools "" --strict-mcp-config --disable-slash-commands --no-session-persistence`, batas waktu 60 dtk.
+  - Panggilan ini tanpa tool, tanpa MCP, dan tanpa sesi tersimpan.
+  - CLI dijalankan di folder kosong `<userData>/topic-cwd`, jadi CLAUDE.md proyek tidak ikut dimuat.
+  - Env-nya sama bersihnya dengan agent: tanpa API key Anthropic dan tanpa kunci ElevenLabs.
+- **Prompt** (`app/electron/lib/topics.cjs`) berisi judul, durasi, gaya dan tier terpilih. Prompt meminta **tepat 3** opsi bernomor berbahasa Indonesia, masing-masing 2–4 kalimat, yang wajib memuat:
+  - pesan utama;
+  - benda/aksi di meja (aturan anti-abstrak KafeKita Flat; untuk gaya lain, benda/aksi konkret di layar);
+  - fakta atau nama wajib bila tersirat dari judul;
+  - penutup/CTA;
+  - nada santai tanpa kata berawalan "ng-";
+  - kepadatan yang sesuai tier: sekitar 13 karakter narasi per detik, 2–3 poin untuk 30 dtk.
+- **Hasil:** parser membaca keluaran yang rapi maupun berantakan (pengantar, markdown, label "Opsi N", baris terbungkus, code fence, sub-daftar menjorok, atau tanpa nomor) dan menampilkannya sebagai 3 kartu radio.
+  - Memilih satu kartu mengisi TOPIK, dan isinya tetap bisa diedit. **Ulangi** meminta opsi baru.
+  - Bila model memberi lebih dari 3 opsi, diambil 3 pertama. Bila kurang dari 3, opsi yang ada tetap tampil dengan pesan dan tombol **Coba lagi**.
+  - Galat CLI, kuota habis dan batas waktu tampil sebagai pesan singkat dengan **Coba lagi**. Keluaran mentah CLI tidak pernah ditampilkan.
+- **Log:** satu baris ringkasan per panggilan di `<userData>/agent-logs/topics.log` (waktu, model, durasi, gaya, lama, jumlah opsi atau pesan galat). Prompt dan isi opsi tidak dicatat.
+- **Kuota:** satu panggilan sonnet sekitar 10–20 dtk, jauh lebih hemat daripada satu run agent film.
 
 **Dependensi:**
 
@@ -149,6 +170,14 @@ Satu film penuh memakai banyak kuota: model bawaan headless adalah Opus, dan age
 **Tes:**
 
 - `npm test`: unit untuk brief builder, sanitasi slug, discovery style termasuk `my-style.json`, status login, env agent, format log, preset → `SUBF`.
+- `npm test` juga menguji parser topik: keluaran rapi dan berantakan, kurang atau lebih dari 3 opsi, dan pembacaan JSON CLI.
+- `npm run e2e:topics`: dengan CLI tiruan, memeriksa:
+  - tombol mati tanpa judul, status "membuat topik…", 3 kartu dari keluaran berantakan;
+  - pilihan yang mengisi TOPIK dan tetap bisa diedit, **Ulangi**;
+  - galat, batas waktu dan 2 opsi dengan **Coba lagi**;
+  - argumen, folder dan env CLI;
+  - log yang hanya berisi ringkasan.
+- `node app/e2e/topics.mjs --real`: satu panggilan sonnet sungguhan (kuota Pro, tanpa ElevenLabs) untuk screenshot; hasilnya di `app/e2e/out/topics-real/`.
 - `npm run e2e:wizard`: memakai library dan profil sementara serta CLI tiruan, lalu memeriksa daftar gaya, Create yang mati saat agent berjalan, log langsung, env agent yang bersih, run pertama yang berhenti karena batas kuota lalu **Lanjutkan agent**, film yang muncul, `SUBF=4` di Run build, dan badge coverage.
 - `node app/e2e/wizard-real.mjs` (dengan `E2E_TITLE`, `E2E_TOPIC`): wizard sungguhan dengan CLI asli dan ElevenLabs. Ini **memakai kuota Pro dan kredit**, jadi jalankan hanya dengan persetujuan owner.
 

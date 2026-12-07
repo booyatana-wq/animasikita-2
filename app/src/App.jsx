@@ -83,13 +83,37 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   const style = meta?.styles.find(s => s.slug === f.style);
   const create = async () => { setErr(''); const r = await onCreate({ ...f, dur: Number(f.dur), speed: Number(f.speed) }); if (!r.ok) setErr(r.error); };
   const locked = !!running;
+  // "Buatkan 3 topik": options from a cheap sonnet call; picking one fills TOPIK
+  const [tp, setTp] = useState({ busy: false, options: [], error: '', sel: null, seconds: null });
+  const suggest = async () => {
+    setTp(x => ({ ...x, busy: true, error: '' }));
+    const r = await api.suggestTopics({ title: f.title, dur: Number(f.dur), style: f.style }).catch(() => ({ ok: false, options: [], error: 'Gagal memanggil CLI.' }));
+    setTp(x => ({ busy: false, sel: r.options.length ? null : x.sel, options: r.options.length ? r.options : x.options, error: r.ok ? '' : r.error || 'Gagal membuat topik.', seconds: r.seconds ?? null }));
+  };
+  const pick = i => { setTp(x => ({ ...x, sel: i })); setF(x => ({ ...x, topic: tp.options[i] })); };
   return (
     <section className="detail" data-testid="wizard">
       <header className="d-head"><div><h1>New Film</h1><span className="muted">Brief untuk agent headless (Claude Code, langganan Pro). Agent menulis film di films/&lt;slug&gt;/ dan meng-commit source-nya di branch sendiri.</span></div></header>
       <div className="card wiz">
         <label className="field"><span className="k">Judul</span><input value={f.title} onChange={set('title')} disabled={locked} placeholder="mis. Cara Menyimpan Biji Kopi" data-testid="w-title" />
           <span className="muted small mono">{slug ? `films/${slug}/ · feat/film-${slug}` : ''}</span></label>
-        <label className="field top"><span className="k">Topik</span><textarea rows={5} value={f.topic} onChange={set('topic')} disabled={locked} placeholder="Apa yang harus dijelaskan film ini, untuk siapa, fakta atau nama yang wajib muncul." data-testid="w-topic" /></label>
+        <div className="field ta"><span className="k">Topik</span><textarea rows={5} value={f.topic} onChange={set('topic')} disabled={locked} placeholder="Apa yang harus dijelaskan film ini, untuk siapa, fakta atau nama yang wajib muncul." data-testid="w-topic" aria-label="Topik" />
+          <div className="topic-side">
+            <button onClick={() => suggest()} disabled={locked || tp.busy || !f.title.trim() || !auth?.ok} title="claude -p --model sonnet · judul, durasi dan gaya terpilih" data-testid="w-suggest">Buatkan 3 topik</button>
+            {tp.busy && <span className="muted small" data-testid="w-topics-busy">membuat topik…</span>}
+            {!tp.busy && tp.seconds != null && tp.options.length > 0 && <span className="muted small">sonnet · {tp.seconds} dtk</span>}
+          </div></div>
+        {tp.error && !tp.busy && <div className="topics-err small" data-testid="w-topics-error"><span className="warn-t">{tp.error}</span>
+          <button onClick={() => suggest()} disabled={locked || !f.title.trim() || !auth?.ok} data-testid="w-topics-again">Coba lagi</button></div>}
+        {tp.options.length > 0 && (
+          <div className="topics" role="radiogroup" aria-label="opsi topik" data-testid="w-topics">
+            {tp.options.map((o, i) => (
+              <label key={i} className={`topic-opt ${tp.sel === i ? 'on' : ''}`} data-testid={`w-opt-${i + 1}`}>
+                <input type="radio" name="topic-opt" checked={tp.sel === i} onChange={() => pick(i)} disabled={locked} />
+                <span className="n">{i + 1}</span><span className="t">{o}</span></label>))}
+            <div className="topics-foot"><span className="muted small">Pilih satu untuk mengisi TOPIK (tetap bisa diedit).</span>
+              <button onClick={() => suggest()} disabled={locked || tp.busy || !f.title.trim() || !auth?.ok} data-testid="w-topics-retry">Ulangi</button></div>
+          </div>)}
         <div className="row2">
           <label className="field"><span className="k">Durasi</span>
             <select value={f.dur} onChange={set('dur')} disabled={locked} data-testid="w-dur">{(meta?.durations || [30, 40, 45, 50, 60, 120, 180]).map(d => <option key={d} value={d}>{DUR_LABEL(d)} · {tierOf(d)}</option>)}</select></label>
