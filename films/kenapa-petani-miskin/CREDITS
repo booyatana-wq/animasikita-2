@@ -1,0 +1,10 @@
+Kenapa Petani Miskin Padahal Panen Melimpah?: third-party assets and tools in this film
+
+Typefaces: Manrope (Mikhail Sharanda) and DM Mono (Colophon Foundry), both SIL Open Font License 1.1 (fonts/OFL-Manrope.txt, fonts/OFL-DMMono.txt); from https://github.com/google/fonts
+Voice-over: ElevenLabs voice 2lcxSPWqG78QhJnKPyMX ("Genesius"), model eleven_multilingual_v2, speed 1.1, through core/tts/elevenlabs.py; used under the terms of the account whose API key generated it.
+Voice check: faster-whisper (MIT) with the Whisper "medium" model (OpenAI, MIT).
+Music: original score (audio/compose.py). Samples (CC0): Versilian Community Sample Library (Versilian Studios), https://github.com/sgossner/VCSL: marimba, vibraphone, bowed vibraphone, glockenspiel, claps, shaker, suspended cymbal.
+Kick drum, bass, foley (sacks, the scale, the price boards, the truck, banknotes, the barn doors, birds and breeze) and whooshes: synthesized with numpy/scipy (audio/foley.py, core/audio/sfx.py), no third-party recordings.
+Rendering: three.js (MIT), https://threejs.org. Engine adapted from the KafeKita Flat engine (styles/kafekita-flat/engine: post-processing, motion helpers); the doodle people (src/people-doodle.js), the village sets and props (src/scenes.js), the cut camera (src/camera.js, src/shots.js) and the karaoke subtitles (src/captions.js) are made for this film.
+Images: none. Everything, including the people, the signs, the price boards and the packs, is drawn in code. The owner's reference screenshot (docs/ref-doodle-cerita.jpg) was used for the look only; nothing from it is reused, and the names and signs are ours.
+Content: general mechanisms of farm-gate rice prices in Indonesia (FACTS.md); prices on screen are illustrative and labelled "contoh".

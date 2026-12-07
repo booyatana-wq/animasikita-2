@@ -1,0 +1,57 @@
+[
+ {
+  "id": "v1",
+  "scene": "warung",
+  "text": "Panen melimpah, karung beras menumpuk di mana-mana. Tapi kenapa petani tetap miskin?"
+ },
+ {
+  "id": "v2",
+  "scene": "warung",
+  "text": "Pak Darto juga heran. Jawabannya ada di perjalanan satu karung gabah miliknya."
+ },
+ {
+  "id": "v3",
+  "scene": "sawah",
+  "text": "Sebab pertama: semua desa panen di minggu yang sama, gabah pun membanjiri pasar."
+ },
+ {
+  "id": "v4",
+  "scene": "sawah",
+  "text": "Harga pun jatuh. Petani butuh uang cepat, jadi terpaksa menjual dengan murah."
+ },
+ {
+  "id": "v5",
+  "scene": "jalan",
+  "text": "Sebab kedua: rantai tengkulak yang panjang. Karung gabah berpindah dari tangan ke tangan."
+ },
+ {
+  "id": "v6",
+  "scene": "jalan",
+  "text": "Setiap tangan mengambil untungnya sendiri. Harga di pasar naik, tapi petani dapat sedikit."
+ },
+ {
+  "id": "v7",
+  "scene": "rumah",
+  "text": "Sebab ketiga: biaya produksi terus naik. Pupuk, benih, sewa traktor, juga solar."
+ },
+ {
+  "id": "v8",
+  "scene": "rumah",
+  "text": "Hasil panen habis untuk modal musim tanam berikutnya. Yang tersisa tinggal sedikit."
+ },
+ {
+  "id": "v9",
+  "scene": "koperasi",
+  "text": "Jalan keluarnya lewat koperasi tani. Gabah dikeringkan, lalu disimpan di gudang bersama."
+ },
+ {
+  "id": "v10",
+  "scene": "koperasi",
+  "text": "Gabah dijual saat harga pulih, atau digiling jadi beras kemasan sendiri."
+ },
+ {
+  "id": "v11",
+  "scene": "akhir",
+  "text": "Untungnya kembali ke tangan petani. Panen melimpah, petani pun ikut sejahtera."
+ }
+]
