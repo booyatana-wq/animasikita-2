@@ -70,10 +70,10 @@ const tierOf = d => (d <= 60 ? 'T1' : d <= 120 ? 'T2' : 'T3');
 
 function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop, onOpenFilm }) {
   const [meta, setMeta] = useState(null);
-  const [f, setF] = useState({ title: '', topic: '', dur: 30, style: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft' });
+  const [f, setF] = useState({ title: '', topic: '', dur: 30, style: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft', model: defaults.agentModel || 'claude-sonnet-5-5' });
   const [slug, setSlug] = useState(''), [err, setErr] = useState(''), [pending, setPending] = useState([]);
   const logRef = useRef(null);
-  useEffect(() => { api.styles().then(m => { setMeta(m); setF(x => ({ ...x, style: x.style || m.def || '' })); }); }, []);
+  useEffect(() => { api.styles().then(m => { setMeta(m); setF(x => ({ ...x, style: x.style || m.def || '' })); }); api.getSettings().then(s => setF(x => ({ ...x, model: s.agentModel || x.model }))); }, []);
   useEffect(() => { if (!running) api.pendingAgents().then(setPending); }, [running, exit]);
   const resume = async s => { setErr(''); const r = await onResume(s); if (!r.ok) setErr(r.error); };
   useEffect(() => { const t = setTimeout(() => { if (f.title.trim()) api.slug(f.title).then(setSlug); else setSlug(''); }, 200); return () => clearTimeout(t); }, [f.title]);
@@ -127,6 +127,10 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
           <label className="field"><span className="k">Voice</span><input className="mono" value={f.voiceId} onChange={set('voiceId')} disabled={locked} data-testid="w-voice" /><span className="muted small">{f.voiceId === '2lcxSPWqG78QhJnKPyMX' ? 'Genesius' : ''}</span></label>
           <label className="field"><span className="k">Speed</span><input type="number" min=".7" max="1.2" step=".05" value={f.speed} onChange={set('speed')} disabled={locked} data-testid="w-speed" /></label>
         </div>
+        <label className="field"><span className="k">Model</span>
+          <select value={f.model} onChange={e => { const m = e.target.value; setF(x => ({ ...x, model: m })); api.saveSettings({ agentModel: m }); }} disabled={locked} data-testid="w-model">
+            {(meta?.models || []).map(m => <option key={m.id} value={m.id}>{m.label}</option>)}</select>
+          <span className="muted small mono">{f.model}</span></label>
         <div className="field"><span className="k">Preset</span>
           <div className="seg">{[['draft', 'Draft · SUBF 4'], ['final', 'Final · SUBF 10']].map(([k, l]) => <button key={k} className={f.preset === k ? 'on' : ''} onClick={() => setF({ ...f, preset: k })} disabled={locked} data-testid={`w-preset-${k}`}>{l}</button>)}</div></div>
         {style && <div className="muted small">{style.personal ? 'Style pribadi' : 'Style library'}{style.hasEngine ? ' · engine disalin dari styles/' + style.slug + '/engine' : ''}{style.slug === 'kafekita-flat' ? ' · aturan anti-abstrak: penyebab & langkah berupa benda/aksi di meja' : ''}{(style.needs || []).includes('image-generation') ? ' · butuh image generator' : ''}</div>}
@@ -210,7 +214,7 @@ function Settings({ onClose }) {
   const check = () => { setAuth(null); api.agentAuth().then(setAuth); };
   useEffect(() => { api.getSettings().then(setS); check(); api.styles().then(m => setStyles(m.styles)); }, []);
   if (!s) return null;
-  const save = () => api.saveSettings({ voiceId: s.voiceId, speed: s.speed, bashPath: s.bashPath, cliPath: s.cliPath, defaultStyle: s.defaultStyle, defaultPreset: s.defaultPreset, agentTimeoutMin: s.agentTimeoutMin }).then(c => { setS({ ...s, ...c }); setSaved(true); check(); });
+  const save = () => api.saveSettings({ voiceId: s.voiceId, speed: s.speed, bashPath: s.bashPath, cliPath: s.cliPath, defaultStyle: s.defaultStyle, defaultPreset: s.defaultPreset, agentTimeoutMin: s.agentTimeoutMin, agentModel: s.agentModel }).then(c => { setS({ ...s, ...c }); setSaved(true); check(); });
   return (
     <div className="modal" onClick={onClose}>
       <div className="sheet" onClick={e => e.stopPropagation()} data-testid="settings">

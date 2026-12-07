@@ -1,6 +1,7 @@
 // The New Film wizard's brief: form checks, the film's slug, and the structured prompt handed to the headless agent. Pure.
 const fs = require('fs');
 const path = require('path');
+const { MODELS } = require('./settings.cjs');
 
 const DURATIONS = [30, 40, 45, 50, 60, 120, 180];
 const PRESETS = { draft: 4, final: 10 };                       // SUBF (motion-blur sub-frames per frame) per preset
@@ -42,7 +43,9 @@ function validate(form, styles) {
   const speed = Number(f.speed);
   if (!(speed >= .7 && speed <= 1.2)) throw new Error('Speed 0.7–1.2.');
   const preset = f.preset === 'final' ? 'final' : 'draft';
-  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset };
+  const model = f.model == null || f.model === '' ? MODELS[0].id : String(f.model);
+  if (!MODELS.some(m => m.id === model)) throw new Error('Model tidak dikenal.');
+  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model };
 }
 
 // the prompt for `claude -p` (read from stdin). Everything the agent needs to work alone; the owner reviews afterwards.
@@ -106,4 +109,4 @@ function parseResult(text) {
   try { return JSON.parse(m[1]); } catch { return null; }
 }
 
-module.exports = { slugify, uniqueSlug, tier, validate, buildBrief, parseResult, DURATIONS, PRESETS };
+module.exports = { slugify, uniqueSlug, tier, validate, buildBrief, parseResult, DURATIONS, PRESETS, MODELS };

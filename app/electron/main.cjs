@@ -9,7 +9,7 @@ const { discoverFilms, filmDir, latestMp4, duration, VO_DIR, ID } = require('./l
 const { runCoverage } = require('./lib/coverage.cjs');
 const { mediaReport } = require('./lib/media.cjs');
 const { findGitBash, readKey, keyPresent, buildEnv, scrub } = require('./lib/env.cjs');
-const { loadSettings, saveSettings } = require('./lib/settings.cjs');
+const { loadSettings, saveSettings, MODELS } = require('./lib/settings.cjs');
 const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
 const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
 const topics = require('./lib/topics.cjs');
@@ -88,7 +88,7 @@ ipcMain.handle('settings:get', () => ({ ...settings(), detectedBash: findGitBash
 ipcMain.handle('agent:auth', () => { const cli = cliPath(); const a = authStatus(cli); return { cli: !!a.cli, loggedIn: a.loggedIn, subscription: a.subscription, ok: a.ok, version: a.cli ? version(cli) : null }; });
 
 // —— New Film wizard ——
-ipcMain.handle('styles:list', () => { const styles = discoverStyles(ROOT); return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS }; });
+ipcMain.handle('styles:list', () => { const styles = discoverStyles(ROOT); return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS }; });
 const branchTaken = s => git('rev-parse', '--verify', '--quiet', `refs/heads/feat/film-${s}`) !== null;
 ipcMain.handle('wizard:slug', (_e, title) => uniqueSlug(ROOT, slugify(title), branchTaken));
 ipcMain.handle('agent:create', (e, form) => {
@@ -102,19 +102,20 @@ ipcMain.handle('agent:create', (e, form) => {
   const base = git('rev-parse', '--abbrev-ref', 'HEAD') || 'HEAD';
   const brief = buildBrief(v, slug, { baseBranch: base });
   setPreset(slug, v.preset);
-  return runAgent(e, slug, agentArgs(), brief, `$ claude -p (brief ${brief.length} karakter) · films/${slug}/ · branch feat/film-${slug} dari ${base}`, false);
+  setSession(slug, { id: null, done: false, model: v.model });                // the model, so a resume keeps it
+  return runAgent(e, slug, agentArgs({ model: v.model }), brief, `$ claude -p --model ${v.model} (brief ${brief.length} karakter) · films/${slug}/ · branch feat/film-${slug} dari ${base}`, false);
 });
 // continue a run that stopped (Pro quota, timeout, Stop) in the same Claude session: the agent keeps its context and the film folder
 ipcMain.handle('agent:resume', (e, slug) => {
   if (busy()) return { ok: false, error: `${busy()} is already running` };
   if (typeof slug !== 'string' || !ID.test(slug)) return { ok: false, error: 'bad slug' };
-  const sess = (sessions()[slug] || {}).id;
+  const rec = sessions()[slug] || {}, sess = rec.id, model = MODELS.some(m => m.id === rec.model) ? rec.model : null;
   if (!sess) return { ok: false, error: `tidak ada sesi agent tersimpan untuk ${slug}` };
   const cli = cliPath();
   if (!cli || !fs.existsSync(cli)) return { ok: false, error: 'Claude Code CLI tidak ditemukan: isi path-nya di Settings' };
   const auth = authStatus(cli);
   if (!auth.ok) return { ok: false, error: 'CLI belum login dengan langganan Pro' };
-  return runAgent(e, slug, agentArgs({ resume: sess }), RESUME_PROMPT, `$ claude -p --resume ${sess.slice(0, 8)}… · films/${slug}/ (lanjutan)`, true);
+  return runAgent(e, slug, agentArgs({ resume: sess, model }), RESUME_PROMPT, `$ claude -p${model ? ' --model ' + model : ''} --resume ${sess.slice(0, 8)}… · films/${slug}/ (lanjutan)`, true);
 });
 const RESUME_PROMPT = 'Render Studio: the previous run of this session stopped (usage limit, timeout or Stop). Continue the same film from where you left off: check what already exists in the film folder, do not redo finished steps, follow the same brief and rules, and end with the STUDIO_RESULT line.';
 // agent sessions by film (<userData>/agent-sessions.json: { slug: { id, done, at } }), so a stopped run can be resumed, also after a restart
@@ -180,7 +181,7 @@ ipcMain.handle('topics:suggest', async (_e, form) => {
 });
 ipcMain.handle('agent:stop', () => { if (!agentJob) return false; killTree(agentJob.p); return true; });
 ipcMain.handle('agent:running', () => (agentJob ? agentJob.slug : null));
-ipcMain.handle('settings:save', (_e, s) => saveSettings(app.getPath('userData'), s));
+ipcMain.handle('settings:save', (_e, s) => saveSettings(app.getPath('userData'), { ...settings(), ...(s || {}) }));   // a partial save (the wizard's model) keeps the rest
 ipcMain.handle('settings:key', () => keyPresent());
 
 function createWindow() {

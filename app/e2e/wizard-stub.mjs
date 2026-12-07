@@ -1,7 +1,8 @@
 // E2E for the New Film wizard with a stub agent (e2e/fake-claude.mjs): no Claude, no ElevenLabs, no credits.
 // A throwaway library root (styles + the coverage checker) and a throwaway profile; the fake CLI writes a tiny film there.
 // Checks: style list (personal first, KafeKita Flat default), Create disabled while the agent runs, the live log, a clean agent
-// environment, a first run stopped by the Pro usage limit and continued with "Lanjutkan agent" (same session), the film appearing in
+// environment, the Model dropdown (Sonnet by default, the choice saved in settings.json and passed as --model, also on resume),
+// a first run stopped by the Pro usage limit and continued with "Lanjutkan agent" (same session), the film appearing in
 // the list, Run build passing SUBF from the Draft preset, and the coverage badge.
 // Run: npm run e2e:wizard   Screenshots, logs and result.json go to e2e/out/wizard/.
 import { _electron as electron } from 'playwright-core';
@@ -56,6 +57,12 @@ try {
   await win.getByTestId('w-topic').fill('Cara menyimpan biji kopi di rumah supaya tetap segar: wadah kedap udara, jauh dari panas dan cahaya, beli secukupnya untuk dua sampai empat minggu. LIMIT-TEST');
   await win.getByTestId('w-dur').selectOption('30');
   await win.getByTestId('w-preset-draft').click();
+  const models = await win.getByTestId('w-model').locator('option').allInnerTexts();
+  step('Model dropdown: Sonnet (default), Haiku, Opus', (await win.getByTestId('w-model').inputValue()) === 'claude-sonnet-5-5' && models.join('|') === 'Sonnet (hemat, direkomendasikan)|Haiku (sangat hemat)|Opus (kuat, untuk look baru)', models.join(' | '));
+  await win.getByTestId('w-model').selectOption('claude-haiku-5-5');
+  const savedModel = async () => { for (let i = 0; i < 40; i++) { try { const j = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')); if (j.agentModel === 'claude-haiku-5-5') return j; } catch { /* not yet */ } await new Promise(r => setTimeout(r, 100)); } return null; };
+  const saved = await savedModel();
+  step('the choice is saved in settings.json (other settings kept)', !!saved && saved.cliPath.endsWith('fake-claude.mjs') && saved.agentTimeoutMin === 5, saved ? `agentModel=${saved.agentModel}` : 'not saved');
   await win.getByText(`films/${SLUG}/ · feat/film-${SLUG}`).waitFor({ timeout: 10000 });
   await win.screenshot({ path: path.join(out, '2-wizard-form.png') });
 
@@ -78,6 +85,11 @@ try {
   await win.screenshot({ path: path.join(out, '4-wizard-done.png') });
   step('agent exits 0 and the film exists', /agent exit 0/.test(exitText) && exitText.includes(`films/${SLUG}/ ada`), exitText);
   step('agent env: no Anthropic API key, no ElevenLabs key', alog.includes('env-check: clean'));
+  const runs = fs.readFileSync(path.join(root, '.fake-args.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l)).filter(r => r.slug === SLUG);
+  const modelOf = r => r.args[r.args.indexOf('--model') + 1];
+  fs.writeFileSync(path.join(out, 'cli-args.json'), JSON.stringify(runs, null, 1));
+  step('--model claude-haiku-5-5 passed to claude -p, on the first run and on resume', runs.length === 2 && runs.every(r => modelOf(r) === 'claude-haiku-5-5') && runs[1].resumed && runs[1].args.includes('--resume'), runs.map(r => `${r.resumed ? 'resume' : 'run'}: --model ${modelOf(r)}`).join(', '));
+  step('the live log names the model', alog.includes('model claude-haiku-5-5'));
   step('the film appears in the list', await win.getByTestId(`film-${SLUG}`).isVisible());
   const brief = fs.readFileSync(path.join(root, 'films', SLUG, 'brief.txt'), 'utf8');
   fs.writeFileSync(path.join(out, 'brief.txt'), brief);

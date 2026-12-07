@@ -112,6 +112,10 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
   - durasi 30/40/45/50/60/120/180 dtk; tier narasi mengikuti durasi: ≤ 60 dtk T1, ≤ 120 dtk T2, lebih panjang T3;
   - gaya: style pribadi (`styles/*/my-style.json`) di atas, bawaan **KafeKita Flat**, lalu 99 style library (`styles/*/style.json`);
   - voice ID (bawaan Genesius) dan speed;
+  - **model** agent, diteruskan sebagai `claude -p --model …` (juga saat **Lanjutkan agent**). Pilihan terakhir disimpan di `settings.json` (`agentModel`):
+    - **Sonnet (hemat, direkomendasikan)**, `claude-sonnet-5-5`, bawaan;
+    - **Haiku (sangat hemat)**, `claude-haiku-5-5`;
+    - **Opus (kuat, untuk look baru)**, `claude-opus-5-5`;
   - preset **Draft** (`SUBF=4`) atau **Final** (`SUBF=10`).
 - **Brief untuk agent** (`app/electron/lib/brief.cjs`) memuat:
   - topik, durasi, gaya, bahasa, voice dan tier narasi (DIRECTOR.md §4);
@@ -159,7 +163,15 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
 - login yang berupa API key ditolak;
 - Create mati selama status login Pro bukan "ya".
 
-Satu film penuh memakai banyak kuota: model bawaan headless adalah Opus, dan agent bekerja puluhan menit sampai beberapa jam. Pro punya batas pemakaian per jendela beberapa jam. Kuota itu dipakai bersama sesi Claude lain di akun yang sama. Bila kuota habis di tengah jalan, agent berhenti dengan exit ≠ 0 dan wizard menampilkan pesan batasnya ("hit your 5-hour limit · resets …"). Setelah kuota pulih, tekan **Lanjutkan agent**: app menjalankan `claude -p --resume <sesi>` dengan sesi yang sama (id sesi per film dicatat di `<userData>/agent-sessions.json`), jadi agent meneruskan film di `films/<slug>/` tanpa mengulang langkah yang sudah selesai.
+**Model mana:**
+
+- **Sonnet** untuk film dengan style yang sudah terdaftar (misalnya KafeKita Flat, yang engine, aturan dan referensinya sudah ada). Agent cukup mengikuti pola yang ada, dan Sonnet jauh lebih hemat kuota.
+- **Opus** hanya untuk mengembangkan look baru (style baru atau perubahan besar pada engine), saat penilaian visual dan kode baru paling menentukan.
+- **Haiku** untuk percobaan murah. Hasilnya perlu dicek lebih teliti.
+
+Model lama `claude-sonnet-4-20250514` (pensiun 15 Jun 2026) dan `claude-haiku-4-5-20251022` (ID tidak ada) ditolak CLI, jadi tidak ditawarkan.
+
+Satu film penuh memakai banyak kuota: agent bekerja puluhan menit sampai beberapa jam, dan dengan Opus jauh lebih banyak. Pro punya batas pemakaian per jendela beberapa jam. Kuota itu dipakai bersama sesi Claude lain di akun yang sama. Bila kuota habis di tengah jalan, agent berhenti dengan exit ≠ 0 dan wizard menampilkan pesan batasnya ("hit your 5-hour limit · resets …"). Setelah kuota pulih, tekan **Lanjutkan agent**: app menjalankan `claude -p --resume <sesi>` dengan sesi yang sama (id sesi per film dicatat di `<userData>/agent-sessions.json`), jadi agent meneruskan film di `films/<slug>/` tanpa mengulang langkah yang sudah selesai.
 
 **Keamanan:**
 
@@ -169,7 +181,7 @@ Satu film penuh memakai banyak kuota: model bawaan headless adalah Opus, dan age
 
 **Tes:**
 
-- `npm test`: unit untuk brief builder, sanitasi slug, discovery style termasuk `my-style.json`, status login, env agent, format log, preset → `SUBF`.
+- `npm test`: unit untuk pilihan model (tersimpan di `settings.json`, ID tak dikenal ditolak, `--model` juga saat resume), brief builder, sanitasi slug, discovery style termasuk `my-style.json`, status login, env agent, format log, preset → `SUBF`.
 - `npm test` juga menguji parser topik: keluaran rapi dan berantakan, kurang atau lebih dari 3 opsi, dan pembacaan JSON CLI.
 - `npm run e2e:topics`: dengan CLI tiruan, memeriksa:
   - tombol mati tanpa judul, status "membuat topik…", 3 kartu dari keluaran berantakan;
@@ -178,7 +190,7 @@ Satu film penuh memakai banyak kuota: model bawaan headless adalah Opus, dan age
   - argumen, folder dan env CLI;
   - log yang hanya berisi ringkasan.
 - `node app/e2e/topics.mjs --real`: satu panggilan sonnet sungguhan (kuota Pro, tanpa ElevenLabs) untuk screenshot; hasilnya di `app/e2e/out/topics-real/`.
-- `npm run e2e:wizard`: memakai library dan profil sementara serta CLI tiruan, lalu memeriksa daftar gaya, Create yang mati saat agent berjalan, log langsung, env agent yang bersih, run pertama yang berhenti karena batas kuota lalu **Lanjutkan agent**, film yang muncul, `SUBF=4` di Run build, dan badge coverage.
+- `npm run e2e:wizard`: memakai library dan profil sementara serta CLI tiruan, lalu memeriksa daftar gaya, dropdown Model (bawaan Sonnet, pilihan tersimpan, `--model` sampai ke CLI pada run pertama dan saat resume), Create yang mati saat agent berjalan, log langsung, env agent yang bersih, run pertama yang berhenti karena batas kuota lalu **Lanjutkan agent**, film yang muncul, `SUBF=4` di Run build, dan badge coverage.
 - `node app/e2e/wizard-real.mjs` (dengan `E2E_TITLE`, `E2E_TOPIC`): wizard sungguhan dengan CLI asli dan ElevenLabs. Ini **memakai kuota Pro dan kredit**, jadi jalankan hanya dengan persetujuan owner.
 
 ## Lisensi (penting untuk produk komersial)

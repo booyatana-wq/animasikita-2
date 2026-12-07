@@ -51,7 +51,10 @@ const bad = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELEVENLABS_API_KEY'].
 const say = text => out({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
 let n = 0; const tool = async (name, input, result) => { const id = 'tu' + (++n); out({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } }); await sleep(250); out({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: result }] } }); await sleep(250); };
 
-out({ type: 'system', subtype: 'init', model: 'fake-model', cwd: process.cwd(), session_id: session });
+// every film run's arguments, so the e2e can check what Render Studio passed (--model, --resume)
+if (root) fs.appendFileSync(path.join(root, '.fake-args.jsonl'), JSON.stringify({ slug, resumed: !!resumed, args }) + '\n');
+const mi = args.indexOf('--model'), model = mi >= 0 ? args[mi + 1] : 'fake-default-model';
+out({ type: 'system', subtype: 'init', model, cwd: process.cwd(), session_id: session });
 await sleep(300);
 if (resumed) say(`Lanjutan sesi ${session.slice(0, 8)} untuk films/${slug}/. env-check: ${['ANTHROPIC_API_KEY', 'ELEVENLABS_API_KEY'].some(k => process.env[k]) ? 'LEAK' : 'clean'}`);
 else say(`Brief diterima (${brief.length} karakter). env-check: ${bad.length ? 'LEAK ' + bad.join(',') : 'clean'}`);
