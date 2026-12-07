@@ -15,7 +15,8 @@ import path from 'node:path';
 
 const REAL = process.argv.includes('--real');
 const here = path.dirname(fileURLToPath(import.meta.url)), appDir = path.join(here, '..'), lib = path.join(appDir, '..');
-const out = path.join(here, 'out', REAL ? 'topics-real' : 'topics'); fs.mkdirSync(out, { recursive: true });
+const GENRE = process.env.E2E_GENRE || '';                          // marketing | edukasi | cerita (else the style's default)
+const out = path.join(here, 'out', REAL ? `topics-real${GENRE ? '-' + GENRE : ''}` : 'topics'); fs.mkdirSync(out, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-topics-e2e-')), userData = path.join(tmp, 'profile');
 let root = lib;
 if (!REAL) {                                                          // a throwaway library: every style's metadata
@@ -44,6 +45,7 @@ try {
   await win.getByTestId('new-film').click();
   await win.getByTestId('w-style').locator('option').first().waitFor({ state: 'attached', timeout: 20000 });
   if (process.env.E2E_STYLE) await win.getByTestId('w-style').selectOption(process.env.E2E_STYLE);
+  if (GENRE) await win.getByTestId('w-genre').selectOption(GENRE);
   await win.getByTestId('w-dur').selectOption(process.env.E2E_DUR || '30');
   step('"Buatkan 3 topik" is off while JUDUL is empty', await win.getByTestId('w-suggest').isDisabled());
   await win.getByTestId('w-title').fill(TITLE);
@@ -53,14 +55,14 @@ try {
   await win.getByTestId('w-topics-busy').waitFor({ timeout: 5000 });
   step('status "membuat topik…" while it runs, button off', (await win.getByTestId('w-topics-busy').innerText()).includes('membuat topik') && await win.getByTestId('w-suggest').isDisabled());
   if (!REAL) await win.screenshot({ path: path.join(out, '1-busy.png') });
-  await win.getByTestId('w-topics').waitFor({ timeout: REAL ? 75000 : 15000 });
+  await win.getByTestId('w-topics').waitFor({ timeout: REAL ? 130000 : 15000 });
   const opts = await cards(win).locator('.t').allInnerTexts();
-  fs.writeFileSync(path.join(out, 'options.json'), JSON.stringify({ title: TITLE, options: opts }, null, 1));
+  fs.writeFileSync(path.join(out, 'options.json'), JSON.stringify({ title: TITLE, style: await win.getByTestId('w-style').inputValue(), genre: await win.getByTestId('w-genre').inputValue(), options: opts }, null, 1));
   step('three radio cards', opts.length === 3 && (await win.getByTestId('w-topics').locator('input[type=radio]').count()) === 3, opts.map(o => o.length + ' chars').join(', '));
   await win.screenshot({ path: path.join(out, REAL ? '1-three-options.png' : '2-three-options.png') });
   if (!REAL) {
     step('messy output parsed: no markdown, no preamble, chatter kept off options 1-2', !opts.some(o => o.includes('**')) && opts[0].startsWith('Musuh biji kopi') && !opts[0].includes('Tentu!'));
-    step('prompt carried title, duration and style (echoed by the fake CLI)', opts[0].includes(`(${TITLE}, 30 dtk, KafeKita Flat)`), opts[0].slice(0, 120));
+    step('prompt carried title, duration, style and TUJUAN (KafeKita Flat → Marketing & Promosi; echoed by the fake CLI)', opts[0].includes(`(${TITLE}, 30 dtk, KafeKita Flat, Marketing & Promosi)`), opts[0].slice(0, 120));
   }
   await win.getByTestId('w-opt-2').click();
   step('picking option 2 fills TOPIK', (await win.getByTestId('w-topic').inputValue()) === opts[1]);
@@ -75,6 +77,19 @@ try {
     const opts2 = await cards(win).locator('.t').allInnerTexts();
     step('Ulangi: three new options, none selected, TOPIK keeps the edit', opts2.length === 3 && opts2[0] !== opts[0] && !(await win.getByTestId('w-topics').locator('input:checked').count()) && (await win.getByTestId('w-topic').inputValue()).endsWith('Tambahan pemilik.'));
     await win.screenshot({ path: path.join(out, '4-ulangi.png') });
+
+    // TUJUAN KONTEN reaches the topic prompt: Doodle Cerita defaults to Edukasi & Fakta, and a chosen genre is sent as chosen
+    await win.getByTestId('w-style').selectOption('doodle-cerita');
+    step('Doodle Cerita → TUJUAN Edukasi & Fakta', (await win.getByTestId('w-genre').inputValue()) === 'edukasi');
+    await win.getByTestId('w-topics-retry').click();
+    await win.getByTestId('w-topics').getByText('Doodle Cerita, Edukasi & Fakta)').first().waitFor({ timeout: 15000 });
+    step('topic prompt carries Doodle Cerita + Edukasi & Fakta', true);
+    await win.getByTestId('w-genre').selectOption('cerita');
+    await win.getByTestId('w-topics-retry').click();
+    await win.getByTestId('w-topics').getByText('Doodle Cerita, Storytelling & Hiburan)').first().waitFor({ timeout: 15000 });
+    step('topic prompt carries the chosen Storytelling & Hiburan', true);
+    await win.screenshot({ path: path.join(out, '4b-genre-cerita.png') });
+    await win.getByTestId('w-style').selectOption('kafekita-flat');
 
     await win.getByTestId('w-title').fill('Kopi GAGAL');
     await win.getByTestId('w-suggest').click();
@@ -95,7 +110,7 @@ try {
   const tlog = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '';
   fs.writeFileSync(path.join(out, 'topics.log'), tlog);
   const lines = tlog.trim().split('\n').filter(Boolean);
-  step('log: one summary line per call, no prompt, no option text, no key', lines.length === (REAL ? 1 : 5) && !/Pesan utama|Judul film|TEPAT 3|sk-ant-|el-e2e/.test(tlog) && lines.every(l => l.includes('model sonnet')), lines.map(l => l.replace(/^\S+ · /, '')).join(' | '));
+  step('log: one summary line per call, no prompt, no option text, no key', lines.length === (REAL ? 1 : 7) && !/Pesan utama|Judul film|TEPAT 3|sk-ant-|el-e2e/.test(tlog) && lines.every(l => l.includes('model sonnet')), lines.map(l => l.replace(/^\S+ · /, '')).join(' | '));
   result = 'PASS';
 } catch (e) {
   console.log(`error: ${e.message}`);

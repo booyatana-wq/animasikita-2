@@ -13,6 +13,7 @@ const { loadSettings, saveSettings, MODELS } = require('./lib/settings.cjs');
 const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
 const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
 const topics = require('./lib/topics.cjs');
+const G = require('./lib/genre.cjs');
 const { findClaude, command, agentEnv, authStatus, version, agentArgs, makeFormatter, sessionId, usageLimit } = require('./lib/agent.cjs');
 
 const ROOT = path.resolve(process.env.ANIMASIKITA_ROOT || path.join(__dirname, '..', '..'));   // the library: app/ sits in it
@@ -88,7 +89,7 @@ ipcMain.handle('settings:get', () => ({ ...settings(), detectedBash: findGitBash
 ipcMain.handle('agent:auth', () => { const cli = cliPath(); const a = authStatus(cli); return { cli: !!a.cli, loggedIn: a.loggedIn, subscription: a.subscription, ok: a.ok, version: a.cli ? version(cli) : null }; });
 
 // —— New Film wizard ——
-ipcMain.handle('styles:list', () => { const styles = discoverStyles(ROOT); return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS }; });
+ipcMain.handle('styles:list', () => { const styles = discoverStyles(ROOT); return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES }; });
 const branchTaken = s => git('rev-parse', '--verify', '--quiet', `refs/heads/feat/film-${s}`) !== null;
 ipcMain.handle('wizard:slug', (_e, title) => uniqueSlug(ROOT, slugify(title), branchTaken));
 ipcMain.handle('agent:create', (e, form) => {
@@ -173,15 +174,16 @@ ipcMain.handle('topics:suggest', async (_e, form) => {
   if (!auth.ok) return { ok: false, options: [], error: 'CLI belum login dengan langganan Pro' };
   topicsBusy = true;
   try {
-    const r = await topics.run(cli, topics.topicPrompt({ title, dur, style }), { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S });
+    const genre = G.isGenre(f.genre) ? f.genre : G.defaultGenre(style);
+    const r = await topics.run(cli, topics.topicPrompt({ title, dur, style, genre }), { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S });
     const logDir = path.join(app.getPath('userData'), 'agent-logs'); fs.mkdirSync(logDir, { recursive: true });
-    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}\n`);
+    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${genre} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}\n`);
     return r;
   } finally { topicsBusy = false; }
 });
 ipcMain.handle('agent:stop', () => { if (!agentJob) return false; killTree(agentJob.p); return true; });
 ipcMain.handle('agent:running', () => (agentJob ? agentJob.slug : null));
-ipcMain.handle('settings:save', (_e, s) => saveSettings(app.getPath('userData'), { ...settings(), ...(s || {}) }));   // a partial save (the wizard's model) keeps the rest
+ipcMain.handle('settings:save', (_e, s) => { const cur = settings(); return saveSettings(app.getPath('userData'), { ...cur, ...(s || {}), genreByStyle: { ...cur.genreByStyle, ...((s && s.genreByStyle) || {}) } }); });   // a partial save (the wizard's model, one style's genre) keeps the rest
 ipcMain.handle('settings:key', () => keyPresent());
 
 function createWindow() {

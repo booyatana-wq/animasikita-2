@@ -9,10 +9,10 @@ const C = 'Pesan utama: beli secukupnya. Di meja: timbangan menunjukkan 250 g, k
 
 describe('topicPrompt', () => {
   const flat = { slug: 'kafekita-flat', name: 'KafeKita Flat' };
-  it('carries the title, duration, style, tier and the five required parts', () => {
+  it('carries the title, duration, style, tier, the genre (KafeKita Flat → Marketing) and its required parts', () => {
     const p = topicPrompt({ title: 'Cara Menyimpan  Biji Kopi', dur: 30, style: flat });
-    for (const s of ['Judul film: Cara Menyimpan Biji Kopi', 'Durasi: 30 detik', 'tier narasi T1', 'KafeKita Flat', 'TEPAT 3 opsi', '2 sampai 4 kalimat',
-      'pesan utama', 'aturan anti-abstrak KafeKita Flat', 'tersirat dari judul', 'CTA', 'nada santai', 'berawalan "ng-"', '1. <opsi pertama>']) expect(p).toContain(s);
+    for (const s of ['Judul film: Cara Menyimpan Biji Kopi', 'Durasi: 30 detik', 'tier narasi T1', 'KafeKita Flat', 'Tujuan konten: Marketing & Promosi', 'TEPAT 3 opsi', '3 sampai 5 kalimat',
+      'masalah nyata', 'NAMA PRODUK', 'CTA persis', 'aturan anti-abstrak KafeKita Flat', 'Larangan: kalimat pengisi', 'nada santai', 'berawalan "ng-"', '1. <opsi pertama>']) expect(p).toContain(s);
   });
   it('scales the density with the tier and drops the table rule for other styles', () => {
     const p = topicPrompt({ title: 'X', dur: 180, style: { slug: 'blueprint', name: 'Blueprint' } });

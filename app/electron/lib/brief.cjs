@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { MODELS } = require('./settings.cjs');
+const G = require('./genre.cjs');
 
 const DURATIONS = [30, 40, 45, 50, 60, 120, 180];
 const PRESETS = { draft: 4, final: 10 };                       // SUBF (motion-blur sub-frames per frame) per preset
@@ -45,12 +46,15 @@ function validate(form, styles) {
   const preset = f.preset === 'final' ? 'final' : 'draft';
   const model = f.model == null || f.model === '' ? MODELS[0].id : String(f.model);
   if (!MODELS.some(m => m.id === model)) throw new Error('Model tidak dikenal.');
-  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model };
+  const genre = f.genre == null || f.genre === '' ? G.defaultGenre(style) : String(f.genre);
+  if (!G.isGenre(genre)) throw new Error('Tujuan konten tidak dikenal.');
+  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model, genre };
 }
 
 // the prompt for `claude -p` (read from stdin). Everything the agent needs to work alone; the owner reviews afterwards.
 function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   const t = tier(v.dur), st = v.style, flat = st.slug === 'kafekita-flat', br = `feat/film-${slug}`;
+  const genre = G.isGenre(v.genre) ? v.genre : G.defaultGenre(st), rub = G.scriptRubric(genre);
   const L = [];
   L.push(`You are producing one short film in this repository (AnimasiKita 2.0, a fork of Lemo-Opuscar), headless: nobody can answer questions during this run.`);
   L.push(`Follow CLAUDE.md / AGENTS.md (workflow), DIRECTOR.md and TECHNIQUE.md. Where they say to ask the user, use the sensible default instead and note it in TREATMENT.md.`);
@@ -60,6 +64,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   L.push(`- Slug / folder: films/${slug}/  (create it; work only there)`);
   L.push(`- Duration: ${v.dur.toFixed(1)} s, vertical 1080x1920, 30 fps`);
   L.push(`- Style: ${st.name} (styles/${st.slug}/STYLE.md${st.personal ? ', a personal style of this fork' : ''})`);
+  L.push(`- Content purpose (TUJUAN KONTEN): ${G.labelOf(genre)}  (script rubric below)`);
   L.push(`- Language: Bahasa Indonesia, conversational; avoid colloquial words starting with "ng-". Subtitles in the same language.`);
   L.push(`- Voice: ElevenLabs voice ${v.voiceId}, speed ${v.speed}, model eleven_multilingual_v2; always pass --voice and --speed explicitly.`);
   L.push(`- Render preset chosen by the owner: ${v.preset} (SUBF=${PRESETS[v.preset]}). build.sh must read SUBF from the environment (SUBF=\${SUBF:-10}) and pass --q "n=$SUBF" to core/render/video.mjs.`);
@@ -73,6 +78,12 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   L.push(`- ${t.rule}. Subtitles held >= speech + 0.6 s. Music >= 6 dB under the voice during every line. Plan about 15 characters per second of speech.`);
   L.push(`- build.sh runs: python -I tools/narration_coverage.py <film> vo_el --dur ${v.dur} with NARR_STRICT=1 by default, and core/render/readcheck.mjs.`);
   L.push('');
+  L.push(`## Script rubric: ${G.labelOf(genre)}`);
+  L.push('The script (lines.json) must contain, in this order:');
+  rub.required.forEach((r, i) => L.push(`${i + 1}. ${r}`));
+  L.push('Rules for every genre:');
+  for (const r of rub.rules) L.push(`- ${r}`);
+  L.push('');
   L.push('## Style and engine');
   if (st.hasEngine) L.push(`- Copy the engine from styles/${st.slug}/engine/ into films/${slug}/ (the .js files into src/, index.html into the film folder; see its README.md). Do not edit styles/ or core/.`);
   else L.push(`- Copy what you need from styles/${st.slug}/demo/ into films/${slug}/ only after TREATMENT.md exists (AGENTS.md: treatment first). Do not edit styles/ or core/.`);
@@ -81,13 +92,18 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     L.push('  No pages of abstract typography, no floating lists of rules, no Swiss-style type cards. Flat-vector people (engine/people.js) react with face and gesture; never voxel people.');
     L.push('  Reference demos (for technique only, after the treatment): films/kafekita and films/kopi-kurang-sedap-v2 (its build.sh, tools/timeline.py, tools/subs.py and audio/*.py are good templates).');
   }
+  if (st.slug === 'doodle-cerita') {
+    L.push('- Doodle Cerita rule (anti-abstract): every cause and step is a concrete object or an action by the doodle people in the village (a price board, a sack, banknotes, a barn); no floating text or diagrams. Cuts land on word times (src/beats.js).');
+    L.push('  Speech check with the medium Whisper model: core/tts/asr_check.py --lang id --model medium, 0 mismatches. Reference demo (technique only, after the treatment): films/kenapa-petani-miskin.');
+  }
   if ((st.needs || []).includes('image-generation')) L.push('- This style needs an image generator: run python core/image/gen_image.py --check first; if it fails, stop and report "STUDIO_RESULT: {\\"ok\\": false, \\"reason\\": \\"no image generator\\"}". Never draw the characters in code instead.');
   L.push('');
   L.push('## Workflow');
-  L.push('1. Run sh plugin/skills/lemo-opuscar/scripts/setup.sh once (report only). Write TREATMENT.md (three candidate structures and the choice), FACTS.md if the topic has facts.');
+  L.push('1. Run sh plugin/skills/lemo-opuscar/scripts/setup.sh once (report only). Write TREATMENT.md (three candidate structures and the choice) and FACTS.md (every spoken or shown number with its source).');
   L.push(`   TREATMENT.md's first line must be: # TREATMENT: "${v.title.replace(/"/g, "'")}" (${st.name}, ${v.dur} s, ...)   (Render Studio reads the title from it).`);
   L.push('2. Look frames: render style frames with core/render/still.mjs, check them against STYLE.md (faces never hidden, text readable), fix.');
-  L.push('3. Voice: lines.json, then the ElevenLabs step and asr_check. Run anything that needs the ElevenLabs key through the wrapper:');
+  L.push('   Write lines.json, then the "Baris → fungsi" table in TREATMENT.md (script rubric above); fix the script until every required part has its line.');
+  L.push('3. Voice: only after that table, the ElevenLabs step and asr_check. Run anything that needs the ElevenLabs key through the wrapper:');
   L.push('   sh tools/with_el_key.sh <command>   (e.g. sh tools/with_el_key.sh sh films/' + slug + '/build.sh). Never print, echo, log or write the key; never read it yourself.');
   L.push('   Cached lines cost nothing; keep re-runs on the cache. Report the characters sent to ElevenLabs.');
   L.push('4. Timeline, picture, score, foley, mix; build.sh in the pattern of the reference films (TTS=elevenlabs, VO_DIR=vo_el, NARR_STRICT=1, SUBF from env).');

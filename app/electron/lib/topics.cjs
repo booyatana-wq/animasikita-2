@@ -1,16 +1,18 @@
 // "Buatkan 3 topik": a quick, cheap headless call (claude -p --model sonnet, no tools) that turns the wizard's title, duration and
-// style into three numbered topic briefs in Bahasa Indonesia; and the parser that reads them back, tidy or messy. Pure, except run().
+// style and TUJUAN KONTEN (genre) into three numbered topic briefs in Bahasa Indonesia; and the parser that reads them back, tidy or messy. Pure, except run().
 const { spawn } = require('child_process');
 const fs = require('fs');
 const { tier } = require('./brief.cjs');
+const G = require('./genre.cjs');
 const { command, agentEnv } = require('./agent.cjs');
 
 const MODEL = 'sonnet';                                               // cheaper on the Pro quota than the film agent's default
 const TIMEOUT_S = 60;
 
-// the prompt: title, duration, style in; exactly three numbered options out, each carrying the five things the owner asked for
-function topicPrompt({ title, dur, style }) {
-  const t = tier(dur), flat = style && style.slug === 'kafekita-flat';
+// the prompt: title, duration, style and genre in; exactly three numbered options out, each carrying the genre's required parts
+function topicPrompt({ title, dur, style, genre }) {
+  const t = tier(dur), flat = style && style.slug === 'kafekita-flat', doodle = style && style.slug === 'doodle-cerita';
+  const g = G.isGenre(genre) ? genre : G.defaultGenre(style);
   const chars = Math.round(dur * 13);                                 // ~15 characters per second of speech, a little air between lines
   const points = dur <= 30 ? '2 sampai 3' : dur <= 60 ? '3 sampai 4' : dur <= 120 ? '4 sampai 6' : '6 sampai 8';
   const L = [];
@@ -18,15 +20,15 @@ function topicPrompt({ title, dur, style }) {
   L.push('');
   L.push(`Judul film: ${String(title).replace(/\s+/g, ' ').trim()}`);
   L.push(`Durasi: ${dur} detik (tier narasi ${t.name}: ${t.name === 'T1' ? 'narasi di setiap adegan' : t.name === 'T2' ? 'hampir semua adegan bernarasi' : 'boleh ada adegan visual tanpa narasi'}; total narasi sekitar ${chars} karakter, jadi ${points} poin isi saja).`);
-  L.push(`Gaya visual: ${style ? style.name : 'bebas'}${flat ? ' (KafeKita Flat: orang flat-vector di meja kafe, kamera di atas meja)' : ''}.`);
+  L.push(`Gaya visual: ${style ? style.name : 'bebas'}${flat ? ' (KafeKita Flat: orang flat-vector di meja kafe, kamera di atas meja)' : doodle ? ' (Doodle Cerita: tokoh doodle berkepala bulat di desa 3D: warung, sawah, jalan kampung, rumah, gudang)' : ''}.`);
+  L.push(`Tujuan konten: ${G.labelOf(g)}.`);
   L.push('');
-  L.push('Tulis TEPAT 3 opsi brief topik yang berbeda sudut pandangnya. Setiap opsi 2 sampai 4 kalimat dan WAJIB memuat:');
-  L.push('1) pesan utama film;');
-  if (flat) L.push('2) benda dan aksi yang harus terlihat di meja (aturan anti-abstrak KafeKita Flat: setiap penyebab, langkah, angka dan klaim berupa benda nyata atau aksi tangan di meja, mis. timbangan, label, toples, termometer; bukan teks atau daftar melayang);');
-  else L.push('2) benda dan aksi konkret yang harus terlihat di layar (bukan konsep abstrak atau daftar teks melayang);');
-  L.push('3) fakta, angka atau nama yang wajib muncul bila tersirat dari judul (jangan mengarang merek; tulis "tidak ada" bila memang tidak ada);');
-  L.push('4) ide penutup atau ajakan (CTA);');
-  L.push(`5) nada santai (tanpa kata gaul berawalan "ng-" seperti "ngopi"), dan isi yang cukup padat untuk ${dur} detik, tidak lebih.`);
+  L.push(`Tulis TEPAT 3 opsi brief topik yang berbeda sudut pandangnya. Setiap opsi 3 sampai 5 kalimat padat dan WAJIB memuat isi wajib ${G.labelOf(g)}:`);
+  const parts = [...G.topicRubric(g, style),
+    `benda dan aksi konkret yang harus terlihat (${G.objectRule(style)});`,
+    `nada santai (tanpa kata gaul berawalan "ng-" seperti "ngopi"), dan isi yang cukup padat untuk ${dur} detik, tidak lebih.`];
+  parts.forEach((p, i) => L.push(`${i + 1}) ${p}`));
+  for (const b of G.TOPIC_BANS) L.push(b);
   L.push('');
   L.push('Format jawaban: hanya tiga baris bernomor, tanpa pengantar, tanpa penutup, tanpa judul, tanpa markdown:');
   L.push('1. <opsi pertama>');

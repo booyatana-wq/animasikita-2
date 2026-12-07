@@ -1,7 +1,8 @@
 // Settings in <userData>/settings.json: ElevenLabs voice id and speed, the Git Bash path, the Claude Code CLI path and the wizard's
-// defaults (style, preset, agent timeout, agent model). Never a key.
+// defaults (style, preset, agent timeout, agent model, the TUJUAN KONTEN last chosen per style). Never a key.
 const fs = require('fs');
 const path = require('path');
+const { isGenre } = require('./genre.cjs');
 
 // the film agent's model (claude -p --model): Sonnet for films in a registered style, Opus only for developing a new look
 const MODELS = [
@@ -9,7 +10,7 @@ const MODELS = [
   { id: 'claude-haiku-5-5', label: 'Haiku (sangat hemat)' },
   { id: 'claude-opus-5-5', label: 'Opus (kuat, untuk look baru)' },
 ];
-const DEFAULTS = { voiceId: '2lcxSPWqG78QhJnKPyMX', speed: 1.1, bashPath: '', cliPath: '', defaultStyle: 'kafekita-flat', defaultPreset: 'draft', agentTimeoutMin: 180, agentModel: MODELS[0].id };
+const DEFAULTS = { voiceId: '2lcxSPWqG78QhJnKPyMX', speed: 1.1, bashPath: '', cliPath: '', defaultStyle: 'kafekita-flat', defaultPreset: 'draft', agentTimeoutMin: 180, agentModel: MODELS[0].id, genreByStyle: {} };
 
 function clean(s) {
   const out = { ...DEFAULTS };
@@ -21,11 +22,14 @@ function clean(s) {
   if (s && (s.defaultPreset === 'draft' || s.defaultPreset === 'final')) out.defaultPreset = s.defaultPreset;
   if (s && s.agentTimeoutMin !== undefined && s.agentTimeoutMin !== '') { const m = Math.round(Number(s.agentTimeoutMin)); if (m >= 1 && m <= 720) out.agentTimeoutMin = m; }
   if (s && MODELS.some(m => m.id === s.agentModel)) out.agentModel = s.agentModel;
+  out.genreByStyle = {};                                             // { style slug: genre id }: the owner's choice per style
+  if (s && s.genreByStyle && typeof s.genreByStyle === 'object' && !Array.isArray(s.genreByStyle))
+    for (const [k, v] of Object.entries(s.genreByStyle).slice(0, 200)) if (/^[a-z0-9][a-z0-9-]{0,63}$/.test(k) && isGenre(v)) out.genreByStyle[k] = v;
   return out;
 }
 
 function loadSettings(dir) {
-  try { return clean(JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8'))); } catch { return { ...DEFAULTS }; }
+  try { return clean(JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8'))); } catch { return clean(null); }
 }
 
 function saveSettings(dir, s) {

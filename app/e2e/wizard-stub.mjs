@@ -53,6 +53,19 @@ try {
   const groups = await sel.locator('optgroup').evaluateAll(g => g.map(x => [x.label, x.children.length]));
   step('styles: "Style saya" first, then the library', groups[0][0] === 'Style saya' && groups[1][0] === 'Library' && groups[1][1] > 50, JSON.stringify(groups));
   step('default style is KafeKita Flat', (await sel.inputValue()) === 'kafekita-flat');
+  const genre = win.getByTestId('w-genre');
+  const gOpts = await genre.locator('option').allInnerTexts();
+  step('TUJUAN after GAYA: Marketing & Promosi (default for KafeKita Flat), Edukasi & Fakta, Storytelling & Hiburan', (await genre.inputValue()) === 'marketing' && gOpts.join('|') === 'Marketing & Promosi|Edukasi & Fakta|Storytelling & Hiburan', gOpts.join(' | '));
+  await sel.selectOption('doodle-cerita');
+  step('Doodle Cerita → Edukasi & Fakta', (await genre.inputValue()) === 'edukasi');
+  await genre.selectOption('cerita');
+  const savedG = async (slug, g) => { for (let i = 0; i < 40; i++) { try { const j = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')); if (j.genreByStyle?.[slug] === g) return j; } catch { /* not yet */ } await new Promise(r => setTimeout(r, 100)); } return null; };
+  step('the choice per style is saved in settings.json', !!(await savedG('doodle-cerita', 'cerita')));
+  await sel.selectOption('kafekita-flat');
+  step('back to KafeKita Flat → Marketing & Promosi', (await genre.inputValue()) === 'marketing');
+  await sel.selectOption('doodle-cerita');
+  step('Doodle Cerita again → the saved Storytelling & Hiburan', (await genre.inputValue()) === 'cerita');
+  await sel.selectOption('kafekita-flat');
   await win.getByTestId('w-title').fill(TITLE);
   await win.getByTestId('w-topic').fill('Cara menyimpan biji kopi di rumah supaya tetap segar: wadah kedap udara, jauh dari panas dan cahaya, beli secukupnya untuk dua sampai empat minggu. LIMIT-TEST');
   await win.getByTestId('w-dur').selectOption('30');
@@ -66,6 +79,7 @@ try {
   await win.getByText(`films/${SLUG}/ · feat/film-${SLUG}`).waitFor({ timeout: 10000 });
   await win.screenshot({ path: path.join(out, '2-wizard-form.png') });
 
+  await win.getByTestId('w-genre').selectOption('cerita');            // a non-default genre, so the brief proves the form's value travels
   await win.getByTestId('w-create').click();
   await win.getByTestId('w-stop').waitFor({ timeout: 10000 });
   step('Create disabled while the agent runs', await win.getByTestId('w-create').isDisabled());
@@ -94,6 +108,7 @@ try {
   const brief = fs.readFileSync(path.join(root, 'films', SLUG, 'brief.txt'), 'utf8');
   fs.writeFileSync(path.join(out, 'brief.txt'), brief);
   step('brief: topic, 30 s, KafeKita Flat, T1, engine, anti-abstract, branch, no push', ['Cara menyimpan biji kopi', 'Duration: 30.0 s', 'KafeKita Flat', 'tier T1', 'styles/kafekita-flat/engine/', 'anti-abstract', `feat/film-${SLUG}`, 'Never push', 'SUBF=4'].every(s => brief.includes(s)));
+  step('brief: the TUJUAN chosen in the form (Storytelling & Hiburan) with its script rubric, FACTS.md and the "Baris → fungsi" self-check before the voice', ['Content purpose (TUJUAN KONTEN): Storytelling & Hiburan', '## Script rubric: Storytelling & Hiburan', 'twist or a resolution', 'FACTS.md with its source', 'Baris → fungsi', 'only after that table', 'replaces none'].every(s => brief.includes(s)));
 
   await win.getByTestId('w-open-film').click();
   await win.getByTestId('run').waitFor({ timeout: 10000 });

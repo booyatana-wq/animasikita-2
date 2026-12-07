@@ -2,6 +2,7 @@
 // (styles/<slug>/style.json; folders starting with _ are templates). Read-only.
 const fs = require('fs');
 const path = require('path');
+const { defaultGenre } = require('./genre.cjs');
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const DEFAULT_STYLE = 'kafekita-flat';
@@ -15,10 +16,11 @@ function discoverStyles(root) {
     if (!d.isDirectory() || d.name.startsWith('_') || !SLUG.test(d.name)) continue;
     const sd = path.join(dir, d.name), hasEngine = fs.existsSync(path.join(sd, 'engine')), hasStyleMd = fs.existsSync(path.join(sd, 'STYLE.md'));
     const my = readJson(path.join(sd, 'my-style.json'));
-    if (my) { mine.push({ slug: d.name, name: my.en || d.name, alt: my.id || my.cn || '', category: 'Style saya', personal: true, hasEngine, hasStyleMd, needs: my.needs || [], basedOn: my.based_on || null }); continue; }
+    if (my) { mine.push({ slug: d.name, name: my.en || d.name, alt: my.id || my.cn || '', category: 'Style saya', personal: true, hasEngine, hasStyleMd, needs: my.needs || [], basedOn: my.based_on || null, defaultFor: Array.isArray(my.default_for) ? my.default_for : [] }); continue; }
     const s = readJson(path.join(sd, 'style.json'));
-    if (s) lib.push({ slug: d.name, name: s.en || d.name, alt: s.cn || '', category: s.category_en || '', personal: false, hasEngine, hasStyleMd, needs: s.needs || [], basedOn: null });
+    if (s) lib.push({ slug: d.name, name: s.en || d.name, alt: s.cn || '', category: s.category_en || '', personal: false, hasEngine, hasStyleMd, needs: s.needs || [], basedOn: null, defaultFor: [] });
   }
+  for (const s of [...mine, ...lib]) s.genre = defaultGenre(s);   // the TUJUAN KONTEN default for this style
   mine.sort((a, b) => a.name.localeCompare(b.name));
   lib.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
   return [...mine, ...lib];

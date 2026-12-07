@@ -136,6 +136,7 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
   - topik, diketik sendiri atau dipilih dari **Buatkan 3 topik** (lihat di bawah);
   - durasi 30/40/45/50/60/120/180 dtk; tier narasi mengikuti durasi: ≤ 60 dtk T1, ≤ 120 dtk T2, lebih panjang T3;
   - gaya: style pribadi (`styles/*/my-style.json`) di atas, bawaan **KafeKita Flat**, lalu 99 style library (`styles/*/style.json`);
+  - **tujuan konten** (sesudah GAYA): **Marketing & Promosi**, **Edukasi & Fakta** atau **Storytelling & Hiburan**. Bawaannya mengikuti gaya: KafeKita Flat → Marketing, Doodle Cerita → Edukasi, gaya lain → `default_for` di `my-style.json`, selain itu Edukasi. Pilihan terakhir per gaya disimpan di `settings.json` (`genreByStyle`). Lihat **Tujuan konten** di bawah;
   - voice ID (bawaan Genesius) dan speed;
   - **model** agent, diteruskan sebagai `claude -p --model …` (juga saat **Lanjutkan agent**). Pilihan terakhir disimpan di `settings.json` (`agentModel`):
     - **Sonnet (hemat, direkomendasikan)**, `claude-sonnet-5-5`, bawaan;
@@ -145,7 +146,8 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
 - **Brief untuk agent** (`app/electron/lib/brief.cjs`) memuat:
   - topik, durasi, gaya, bahasa, voice dan tier narasi (DIRECTOR.md §4);
   - salin engine dari `styles/<gaya>/engine/` bila ada;
-  - untuk KafeKita Flat, aturan anti-abstrak: penyebab dan langkah harus berupa benda atau aksi di meja;
+  - untuk KafeKita Flat, aturan anti-abstrak: penyebab dan langkah harus berupa benda atau aksi di meja; untuk Doodle Cerita, benda atau aksi tokoh di desa, ASR model `medium` dan demo `films/kenapa-petani-miskin`;
+  - tujuan konten dan **rubrik naskah** genre itu, dengan tabel "Baris → fungsi" di TREATMENT.md sebelum suara dibuat (lihat **Tujuan konten**);
   - `build.sh` membaca `SUBF` dari env;
   - commit hanya source di branch `feat/film-<slug>`, dikerjakan lewat `git worktree` supaya branch checkout utama tidak berpindah;
   - jangan pernah push;
@@ -163,19 +165,39 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
   - Panggilan ini tanpa tool, tanpa MCP, dan tanpa sesi tersimpan.
   - CLI dijalankan di folder kosong `<userData>/topic-cwd`, jadi CLAUDE.md proyek tidak ikut dimuat.
   - Env-nya sama bersihnya dengan agent: tanpa API key Anthropic dan tanpa kunci ElevenLabs.
-- **Prompt** (`app/electron/lib/topics.cjs`) berisi judul, durasi, gaya dan tier terpilih. Prompt meminta **tepat 3** opsi bernomor berbahasa Indonesia, masing-masing 2–4 kalimat, yang wajib memuat:
-  - pesan utama;
-  - benda/aksi di meja (aturan anti-abstrak KafeKita Flat; untuk gaya lain, benda/aksi konkret di layar);
-  - fakta atau nama wajib bila tersirat dari judul;
-  - penutup/CTA;
+- **Prompt** (`app/electron/lib/topics.cjs`) berisi judul, durasi, gaya, tier dan **tujuan konten** terpilih. Prompt meminta **tepat 3** opsi bernomor berbahasa Indonesia, masing-masing 3–5 kalimat padat, yang wajib memuat:
+  - isi wajib tujuan kontennya (lihat **Tujuan konten** di bawah);
+  - benda/aksi konkret sesuai gaya (anti-abstrak: di meja untuk KafeKita Flat, di desa untuk Doodle Cerita, di layar untuk gaya lain);
   - nada santai tanpa kata berawalan "ng-";
   - kepadatan yang sesuai tier: sekitar 13 karakter narasi per detik, 2–3 poin untuk 30 dtk.
+  - Larangan umum: kalimat pengisi tanpa informasi ("di era modern ini", "tahukah kamu", "semoga bermanfaat", "yuk simak").
 - **Hasil:** parser membaca keluaran yang rapi maupun berantakan (pengantar, markdown, label "Opsi N", baris terbungkus, code fence, sub-daftar menjorok, atau tanpa nomor) dan menampilkannya sebagai 3 kartu radio.
   - Memilih satu kartu mengisi TOPIK, dan isinya tetap bisa diedit. **Ulangi** meminta opsi baru.
   - Bila model memberi lebih dari 3 opsi, diambil 3 pertama. Bila kurang dari 3, opsi yang ada tetap tampil dengan pesan dan tombol **Coba lagi**.
   - Galat CLI, kuota habis dan batas waktu tampil sebagai pesan singkat dengan **Coba lagi**. Keluaran mentah CLI tidak pernah ditampilkan.
-- **Log:** satu baris ringkasan per panggilan di `<userData>/agent-logs/topics.log` (waktu, model, durasi, gaya, lama, jumlah opsi atau pesan galat). Prompt dan isi opsi tidak dicatat.
+- **Log:** satu baris ringkasan per panggilan di `<userData>/agent-logs/topics.log` (waktu, model, durasi, gaya, tujuan, lama, jumlah opsi atau pesan galat). Prompt dan isi opsi tidak dicatat.
 - **Kuota:** satu panggilan sonnet sekitar 10–20 dtk, jauh lebih hemat daripada satu run agent film.
+
+### Tujuan konten (genre)
+
+Dropdown **TUJUAN** menentukan isi wajib, dua kali: di prompt **Buatkan 3 topik** (`topics.cjs`) dan di **rubrik naskah** yang ikut di brief agent (`brief.cjs`). Keduanya bersumber dari satu file, `app/electron/lib/genre.cjs`.
+
+| Tujuan | Isi wajib (topik dan naskah) |
+|---|---|
+| **Marketing & Promosi** | masalah nyata → produk sebagai solusi (**nama produk wajib**, tidak mengarang merek) → 2 fitur/bukti konkret, masing-masing berupa benda/aksi → **CTA persis** |
+| **Edukasi & Fakta** | **hook ≤ 3 dtk** (fakta mengejutkan atau pertanyaan) → **2–3 fakta terverifikasi** (angka + sumber kredibel; "perlu dicek" bila ragu) → mekanisme sebab-akibat lewat **analogi benda** → **satu takeaway** yang mudah diingat → penutup yang mengikat fakta, bukan basa-basi |
+| **Storytelling & Hiburan** | tokoh (nama, satu sifat) + tujuan → konflik → twist/resolusi → emosi naik-turun → pesan tersirat → penutup yang memuaskan |
+
+Untuk semua tujuan:
+
+- setiap opsi dan setiap naskah tetap memuat benda/aksi konkret sesuai gaya (anti-abstrak);
+- **dilarang** kalimat pengisi tanpa informasi;
+- setiap baris narasi menambah informasi atau menggerakkan cerita;
+- hook jatuh di 3 detik pertama;
+- **setiap angka** yang diucapkan atau tampil wajib tercatat di `FACTS.md` beserta sumbernya (harga ilustratif diberi label "contoh");
+- sebelum membuat suara, agent menulis tabel **"Baris → fungsi"** di `TREATMENT.md`: satu baris per kalimat di `lines.json` dengan fungsinya (hook / fakta / mekanisme / takeaway / penutup, problem / produk / bukti / CTA, atau beat cerita) dan apa yang ditambahkannya. Ini self-check terhadap rubrik; naskah diperbaiki dulu, baru suara dibuat.
+
+**Rubrik ini melengkapi, bukan menggantikan, pemeriksa yang sudah ada.** Coverage narasi (`narration_coverage.py`, tier T1/T2/T3), `readcheck.mjs` dan ASR (`asr_check.py`) tetap wajib lulus. Rubrik menjaga *isi* naskah; pemeriksa menjaga *waktu, keterbacaan dan ucapan*.
 
 **Dependensi:**
 
@@ -208,14 +230,16 @@ Satu film penuh memakai banyak kuota: agent bekerja puluhan menit sampai beberap
 
 - `npm test`: unit untuk pilihan model (tersimpan di `settings.json`, ID tak dikenal ditolak, `--model` juga saat resume), brief builder, sanitasi slug, discovery style termasuk `my-style.json`, status login, env agent, format log, preset → `SUBF`.
 - `npm test` juga menguji parser topik: keluaran rapi dan berantakan, kurang atau lebih dari 3 opsi, dan pembacaan JSON CLI.
+- `npm test` (`test/genre.test.mjs`) menguji tujuan konten: tiga pilihan, bawaan per gaya, pilihan tersimpan per gaya, prompt topik per genre (isi wajib, anti-abstrak, larangan pengisi), rubrik naskah di brief (FACTS.md, tabel "Baris → fungsi" sebelum suara), dan `genreByStyle` di `settings.json`.
 - `npm run e2e:topics`: dengan CLI tiruan, memeriksa:
   - tombol mati tanpa judul, status "membuat topik…", 3 kartu dari keluaran berantakan;
   - pilihan yang mengisi TOPIK dan tetap bisa diedit, **Ulangi**;
   - galat, batas waktu dan 2 opsi dengan **Coba lagi**;
   - argumen, folder dan env CLI;
+  - tujuan konten yang sampai ke prompt (KafeKita Flat → Marketing, Doodle Cerita → Edukasi, pilihan Storytelling);
   - log yang hanya berisi ringkasan.
-- `node app/e2e/topics.mjs --real`: satu panggilan sonnet sungguhan (kuota Pro, tanpa ElevenLabs) untuk screenshot; hasilnya di `app/e2e/out/topics-real/`.
-- `npm run e2e:wizard`: memakai library dan profil sementara serta CLI tiruan, lalu memeriksa daftar gaya, dropdown Model (bawaan Sonnet, pilihan tersimpan, `--model` sampai ke CLI pada run pertama dan saat resume), Create yang mati saat agent berjalan, log langsung, env agent yang bersih, run pertama yang berhenti karena batas kuota lalu **Lanjutkan agent**, film yang muncul, `SUBF=4` di Run build, dan badge coverage.
+- `node app/e2e/topics.mjs --real`: satu panggilan sonnet sungguhan (kuota Pro, tanpa ElevenLabs) untuk screenshot; hasilnya di `app/e2e/out/topics-real/`. Dengan `E2E_STYLE`, `E2E_GENRE` (`marketing`/`edukasi`/`cerita`), `E2E_DUR` dan `E2E_TITLE`, hasilnya di `app/e2e/out/topics-real-<genre>/`.
+- `npm run e2e:wizard`: memakai library dan profil sementara serta CLI tiruan, lalu memeriksa daftar gaya, dropdown Model (bawaan Sonnet, pilihan tersimpan, `--model` sampai ke CLI pada run pertama dan saat resume), dropdown TUJUAN (bawaan per gaya, pilihan per gaya tersimpan, pilihan di form sampai ke brief beserta rubriknya), Create yang mati saat agent berjalan, log langsung, env agent yang bersih, run pertama yang berhenti karena batas kuota lalu **Lanjutkan agent**, film yang muncul, `SUBF=4` di Run build, dan badge coverage.
 - `node app/e2e/wizard-real.mjs` (dengan `E2E_TITLE`, `E2E_TOPIC`): wizard sungguhan dengan CLI asli dan ElevenLabs. Ini **memakai kuota Pro dan kredit**, jadi jalankan hanya dengan persetujuan owner.
 
 ## Lisensi (penting untuk produk komersial)
