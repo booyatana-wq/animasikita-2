@@ -134,7 +134,7 @@ export function makeDoodle(pal, o = {}, Hh = 1.6, name = '') {
     const top = new THREE.Mesh(new THREE.CircleGeometry(HR * .78, 32), std(pal.hat || '#2a2019', .5)); top.rotation.x = -Math.PI / 2; top.position.y = HR * .25 + .001; p.add(top);
   } else if (hs === 'scarf') {                    // a headscarf: a shell over all but the face, and a drape to the shoulders
     const g = new THREE.SphereGeometry(HR * 1.07, 40, 24, Math.PI * .5 + .95, Math.PI * 2 - 1.9, 0, Math.PI * .78);
-    const sc = withInk(g, std(pal.hair, .8), OW * .8); sc.position.y = HC - NECK; sc.rotation.y = -Math.PI / 2; headG.add(sc);
+    const sc = withInk(g, std(pal.hair, .8), OW * .8); sc.position.y = HC - NECK; headG.add(sc);   // the opening is already centred on +z, where the face decal sits
     const top = withInk(new THREE.SphereGeometry(HR * 1.07, 40, 12, 0, Math.PI * 2, 0, .62), std(pal.hair, .8), OW * .8); top.position.y = HC - NECK; headG.add(top);
     const drape = withInk(new THREE.CylinderGeometry(HR * .7, HR * 1.05, HR * .55, 28, 1, true), std(pal.hair, .8), OW * .8); drape.position.y = HC - NECK - HR * .92; headG.add(drape);
   } else if (hs === 'caping') {                   // the farmer's conical bamboo hat

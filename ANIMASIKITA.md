@@ -62,6 +62,31 @@ Catatan:
 - **Hitungan rilis plugin:** `tools/directory.py` (rilis plugin upstream) menghitung semua `STYLE.md`, jadi di fork ini hitungannya bertambah satu. Fork ini tidak merilis plugin, jadi hal itu tidak berpengaruh.
 - **Lisensi:** `STYLE.md` ini meniru struktur `STYLE.md` upstream (CC BY-NC 4.0). Untuk film sendiri tidak masalah. Untuk dijual atau dipakai sebagai layanan berlaku catatan lisensi di bawah.
 
+## Style pribadi kedua: Doodle Cerita
+
+**Doodle Cerita** adalah style pribadi kedua di fork ini, **untuk edukasi, storytelling dan hiburan** (penjelasan topik sosial/ekonomi, informasi publik, fabel). **KafeKita Flat tetap default untuk film marketing.** Engine-nya tumbuh dari engine KafeKita Flat (post, helper gerak, rig), tetapi tokoh, set desa, kamera potong dan subtitle karaokenya baru.
+
+- **Look:** tokoh doodle berkepala bola krem dengan garis tepi tinta, mata berpupil, alis dan mulut berupa garis, kemeja batik kawung/polos/garis, tangan dan kaki lidi hitam; set desa 3D (warung papan beratap seng, sawah, jalan kampung, rumah, gudang koperasi); palet earthy dengan langit biru.
+- **Aturan inti (anti-abstrak):** sebab dan langkah berupa benda atau aksi di desa (papan harga yang berganti, karung yang berpindah tangan, uang yang diambil biaya), bukan tipografi melayang atau diagram.
+- **Kamera:** dipotong wide / medium / close, setiap potongan mengikuti waktu kata pada suara (`src/beats.js`). Medium penutup minimal 2,2 detik.
+- **Subtitle:** karaoke, potongan maksimal 4 kata; kata yang sedang diucapkan ada di kotak kuning.
+- **Narasi:** tier T1, Genesius (ElevenLabs) kecepatan 1.1. **ASR wajib model `medium`** untuk Bahasa Indonesia (`asr_check.py --lang id --model medium`), harus 0 mismatch.
+
+| File | Isi |
+|---|---|
+| `styles/doodle-cerita/STYLE.md` | invarian style (11 bagian) |
+| `styles/doodle-cerita/engine/` | salinan reusable dari film demo: `people-doodle.js`, `scenes.js`, `world.js`, `camera.js` (cut), `captions.js` (karaoke + plate), `post.js`, `anim.js`, `cards.js`, `main.js`, `index.html`; lihat `engine/README.md` |
+| `styles/doodle-cerita/DEMO.md` | demo rujukan: `films/kenapa-petani-miskin` |
+| `styles/doodle-cerita/my-style.json` | metadata (slug, turunan dari, suara, tier, model ASR, demo) |
+
+Cara pakai:
+
+1. Salin `engine/*.js` ke `films/<nama>/src/` dan `engine/index.html` ke `films/<nama>/`.
+2. Tulis sendiri `beats.js`, `film.js`, `shots.js`, naskah, timeline, audio dan `build.sh`. Polanya ada di `films/kenapa-petani-miskin/build.sh`.
+3. Treatment tetap ditulis dulu, sebelum membuka demo (AGENTS.md).
+
+Catatan *Tidak masuk galeri*, *Hitungan rilis plugin* dan *Lisensi* di bagian KafeKita Flat berlaku sama untuk style ini (metadata juga bernama `my-style.json`). Wizard Render Studio menampilkannya di grup "Style saya"; default wizard tetap `kafekita-flat`.
+
 ## Struktur
 
 ```

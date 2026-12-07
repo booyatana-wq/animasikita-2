@@ -1,0 +1,21 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Doodle Cerita</title>
+<style>
+@font-face{font-family:MN;font-weight:200 800;src:url(fonts/Manrope-VF.ttf) format('truetype')}
+@font-face{font-family:DM;font-weight:500;src:url(fonts/DMMono-Medium.ttf) format('truetype')}
+html,body{margin:0;background:#86bfe8;overflow:hidden;width:1080px;height:1920px}
+canvas{display:block;position:absolute;left:0;top:0}
+/* karaoke: white bold words with a dark outline; the word being spoken in a yellow box */
+#kara{position:absolute;left:50%;top:1215px;transform:translateX(-50%);display:none;width:980px;text-align:center;pointer-events:none;
+  font:800 62px/1.34 MN;letter-spacing:0;color:#fff;-webkit-text-stroke:12px #1d140d;paint-order:stroke fill;
+  text-shadow:0 6px 0 rgba(29,20,13,.55)}
+#kara .w{display:inline-block;padding:0 11px;margin:4px 0;border-radius:18px;box-sizing:border-box}
+#kara .w.on{background:#f7cf2f;color:#1d140d;-webkit-text-stroke:0;text-shadow:none;box-shadow:0 0 0 7px #1d140d,0 9px 0 7px rgba(29,20,13,.5)}
+#sub{display:none}
+#credit{display:none}
+</style></head><body>
+<div id="kara"></div>
+<div id="sub"><div class="zh"></div></div>
+<div id="credit"></div>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body></html>

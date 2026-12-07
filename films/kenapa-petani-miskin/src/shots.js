@@ -7,7 +7,7 @@ const end = k => { const ks = Object.keys(CUT), i = ks.indexOf(k); return i + 1 
 const sh = (name, keys) => ({ name, t0: CUT[name], keys });
 export const SHOTS = [
   // S1 warung: wide on the warung, the pile and the title on the spanduk; medium on Pak Darto; close on the one sack
-  sh('A', [[CUT.A, P('war', -.1, 3.2, .6), 12.5, .18, -.04, 50], [end('A'), P('war', -.1, 3.15, .6), 11.6, .13, -.04, 50]]),
+  sh('A', [[CUT.A, P('war', -.2, 2.05, 1.3), 8.6, .06, -.07, 50], [end('A'), P('war', -.05, 2.0, 1.45), 8.1, .04, -.07, 50]]),   // medium-wide push-in: sign, title, Bu Sri and Pak Darto all read   // medium-wide push-in: sign, title, Bu Sri and Pak Darto all read
   sh('B', [[CUT.B, 'darto', 3.0, .45, .1, 40, V(-.25, .15, 0)], [end('B'), 'darto', 2.8, .4, .1, 40, V(-.25, .15, 0)]]),
   sh('C', [[CUT.C, P('war', 1.35, .95, 3.15), 3.4, .5, .16, 42], [end('C'), P('war', 1.3, 1.1, 3.05), 3.5, .45, .12, 42]]),
   // S2 sawah: the golden field and the pile; close on the price board; medium at the scale
@@ -26,7 +26,7 @@ export const SHOTS = [
   sh('M', [[CUT.M, P('jal', 6.6, 1.4, -18.4), 6.6, -1.22, .12, 50], [end('M'), P('jal', 6.6, 1.4, -18.3), 6.2, -1.2, .12, 50]]),
   sh('N', [[CUT.N, P('jal', 7.1, 1.3, -18.4), 3.9, -1.42, .16, 42], [end('N'), P('jal', 7.1, 1.3, -18.35), 3.7, -1.4, .16, 42]]),
   // S6 warung: medium at the counter; wide pull-back with the spanduk
-  sh('O', [[CUT.O, P('war', 1.3, 1.3, .3), 3.9, .62, .1, 42], [end('O'), P('war', 1.35, 1.3, .35), 3.6, .55, .1, 42]]),
+  sh('O', [[CUT.O, P('war', 1.2, 1.15, 0), 6.0, -.3, .08, 42], [end('O'), P('war', 1.25, 1.15, .05), 5.5, -.24, .08, 42]]),   // medium two-shot: Bu Sri behind the counter, Pak Darto in front, both faces readable   // side-on medium: Darto and Bu Sri both across the counter
   sh('P', [[CUT.P, P('war', -.1, 2.5, .6), 12.5, .1, .07, 50], [end('P'), P('war', -.1, 2.55, .6), 14.8, .14, .08, 50, null, R]]),
 ];
 export const SHAKES = [];

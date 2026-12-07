@@ -1,0 +1,18 @@
+{
+ "slug": "doodle-cerita",
+ "en": "Doodle Cerita",
+ "id": "Doodle Cerita (tokoh doodle di desa 3D)",
+ "personal": true,
+ "based_on": "kafekita-flat",
+ "borrows": [],
+ "size": "1080x1920",
+ "library_version": "24046c6",
+ "created": "2026-12-07",
+ "default_for": ["education", "storytelling", "entertainment"],
+ "voice": {"engine": "elevenlabs", "voice": "2lcxSPWqG78QhJnKPyMX", "name": "Genesius", "speed": 1.1, "model": "eleven_multilingual_v2"},
+ "narration_tier": "T1",
+ "asr": {"lang": "id", "model": "medium"},
+ "demos": ["films/kenapa-petani-miskin"],
+ "line": "Doodle people with round heads and stick limbs act out a story in a small 3D Indonesian village; causes and steps are objects and actions, cut wide, medium and close on the voice, under karaoke subtitles.",
+ "line_id": "Tokoh doodle berkepala bulat dan bertangan-kaki lidi memerankan cerita di desa 3D kecil; sebab dan langkah berupa benda dan aksi, dipotong wide, medium dan close mengikuti suara, dengan subtitle karaoke."
+}

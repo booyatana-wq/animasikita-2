@@ -127,7 +127,7 @@ export function build(ctx) {
   FLY.forEach(t => E(t, 'notes'));
   // S5 koperasi: the board flips back up, a stack of sacks in the doorway, a rake, a table of packed rice
   const board2 = add(S.makePriceBoard(['Rp 5.000', 'per kg · contoh'], ['Rp 6.500', 'per kg · contoh'], { colB: '#2f7a3a' }), 'jal', 7.7, 0, -18.7, -Math.PI / 2 + .25);
-  const FLIP2 = W('v10', 3) - .15; E(FLIP2, 'flip');
+  const FLIP2 = W('v10', 2) - .15; E(FLIP2, 'flip');
   const STORE = [[0, 0, 0], [.44, 0, .05], [-.44, 0, -.04], [.22, .43, 0], [-.22, .43, .02], [.0, .86, 0], [.88, 0, 0], [.66, .43, 0]];
   const store = STORE.map(([x, y, z], i) => ({ s: add(S.makeSack('', { s: SK }), 'jal', 10.75 + y * .02, y, -16.9 + x, -Math.PI / 2 + (hash(i) - .5) * .5), x, y, z }));
   const rake = new THREE.Group(); { const m = S.mat('#9a7448', .8); const st = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.6, 8), m); st.position.y = .8; st.castShadow = true; rake.add(st); const hd = new THREE.Mesh(new THREE.BoxGeometry(.6, .06, .05), m); hd.castShadow = true; rake.add(hd); } scene.add(rake);
@@ -179,7 +179,7 @@ export function build(ctx) {
   STORET.forEach((t, i) => i % 2 || E(t, 'thump', { v: .4 }));
   E(T4 + .4, 'door');
   // S6: Darto brings two packs to the counter, gets a thick stack
-  const dR6 = route([[T5, 3.0, 2.0], [T5 + 1.2, 1.75, .75]]);
+  const dR6 = route([[T5, 2.35, 1.35], [T5 + .8, 1.75, .75]]);   // S6 opens with Darto already at the counter's edge (the walk-in no longer crosses the lens)
   const HANDOVER = W('v11', 1) - .1, GOT = W('v11', 3) - .1; E(HANDOVER, 'thump', { v: .35 }); E(GOT, 'notes', { v: .7 }); E(GOT + .3, 'cheer');
   // birds over the field, ambience per scene, a soft whoosh at scene cuts
   E(T1, 'amb', { kind: 'field', t1: T2 }); E(0, 'amb', { kind: 'village', t1: T1 }); E(T2, 'amb', { kind: 'village', t1: T4 + 10.5 }); E(T5, 'amb', { kind: 'village', t1: DUR });
@@ -235,7 +235,9 @@ export function build(ctx) {
 
     if (sc === 0 || sc === 5) {   // ── warung ──
       pyr.forEach((p, i) => { const tt = sc === 5 ? 1e9 : t, u = seg(tt, pyrT[i], pyrT[i] + .3); p.s.visible = tt >= pyrT[i]; p.s.position.copy(P('war', -1.0 + p.x, p.y + (1 - ei2(u)) * 2.2, 1.3 + p.z)); p.s.scale.set(1, squash(tt, [pyrT[i] + .3], [], null, .6), 1); });
-      put(pp.sri, { set: 'war', x: .55, z: -.85, yaw: .15, expr: sc === 5 ? 'senang' : 'netral', arms: { [-1]: P('war', .3, 1.08, -.3), 1: P('war', .85, 1.08, -.35) }, head: [Math.sin(t * .7) * .15, 0, 0] }, t);
+      const front = sc === 0 && t < CUT.B, sx = sc === 5 ? .55 : front ? .15 : -.3;   // S1 opening: Bu Sri stands out front; after the cut she is back behind the counter
+      if (!front) put(pp.sri, { set: 'war', x: sx, z: -.85, yaw: sc === 5 ? -.3 : .15, expr: sc === 5 ? 'senang' : 'netral', arms: { [-1]: P('war', sx - .25, 1.08, -.3), 1: P('war', sx + .3, 1.08, -.35) }, head: [Math.sin(t * .7) * .15, 0, 0] }, t);
+      else put(pp.sri, { set: 'war', x: sx, z: .75, yaw: .35, expr: t > W('v1', 9) ? 'sedih' : 'netral', arms: { [-1]: { x: -.1, z: -.5 }, 1: { x: -.1, z: .5 } }, head: [Math.sin(t * .7) * .15 + .2, 0, 0] }, t);
       if (sc === 0) {
         const lifted = t >= LIFT;
         const turn = eio(seg(t, LIFT + .5, LIFT + 1.3));

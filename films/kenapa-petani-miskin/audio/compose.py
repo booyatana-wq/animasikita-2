@@ -16,7 +16,8 @@ TL = json.load(open(os.path.join(ROOT, os.environ.get('VO_DIR', 'vo_el'), 'timel
 BEAT, BAR = .5, 2.0
 first = {}
 for l in LN: first.setdefault(l['scene'], l['t0'])
-SC = [0.0] + [first[k] - .35 for k in ['sawah', 'jalan', 'rumah', 'koperasi', 'akhir']] + [DUR]
+last_end = {k: max(l['t1'] for l in LN if l['scene'] == k) for k in first}
+SC = [0.0] + [first[k] - .35 for k in ['sawah', 'jalan', 'rumah', 'koperasi']] + [last_end['koperasi'] + .05, DUR]   # S6 starts as v10 ends (src/beats.js)
 PROG = [['Em', 'C', 'G', 'D'], ['Am', 'F', 'C', 'G'], ['Am', 'F', 'C', 'G'], ['Am', 'F', 'Dm', 'E'], ['C', 'G', 'Am', 'D'], ['G', 'C', 'D', 'G']]
 PAD = {'G': ['G3', 'B3', 'D4'], 'C': ['G3', 'C4', 'E4'], 'D': ['F#3', 'A3', 'D4'], 'Em': ['G3', 'B3', 'E4'], 'Am': ['A3', 'C4', 'E4'],
        'F': ['A3', 'C4', 'F4'], 'Dm': ['A3', 'D4', 'F4'], 'E': ['G#3', 'B3', 'E4']}
