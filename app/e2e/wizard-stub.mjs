@@ -21,7 +21,7 @@ for (const d of fs.readdirSync(path.join(lib, 'styles'), { withFileTypes: true }
   for (const f of ['style.json', 'my-style.json']) { const p = path.join(lib, 'styles', d.name, f); if (fs.existsSync(p)) { fs.mkdirSync(path.join(root, 'styles', d.name), { recursive: true }); fs.copyFileSync(p, path.join(root, 'styles', d.name, f)); } }
 }
 fs.cpSync(path.join(lib, 'styles', 'kafekita-flat', 'engine'), path.join(root, 'styles', 'kafekita-flat', 'engine'), { recursive: true });
-fs.mkdirSync(path.join(root, 'tools'), { recursive: true }); fs.copyFileSync(path.join(lib, 'tools', 'narration_coverage.py'), path.join(root, 'tools', 'narration_coverage.py'));
+fs.mkdirSync(path.join(root, 'tools'), { recursive: true }); for (const t of ['narration_coverage.py', 'script_lint.mjs']) fs.copyFileSync(path.join(lib, 'tools', t), path.join(root, 'tools', t));
 fs.mkdirSync(path.join(root, 'films'), { recursive: true });
 fs.mkdirSync(userData, { recursive: true });
 fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ cliPath: path.join(here, 'fake-claude.mjs'), agentTimeoutMin: 5 }));
@@ -56,8 +56,10 @@ try {
   const genre = win.getByTestId('w-genre');
   const gOpts = await genre.locator('option').allInnerTexts();
   step('TUJUAN after GAYA: Marketing & Promosi (default for KafeKita Flat), Edukasi & Fakta, Storytelling & Hiburan', (await genre.inputValue()) === 'marketing' && gOpts.join('|') === 'Marketing & Promosi|Edukasi & Fakta|Storytelling & Hiburan', gOpts.join(' | '));
+  step('marketing: Produk and CTA fields shown', await win.getByTestId('w-product').isVisible() && await win.getByTestId('w-cta').isVisible());
   await sel.selectOption('doodle-cerita');
   step('Doodle Cerita → Edukasi & Fakta', (await genre.inputValue()) === 'edukasi');
+  step('edukasi: no Produk / CTA fields', !(await win.getByTestId('w-marketing').count()));
   await genre.selectOption('cerita');
   const savedG = async (slug, g) => { for (let i = 0; i < 40; i++) { try { const j = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')); if (j.genreByStyle?.[slug] === g) return j; } catch { /* not yet */ } await new Promise(r => setTimeout(r, 100)); } return null; };
   step('the choice per style is saved in settings.json', !!(await savedG('doodle-cerita', 'cerita')));
@@ -109,6 +111,9 @@ try {
   fs.writeFileSync(path.join(out, 'brief.txt'), brief);
   step('brief: topic, 30 s, KafeKita Flat, T1, engine, anti-abstract, branch, no push', ['Cara menyimpan biji kopi', 'Duration: 30.0 s', 'KafeKita Flat', 'tier T1', 'styles/kafekita-flat/engine/', 'anti-abstract', `feat/film-${SLUG}`, 'Never push', 'SUBF=4'].every(s => brief.includes(s)));
   step('brief: the TUJUAN chosen in the form (Storytelling & Hiburan) with its script rubric, FACTS.md and the "Baris → fungsi" self-check before the voice', ['Content purpose (TUJUAN KONTEN): Storytelling & Hiburan', '## Script rubric: Storytelling & Hiburan', 'twist or a resolution', 'FACTS.md with its source', 'Baris → fungsi', 'only after that table', 'replaces none'].every(s => brief.includes(s)));
+  const beats = JSON.parse(fs.readFileSync(path.join(root, 'films', SLUG, 'beats.json'), 'utf8'));
+  step('brief level 2: Render Studio wrote beats.json (Storytelling, 30 s: hook, setup, conflict, twist, resolution, ending)', beats.genre === 'cerita' && beats.dur === 30 && beats.beats.map(b => b.id).join(',') === 'hook,setup,conflict,twist,resolution,ending', beats.beats.map(b => `${b.id} ${b.t.join('–')}`).join(', '));
+  step('brief level 2: the brief carries the beat sheet, "beat" tags and the lint gate', ['## Beat sheet (brief level 2)', `films/${SLUG}/beats.json`, '- twist (beat,', 'emotion kaget', '"beat"', `node tools/script_lint.mjs films/${SLUG}`].every(x => brief.includes(x)));
 
   await win.getByTestId('w-open-film').click();
   await win.getByTestId('run').waitFor({ timeout: 10000 });
@@ -125,6 +130,24 @@ try {
   await win.getByTestId('probe').waitFor({ timeout: 30000 });
   await win.screenshot({ path: path.join(out, '5-film-after-build.png') });
   step('no key in any log', ![alog, blog].some(l => /sk-ant-|sk_[A-Za-z0-9]{10,}/.test(l)));
+
+  // brief level 2: the script lint gates the build
+  const sb = win.getByTestId('report').getByTestId('script-badge');
+  step('no lines.json yet: the report says so', /tanpa lines\.json/.test(await sb.innerText()), await sb.innerText());
+  fs.writeFileSync(path.join(root, 'films', SLUG, 'lines.json'), JSON.stringify([{ id: 'v1', beat: 'hook', text: 'Tahukah kamu, Rani ingin kopinya tetap segar.' }, { id: 'v2', beat: 'ending', text: 'Simpan dua sampai empat minggu, semoga bermanfaat.' }]));
+  await win.getByTestId('run').click();
+  await win.getByTestId('log').filter({ hasText: 'SCRIPT FAIL' }).waitFor({ timeout: 15000 });
+  const gate = await win.getByTestId('log').innerText();
+  step('SCRIPT_STRICT on: a failing script does not build (beats missing, filler)', /build tidak dijalankan/.test(gate) && /beats: beat tanpa baris: setup, conflict, twist, resolution/.test(gate) && /filler: kalimat pengisi/.test(gate) && !(await win.getByTestId('stop').count()), gate.slice(0, 200));
+  await win.getByTestId('t-script').uncheck();
+  await win.getByTestId('run').click();
+  await win.getByTestId('exit-code').waitFor({ timeout: 120000 });
+  const blog2 = await win.getByTestId('log').innerText();
+  step('SCRIPT_STRICT off: reported in the log, the build runs (SCRIPT_STRICT=0 reaches build.sh)', blog2.includes('[studio] script lint: FAIL (SCRIPT_STRICT=0') && blog2.includes('SCRIPT_STRICT=0') && /^exit 0\b/.test(await win.getByTestId('exit-code').innerText()));
+  await win.getByTestId('script-filler').waitFor({ timeout: 30000 });
+  step('the report shows each check (beats FAIL, filler FAIL)', (await win.getByTestId('script-beats').innerText()) === 'beats FAIL' && (await win.getByTestId('script-filler').innerText()) === 'filler FAIL', await win.getByTestId('script-report').innerText());
+  await win.screenshot({ path: path.join(out, '6-script-lint.png') });
+  await win.getByTestId('t-script').check();
   result = 'PASS';
 } catch (e) {
   console.log(`error: ${e.message}`);

@@ -13,6 +13,7 @@ const { loadSettings, saveSettings, settingsExists, MODELS } = require('./lib/se
 const setup = require('./lib/setup.cjs');
 const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
 const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
+const { beatsFile } = require('./lib/beats.cjs');
 const topics = require('./lib/topics.cjs');
 const G = require('./lib/genre.cjs');
 const sceneLib = require('./lib/scene.cjs');
@@ -44,24 +45,35 @@ const git = (...a) => { const r = spawnSync('git', a, { cwd: ROOT, encoding: 'ut
 const killTree = p => { if (process.platform === 'win32') spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }); else p.kill('SIGTERM'); };
 
 function filmCoverage(dir, voDir) { return voDir ? runCoverage(ROOT, dir, voDir) : null; }
+// the script lint (tools/script_lint.mjs in the repo, brief level 2): imported from the repo, so the app and build.sh run the same check
+let linter = null, linterRoot = null;
+async function lintScript(dir) {
+  try {
+    if (!linter || linterRoot !== ROOT) { linter = await import(pathToFileURL(path.join(ROOT, 'tools', 'script_lint.mjs')).href); linterRoot = ROOT; }
+    return linter.lintScript(dir);
+  } catch (err) { return { status: 'ERROR', checks: [], error: err.message }; }
+}
+const scriptSummary = r => (r ? { status: r.status, genre: r.genre || null, fails: (r.checks || []).filter(c => c.status === 'FAIL').map(c => c.id) } : null);
 
-function listFilms() {
-  return discoverFilms(ROOT).map(f => ({
+async function listFilms() {
+  return Promise.all(discoverFilms(ROOT).map(async f => ({
     id: f.id, name: f.name, dur: f.dur, preset: presets()[f.id] || null,
     mp4: f.mp4 ? { name: f.mp4.name, size: f.mp4.size, mtimeMs: f.mp4.mtimeMs } : null,
     voices: f.voiceDirs.map(v => v.voice),
     coverage: f.voiceDirs.length ? { ...strip(filmCoverage(f.dir, f.voiceDirs[0].dir)), voice: f.voiceDirs[0].voice } : null,   // the newest timeline
-  }));
+    script: scriptSummary(await lintScript(f.dir)),
+  })));
 }
 const strip = c => { if (!c) return c; const { raw, ...rest } = c; return rest; };
 
-ipcMain.handle('films:list', () => (ROOT ? listFilms() : []));
+ipcMain.handle('films:list', async () => (ROOT ? listFilms() : []));
 ipcMain.handle('film:report', async (_e, id, voice, withMedia = true) => {
   const dir = filmDir(ROOT, id);
   const mp4 = latestMp4(dir);
   const coverage = strip(filmCoverage(dir, VO_DIR[voice] || 'vo'));
   const media = withMedia && mp4 ? await mediaReport(mp4.path) : null;
-  return { id, dur: duration(dir), coverage, mp4: mp4 ? { name: mp4.name, size: mp4.size, mtimeMs: mp4.mtimeMs } : null, media };
+  const script = await lintScript(dir);
+  return { id, dur: duration(dir), coverage, script, mp4: mp4 ? { name: mp4.name, size: mp4.size, mtimeMs: mp4.mtimeMs } : null, media };
 });
 ipcMain.handle('film:open', (_e, id, what) => {
   const dir = filmDir(ROOT, id);
@@ -70,16 +82,24 @@ ipcMain.handle('film:open', (_e, id, what) => {
   return mp4 ? shell.openPath(mp4.path) : 'no MP4 yet';
 });
 
-ipcMain.handle('build:run', (e, id, opts) => {
+ipcMain.handle('build:run', async (e, id, opts) => {
   if (noRoot()) return { ok: false, error: noRoot() };
   if (busy()) return { ok: false, error: `${busy()} is already running` };
   const dir = filmDir(ROOT, id);                                     // throws on an unknown id
+  // the gate: a script that fails its rubric makes no voice (SCRIPT_STRICT off: reported in the log, the build goes on)
+  const lint = await lintScript(dir);
+  if (lint.status === 'FAIL' && (opts || {}).scriptStrict !== false) {
+    const why = lint.checks.filter(c => c.status === 'FAIL').map(c => `${c.id}: ${c.detail}`).join(' · ');
+    return { ok: false, error: `Naskah belum lulus rubrik (SCRIPT FAIL), build tidak dijalankan: ${why}. Perbaiki lines.json / FACTS.md lewat agent, atau matikan SCRIPT_STRICT untuk tetap build.`, script: lint };
+  }
+  if (busy()) return { ok: false, error: `${busy()} is already running` };
   const bash = bashPath();
   if (!bash) return { ok: false, error: 'Git Bash not found: set its path in Settings' };
   const key = readKey(), send = (ch, ...a) => { if (!e.sender.isDestroyed()) e.sender.send(ch, ...a); };
   const env = buildEnv(process.env, opts || {}, settings(), key);
   const rel = path.relative(ROOT, path.join(dir, 'build.sh')).split(path.sep).join('/');
-  const flags = ['TTS', 'ASR_STRICT', 'NARR_STRICT', 'VOICE_ONLY', 'SUBF', 'EL_VOICE', 'EL_SPEED'].filter(k => env[k] !== undefined).map(k => `${k}=${env[k]}`).join(' ');
+  const flags = ['TTS', 'ASR_STRICT', 'NARR_STRICT', 'SCRIPT_STRICT', 'VOICE_ONLY', 'SUBF', 'EL_VOICE', 'EL_SPEED'].filter(k => env[k] !== undefined).map(k => `${k}=${env[k]}`).join(' ');
+  send('build:log', `[studio] script lint: ${lint.status}${lint.status === 'FAIL' ? ' (SCRIPT_STRICT=0: dilaporkan, build jalan)' : ''}\n`);
   send('build:log', `$ ${flags} sh ${rel}\n`);
   const started = Date.now();
   const p = spawn(bash, ['-c', `sh "${rel}"`], { cwd: ROOT, env, windowsHide: true });
@@ -116,6 +136,10 @@ ipcMain.handle('agent:create', (e, form) => {
   const slug = uniqueSlug(ROOT, slugify(v.title), branchTaken);
   const base = git('rev-parse', '--abbrev-ref', 'HEAD') || 'HEAD';
   const brief = buildBrief(v, slug, { baseBranch: base });
+  try {                                                                  // brief level 2: the beat sheet the agent fills and the lint checks
+    const fd = path.join(ROOT, 'films', slug); fs.mkdirSync(fd, { recursive: true });
+    fs.writeFileSync(path.join(fd, 'beats.json'), JSON.stringify(beatsFile(v), null, 1) + '\n');
+  } catch (err) { return { ok: false, error: `beats.json tidak bisa ditulis: ${err.message}` }; }
   setPreset(slug, v.preset);
   setSession(slug, { id: null, done: false, model: v.model });                // the model, so a resume keeps it
   return runAgent(e, slug, agentArgs({ model: v.model }), brief, `$ claude -p --model ${v.model} (brief ${brief.length} karakter) · films/${slug}/ · branch feat/film-${slug} dari ${base}`, false);

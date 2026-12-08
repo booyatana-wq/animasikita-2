@@ -313,6 +313,49 @@ Untuk semua tujuan:
 
 **Rubrik ini melengkapi, bukan menggantikan, pemeriksa yang sudah ada.** Coverage narasi (`narration_coverage.py`, tier T1/T2/T3), `readcheck.mjs` dan ASR (`asr_check.py`) tetap wajib lulus. Rubrik menjaga *isi* naskah; pemeriksa menjaga *waktu, keterbacaan dan ucapan*.
 
+**Brief level 2: beat sheet dan linter naskah.** Rubrik di atas kini juga diperiksa mesin.
+
+- **Beat sheet** (`app/electron/lib/beats.cjs`):
+  - Saat wizard membuat film, Render Studio menulis `films/<slug>/beats.json`: daftar beat untuk tujuan dan durasi film, masing-masing dengan jendela waktu dan anggaran karakter (±15 karakter/detik).
+  - Beat **hook** selalu mulai di 0 dtk dan panjangnya max(3,6 dtk, 12 % durasi).
+  - Agent menulis `lines.json` dengan `"beat"` di setiap baris, lalu meng-commit `beats.json` bersama filmnya.
+
+  | Tujuan | Beat (urut) |
+  |---|---|
+  | Marketing | hook (masalah) → problem → product → proof1 → proof2 → cta |
+  | Edukasi | hook → fact1 → fact2 → fact3 (≥ 45 dtk) → mechanism → takeaway → close |
+  | Storytelling | hook (tokoh + tujuan) → setup (senang) → conflict (cemas) → twist (kaget) → resolution (lega) → ending (hangat) |
+
+- **Produk dan CTA:** untuk Marketing, wizard punya field **Produk** dan **CTA**. Bila kosong, Render Studio mengambilnya dari topik (`Nama produk: …` dan CTA di antara tanda kutip). Keduanya masuk ke brief dan `beats.json`.
+- **Linter** `tools/script_lint.mjs`:
+  - Perintahnya: `node tools/script_lint.mjs films/<film> [--json]`. Exit 1 bila FAIL; `SCRIPT_STRICT=0` hanya melaporkan.
+  - Linter tidak menulis apa pun dan tidak punya dependensi.
+
+  | Cek | FAIL bila | WARN bila |
+  |---|---|---|
+  | `beats` | beat wajib tanpa baris, beat tidak dikenal, urutan terbalik | ada baris tanpa `"beat"` (SKIP bila film tidak punya `beats.json`) |
+  | `hook` | baris pertama mulai > 3 dtk (`vo_el/` atau `vo/timeline.json`); sebelum ada suara: baris pertama bukan beat hook | belum ada timeline dan `beats.json` |
+  | `numbers` | angka berupa digit tidak ada di `FACTS.md` (6.500 = 6500) | angka berupa kata ("lima belas", "tiga ratus ribu") yang nilainya tidak ada di `FACTS.md` |
+  | `filler` | kalimat pengisi ("tahukah kamu", "di era modern ini", "semoga bermanfaat", "yuk simak", …) | – |
+  | `product` (Marketing) | nama produk tidak diucapkan (spasi dan huruf besar diabaikan) | nama produk belum diisi |
+  | `cta` (Marketing) | CTA persis tidak ada di baris beat `cta` (boleh terbagi dua baris) | CTA belum diisi |
+  | `length` | – | teks satu beat > 130 % anggarannya |
+  | `takeaway` (Edukasi) | – | takeaway > 14 kata |
+
+- **Gerbang build:**
+  - **Run build** menjalankan linter dulu. Bila FAIL, build tidak dijalankan dan alasannya tampil di log.
+  - Sakelar **SCRIPT_STRICT** (default nyala) bisa dimatikan. Dengan sakelar mati, FAIL hanya dilaporkan, build tetap jalan, dan `SCRIPT_STRICT=0` diteruskan ke `build.sh`.
+  - Brief menyuruh agent menjalankan linter sebelum membuat suara, dan memasangnya di awal `build.sh`.
+- **Di aplikasi:**
+  - badge **SCRIPT PASS/WARN/FAIL · genre** di daftar film;
+  - baris **Naskah** di laporan film, dengan status setiap cek dan alasan untuk setiap FAIL atau WARN.
+
+  Semua film lama (dibuat sebelum level 2) lulus tanpa FAIL; cek `beats` untuk film-film itu SKIP.
+- **Tes:**
+  - `app/test/beats.test.mjs`: beat sheet, produk/CTA, brief.
+  - `app/test/script-lint.test.mjs`: setiap cek, CLI, dan semua film di repo.
+  - `npm run e2e:wizard`: `beats.json` ditulis, isi brief, field Produk/CTA, gerbang SCRIPT_STRICT nyala/mati, dan laporan per cek.
+
 **Dependensi:**
 
 - **Claude Code CLI** (diuji 2.1.337): `npm i -g @anthropic-ai/claude-code`.

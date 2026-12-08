@@ -17,6 +17,14 @@ function CoverageBadge({ c }) {
   );
 }
 
+// the script lint (tools/script_lint.mjs): PASS / WARN / FAIL against the rubric and the beat sheet; NONE when the film has no lines.json
+function ScriptBadge({ s, full = false }) {
+  if (!s || s.status === 'NONE') return full ? <span className="badge none" data-testid="script-badge">tanpa lines.json</span> : null;
+  if (s.status === 'ERROR') return <span className="badge warn" title={s.error || ''} data-testid="script-badge">SCRIPT ?</span>;
+  const fails = s.fails || (s.checks || []).filter(c => c.status === 'FAIL').map(c => c.id);
+  return <span className={`badge ${s.status.toLowerCase()}`} title={fails.length ? `gagal: ${fails.join(', ')}` : ''} data-testid="script-badge">SCRIPT {s.status}{s.genre ? ` · ${s.genre}` : ''}</span>;
+}
+
 function FilmList({ films, sel, onSel, loading }) {
   return (
     <>
@@ -24,7 +32,7 @@ function FilmList({ films, sel, onSel, loading }) {
       {films.map(f => (
         <button key={f.id} className={`film ${sel === f.id ? 'on' : ''}`} onClick={() => onSel(f.id)} data-testid={`film-${f.id}`}>
           <div className="film-top"><b>{f.name}</b><span className="muted mono">{f.id}</span></div>
-          <div className="film-row"><span>{fmtDur(f.dur)}</span><CoverageBadge c={f.coverage} />{f.coverage?.voice && <span className="muted">{f.coverage.voice}</span>}</div>
+          <div className="film-row"><span>{fmtDur(f.dur)}</span><CoverageBadge c={f.coverage} /><ScriptBadge s={f.script} />{f.coverage?.voice && <span className="muted">{f.coverage.voice}</span>}</div>
           <div className="film-row muted">{f.mp4 ? <>▶ {f.mp4.name} · {fmtDate(f.mp4.mtimeMs)}</> : 'belum ada MP4'}</div>
         </button>
       ))}
@@ -50,6 +58,11 @@ function Report({ r, busy }) {
     <div className="card report" data-testid="report" data-film={r.id}>
       <div className="rep-row"><span className="k">Coverage</span><CoverageBadge c={r.coverage} />
         {r.coverage?.spoken != null && <span className="muted">{r.coverage.spoken} dtk narasi dari {r.coverage.duration} dtk · jeda terpanjang {r.coverage.longestGap ?? '–'} dtk · {r.coverage.voDir}/</span>}</div>
+      <div className="rep-row" data-testid="script-report"><span className="k">Naskah</span><ScriptBadge s={r.script} full />
+        {r.script?.checks?.length > 0 && <span className="script-checks">{r.script.checks.map(c => (
+          <span key={c.id} className={`chk ${c.status.toLowerCase()}`} title={c.detail} data-testid={`script-${c.id}`}>{c.id} {c.status}</span>))}</span>}</div>
+      {r.script?.checks?.filter(c => c.status === 'FAIL' || c.status === 'WARN').map(c => (
+        <div key={c.id} className={`rep-row small ${c.status === 'FAIL' ? 'warn-t' : 'muted'}`}><span className="k" />{c.id}: {c.detail}</div>))}
       <div className="rep-row"><span className="k">MP4</span>{r.mp4 ? <span className="mono">{r.mp4.name}</span> : <span className="muted">belum ada</span>}{r.mp4 && <span className="muted">{fmtDate(r.mp4.mtimeMs)}</span>}</div>
       {p && !p.error && (
         <div className="rep-row" data-testid="probe"><span className="k">ffprobe</span>
@@ -78,7 +91,7 @@ const tierOf = d => (d <= 60 ? 'T1' : d <= 120 ? 'T2' : 'T3');
 
 function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop, onOpenFilm }) {
   const [meta, setMeta] = useState(null);
-  const [f, setF] = useState({ title: '', topic: '', dur: 30, style: '', genre: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft', model: defaults.agentModel || 'claude-sonnet-5-5' });
+  const [f, setF] = useState({ title: '', topic: '', product: '', cta: '', dur: 30, style: '', genre: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft', model: defaults.agentModel || 'claude-sonnet-5-5' });
   const gbs = useRef(defaults.genreByStyle || {});                    // TUJUAN KONTEN last chosen per style (settings.json)
   const genreOf = (m, slug) => { const g = gbs.current[slug]; return m?.genres?.some(x => x.id === g) ? g : (m?.styles.find(s => s.slug === slug)?.genre || 'edukasi'); };
   const [slug, setSlug] = useState(''), [err, setErr] = useState(''), [pending, setPending] = useState([]);
@@ -144,6 +157,10 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
           <select value={f.genre} onChange={setGenre} disabled={locked} data-testid="w-genre" aria-label="Tujuan konten">
             {(meta?.genres || []).map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select>
           <span className="muted small" data-testid="w-genre-hint">{GENRE_HINT[f.genre] || ''}</span></label>
+        {f.genre === 'marketing' && <div className="row2" data-testid="w-marketing">
+          <label className="field"><span className="k">Produk</span><input value={f.product} onChange={set('product')} disabled={locked} maxLength={60} placeholder="nama produk persis (kosong: dari topik)" data-testid="w-product" /></label>
+          <label className="field"><span className="k">CTA</span><input value={f.cta} onChange={set('cta')} disabled={locked} maxLength={200} placeholder='ajakan persis, mis. Pesan lewat QR di meja sekarang!' data-testid="w-cta" /></label>
+        </div>}
         <div className="row2">
           <label className="field"><span className="k">Voice</span><input className="mono" value={f.voiceId} onChange={set('voiceId')} disabled={locked} data-testid="w-voice" /><span className="muted small">{f.voiceId === '2lcxSPWqG78QhJnKPyMX' ? 'Genesius' : ''}</span></label>
           <label className="field"><span className="k">Speed</span><input type="number" min=".7" max="1.2" step=".05" value={f.speed} onChange={set('speed')} disabled={locked} data-testid="w-speed" /></label>
@@ -180,7 +197,7 @@ function Detail({ film, running, onRun, onStop, log, exit, defaultPreset, previe
   const [voice, setVoice] = useState('elevenlabs');
   const [preset, setPreset] = useState(film.preset || defaultPreset || 'final');
   useEffect(() => { setPreset(film.preset || defaultPreset || 'final'); }, [film.id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const [asrStrict, setAsr] = useState(true), [narrStrict, setNarr] = useState(false), [voiceOnly, setVo] = useState(false);
+  const [asrStrict, setAsr] = useState(true), [narrStrict, setNarr] = useState(false), [voiceOnly, setVo] = useState(false), [scriptStrict, setScript] = useState(true);
   const [rep, setRep] = useState(null), [busy, setBusy] = useState(false);
   const logRef = useRef(null);
   const thisRunning = running === film.id, otherRunning = running && !thisRunning;
@@ -215,6 +232,7 @@ function Detail({ film, running, onRun, onStop, log, exit, defaultPreset, previe
         <div className="toggles">
           <Toggle id="t-asr" label="ASR_STRICT" hint="berhenti bila Whisper mendengar kata lain" value={asrStrict} onChange={setAsr} disabled={!!running} />
           <Toggle id="t-narr" label="NARR_STRICT" hint="berhenti bila coverage di bawah tier" value={narrStrict} onChange={setNarr} disabled={!!running} />
+          <Toggle id="t-script" label="SCRIPT_STRICT" hint="tidak build bila naskah gagal rubrik (beat, hook, angka, CTA)" value={scriptStrict} onChange={setScript} disabled={!!running} />
           <Toggle id="t-vo" label="VOICE_ONLY" hint="suara, cek dan timeline saja (murah, cepat)" value={voiceOnly} onChange={setVo} disabled={!!running} />
         </div>
         <div className="seg" role="radiogroup" aria-label="preset">
@@ -222,7 +240,7 @@ function Detail({ film, running, onRun, onStop, log, exit, defaultPreset, previe
           {[['draft', 'Draft · SUBF 4'], ['final', 'Final · SUBF 10']].map(([k, l]) => <button key={k} className={preset === k ? 'on' : ''} onClick={() => setPreset(k)} disabled={!!running} data-testid={`preset-${k}`}>{l}</button>)}
         </div>
         <div className="run">
-          <button className="primary" onClick={() => onRun(film.id, { voice, asrStrict, narrStrict, voiceOnly, preset })} disabled={!!running} data-testid="run">
+          <button className="primary" onClick={() => onRun(film.id, { voice, asrStrict, narrStrict, voiceOnly, preset, scriptStrict })} disabled={!!running} data-testid="run">
             {thisRunning ? 'Berjalan…' : 'Run build'}</button>
           {thisRunning && <button onClick={onStop} data-testid="stop">Stop</button>}
           {otherRunning && <span className="muted">build lain sedang berjalan ({running})</span>}

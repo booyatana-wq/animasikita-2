@@ -29,6 +29,9 @@ input { font: inherit; border: 1px solid var(--line); border-radius: 6px; paddin
 
 .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #eee8df; color: var(--mute); white-space: nowrap; }
 .badge.pass { background: var(--pass-bg); color: var(--pass); } .badge.warn { background: var(--warn-bg); color: var(--warn); } .badge.fail { background: var(--fail-bg); color: var(--fail); }
+.script-checks { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.chk { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: var(--chip, rgba(0,0,0,.06)); }
+.chk.pass { color: var(--pass); } .chk.warn { color: var(--warn); } .chk.fail { color: var(--fail); font-weight: 600; } .chk.skip { opacity: .55; }
 
 .detail { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; min-width: 0; }
 .d-head { display: flex; justify-content: space-between; align-items: flex-start; }

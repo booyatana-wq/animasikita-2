@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { MODELS } = require('./settings.cjs');
 const G = require('./genre.cjs');
+const B = require('./beats.cjs');
 
 const DURATIONS = [30, 40, 45, 50, 60, 120, 180];
 const PRESETS = { draft: 4, final: 10 };                       // SUBF (motion-blur sub-frames per frame) per preset
@@ -48,7 +49,8 @@ function validate(form, styles) {
   if (!MODELS.some(m => m.id === model)) throw new Error('Model tidak dikenal.');
   const genre = f.genre == null || f.genre === '' ? G.defaultGenre(style) : String(f.genre);
   if (!G.isGenre(genre)) throw new Error('Tujuan konten tidak dikenal.');
-  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model, genre };
+  const mk = genre === 'marketing' ? B.marketingFacts({ ...f, topic }) : { product: '', cta: '' };   // throws on a too long field
+  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model, genre, product: mk.product, cta: mk.cta };
 }
 
 // the prompt for `claude -p` (read from stdin). Everything the agent needs to work alone; the owner reviews afterwards.
@@ -84,6 +86,17 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   L.push('Rules for every genre:');
   for (const r of rub.rules) L.push(`- ${r}`);
   L.push('');
+  L.push(`## Beat sheet (brief level 2): films/${slug}/beats.json`);
+  L.push(`Render Studio wrote films/${slug}/beats.json before this run: the beats of a ${G.labelOf(genre)} film of ${v.dur} s, each with its time window and a character budget (about ${B.CPS} characters of speech per second). Keep the file and commit it with the film.`);
+  for (const b of B.beatSheet(genre, v.dur)) L.push(`- ${b.id} (${b.fn}, ${b.t[0]}–${b.t[1]} s, <= ${b.max_chars} chars${b.emo ? ', emotion ' + b.emo : ''}): ${b.hint}`);
+  if (genre === 'marketing') {
+    L.push(`- Product name (spoken in the product beat, exactly): ${v.product ? '"' + v.product + '"' : 'not given: take it from the title or topic, never invent a brand, and write it into beats.json "product"'}`);
+    L.push(`- Exact CTA (spoken in the cta beat, word for word): ${v.cta ? '"' + v.cta + '"' : 'not given: take the quoted CTA from the topic and write it into beats.json "cta"'}`);
+  }
+  L.push('- Every entry of lines.json carries "beat": the id of the beat it fills (one beat may take two lines; keep the beats in order). The first line is the hook.');
+  L.push(`- Before any voice: node tools/script_lint.mjs films/${slug} must not FAIL (beats filled and in order, hook, every digit number in FACTS.md, no filler${genre === 'marketing' ? ', product name and exact CTA spoken' : ''}). Fix lines.json until it passes; then write the "Baris → fungsi" table.`);
+  L.push(`- build.sh runs the same check first: node tools/script_lint.mjs films/${slug} (exit 1 on FAIL unless SCRIPT_STRICT=0). Render Studio also runs it before every build.`);
+  L.push('');
   L.push('## Style and engine');
   if (st.hasEngine) L.push(`- Copy the engine from styles/${st.slug}/engine/ into films/${slug}/ (the .js files into src/, index.html into the film folder; see its README.md). Do not edit styles/ or core/.`);
   else L.push(`- Copy what you need from styles/${st.slug}/demo/ into films/${slug}/ only after TREATMENT.md exists (AGENTS.md: treatment first). Do not edit styles/ or core/.`);
@@ -110,7 +123,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   L.push(`5. Verify: narration_coverage PASS, readcheck OK. You may render a draft (SUBF=4) to check; the owner renders the final from Render Studio.`);
   L.push('');
   L.push('## Git');
-  L.push(`- Commit only the film's source (TREATMENT.md, FACTS.md, CREDITS, build.sh, index.html, lines.json, src/, audio/*.py, tools/) with git add -f, on a new branch ${br} created from ${baseBranch}.`);
+  L.push(`- Commit only the film's source (TREATMENT.md, FACTS.md, CREDITS, build.sh, index.html, lines.json, beats.json, src/, audio/*.py, tools/) with git add -f, on a new branch ${br} created from ${baseBranch}.`);
   L.push(`- Do it in a separate worktree so the main checkout keeps its branch: git worktree add ../.studio-wt-${slug} -b ${br} ${baseBranch}; copy those files into ../.studio-wt-${slug}/films/${slug}/; commit there (end the message with "Co-Authored-By: Claude <noreply@anthropic.com>"); then git worktree remove ../.studio-wt-${slug}.`);
   L.push('- Never push. Never commit renders, audio, fonts, caches or keys. Never kill processes you did not start; leave no background processes running.');
   L.push('');

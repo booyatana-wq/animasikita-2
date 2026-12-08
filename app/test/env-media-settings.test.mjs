@@ -21,6 +21,11 @@ describe('buildEnv', () => {
     const e = buildEnv(base, { voice: 'elevenlabs', asrStrict: true, narrStrict: false, voiceOnly: false }, {}, KEY);
     expect(e.ASR_STRICT).toBeUndefined(); expect(e.NARR_STRICT).toBeUndefined(); expect(e.VOICE_ONLY).toBeUndefined();
   });
+  it('SCRIPT_STRICT: only an explicit "off" reaches build.sh as 0; an inherited value is dropped', () => {
+    expect(buildEnv({ ...base, SCRIPT_STRICT: '0' }, { voice: 'elevenlabs' }, {}, KEY).SCRIPT_STRICT).toBeUndefined();
+    expect(buildEnv(base, { voice: 'elevenlabs', scriptStrict: true }, {}, KEY).SCRIPT_STRICT).toBeUndefined();
+    expect(buildEnv(base, { voice: 'elevenlabs', scriptStrict: false }, {}, KEY).SCRIPT_STRICT).toBe('0');
+  });
   it('gives the key only to the ElevenLabs engine, and only the one passed in', () => {
     expect(buildEnv(base, { voice: 'edge' }, {}, KEY).ELEVENLABS_API_KEY).toBeUndefined();
     expect(buildEnv(base, { voice: 'elevenlabs' }, {}, '').ELEVENLABS_API_KEY).toBeUndefined();
