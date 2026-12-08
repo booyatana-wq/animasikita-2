@@ -15,6 +15,9 @@ const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
 const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
 const topics = require('./lib/topics.cjs');
 const G = require('./lib/genre.cjs');
+const sceneLib = require('./lib/scene.cjs');
+const crypto = require('crypto');
+const { pathToFileURL } = require('url');
 const { findClaude, command, agentEnv, authStatus, version, agentArgs, makeFormatter, sessionId, usageLimit } = require('./lib/agent.cjs');
 
 // one profile for dev and the installed app: the dev name's folder, whatever the packaged productName ("AnimasiKita Studio") would pick
@@ -224,6 +227,81 @@ ipcMain.handle('setup:save', (_e, dir) => {
 });   // a partial save (the wizard's model, one style's genre) keeps the rest
 ipcMain.handle('settings:key', () => keyPresent());
 
+// —— Preview and Aset Library ——
+// The film page is served from the repo on 127.0.0.1 by core/render/serve.mjs (the same server every render uses) and shown in a frame;
+// what the studio adds goes to films/<id>/studio/scene.json (lib/scene.cjs), which the page's hook reads in the preview and in renders.
+let preview = null;                                                   // { root, server, port }
+async function previewServer() {
+  if (preview && preview.root === ROOT) return preview;
+  if (preview) { preview.server.close(); preview = null; }
+  const { serve } = await import(pathToFileURL(path.join(ROOT, 'core', 'render', 'serve.mjs')).href);
+  const { server, port } = await serve(ROOT);
+  preview = { root: ROOT, server, port };
+  return preview;
+}
+// the repo's catalog: the same file the page reads (the packaged app's own copy only when the repo has none)
+const catalog = () => { const f = path.join(ROOT, 'app', 'preview', 'catalog.json'); return sceneLib.loadCatalog(fs.existsSync(f) ? f : sceneLib.CATALOG_FILE); };
+const sceneDir = id => { if (!ROOT) throw new Error(noRoot()); return filmDir(ROOT, id); };
+const notBuilding = id => { if (job && job.id === id) throw new Error('build film ini sedang berjalan: tunggu sampai selesai'); };
+const sceneOp = fn => async (_e, id, ...a) => {
+  try { const dir = sceneDir(id), cat = catalog(); return { ok: true, scene: fn(dir, cat, ...a) }; } catch (err) { return { ok: false, error: err.message }; }
+};
+ipcMain.handle('preview:open', async (_e, id) => {
+  try {
+    const dir = sceneDir(id), { port } = await previewServer();
+    return { ok: true, url: `http://127.0.0.1:${port}/films/${encodeURIComponent(id)}/index.html?studio=1&n=1`, style: sceneLib.filmStyle(dir), hook: sceneLib.hasHook(dir), scene: sceneLib.readScene(dir, catalog()) };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle('scene:get', sceneOp((dir, cat) => sceneLib.readScene(dir, cat)));
+ipcMain.handle('scene:insert', sceneOp((dir, cat, req = {}) => {
+  notBuilding(path.basename(dir));
+  const { scene } = sceneLib.insertAsset(sceneLib.readScene(dir, cat), cat, req, sceneLib.filmStyle(dir));
+  return sceneLib.writeScene(dir, scene, cat);
+}));
+ipcMain.handle('scene:update', sceneOp((dir, cat, assetId, patch) => { notBuilding(path.basename(dir)); return sceneLib.writeScene(dir, sceneLib.updateAsset(sceneLib.readScene(dir, cat), cat, assetId, patch), cat); }));
+ipcMain.handle('scene:remove', sceneOp((dir, cat, assetId) => { notBuilding(path.basename(dir)); return sceneLib.writeScene(dir, sceneLib.removeAsset(sceneLib.readScene(dir, cat), cat, assetId), cat); }));
+ipcMain.handle('scene:view', sceneOp((dir, cat, view) => { notBuilding(path.basename(dir)); return sceneLib.writeScene(dir, sceneLib.setView(sceneLib.readScene(dir, cat), cat, view), cat); }));
+ipcMain.handle('assets:list', () => { try { return { ok: true, ...sceneLib.listCatalog(catalog()) }; } catch (err) { return { ok: false, error: err.message }; } });
+// thumbnails: rendered once per style in a hidden window (app/preview/thumbs.html), cached as PNGs in <userData>/thumbs/ and made
+// again when the catalog entry, the style's engine or the thumbnail page changes
+const thumbJobs = new Map();
+function thumbKey(entry) {
+  const mt = f => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } };
+  const eng = path.join(ROOT, 'styles', entry.style, 'engine');
+  return crypto.createHash('sha1').update(JSON.stringify([entry, mt(path.join(eng, entry.module)), mt(path.join(eng, 'world.js')),
+    mt(path.join(ROOT, 'app', 'preview', 'thumbs.js')), mt(path.join(ROOT, 'app', 'preview', 'studio-hook.js'))])).digest('hex').slice(0, 12);
+}
+async function renderThumbs(style) {
+  const { port } = await previewServer();
+  const w = new BrowserWindow({ show: false, width: 256, height: 256, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+  try {
+    await w.loadURL(`http://127.0.0.1:${port}/app/preview/thumbs.html?style=${encodeURIComponent(style)}`);
+    for (let i = 0; i < 1200 && !(await w.webContents.executeJavaScript('!!window.THUMBS_DONE')); i++) await new Promise(r => setTimeout(r, 100));
+    return await w.webContents.executeJavaScript('({ thumbs: window.THUMBS || {}, errors: window.THUMBS_ERRORS || {} })');
+  } finally { w.destroy(); }
+}
+ipcMain.handle('assets:thumbs', async (_e, style) => {
+  try {
+    if (!ROOT) throw new Error(noRoot());
+    const cat = catalog(), list = cat.assets.filter(a => a.style === style);
+    if (!list.length) throw new Error(`no style "${style}" in the library`);
+    const dir = path.join(app.getPath('userData'), 'thumbs'); fs.mkdirSync(dir, { recursive: true });
+    const file = e => path.join(dir, `${e.style}__${e.id}__${thumbKey(e)}.png`);
+    if (list.some(e => !fs.existsSync(file(e)))) {
+      if (!thumbJobs.has(style)) thumbJobs.set(style, renderThumbs(style).finally(() => thumbJobs.delete(style)));
+      const { thumbs, errors } = await thumbJobs.get(style);
+      for (const e of list) if (thumbs[e.id]) {
+        for (const old of fs.readdirSync(dir)) if (old.startsWith(`${e.style}__${e.id}__`)) fs.rmSync(path.join(dir, old), { force: true });
+        fs.writeFileSync(file(e), Buffer.from(thumbs[e.id].split(',')[1], 'base64'));
+      }
+      if (Object.keys(errors).length) console.warn('thumbnails:', JSON.stringify(errors).slice(0, 400));
+    }
+    const out = {};
+    for (const e of list) if (fs.existsSync(file(e))) out[e.id] = 'data:image/png;base64,' + fs.readFileSync(file(e)).toString('base64');
+    return { ok: true, thumbs: out };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1240, height: 820, minWidth: 900, minHeight: 600, title: 'Render Studio · AnimasiKita', backgroundColor: '#f4f1ec',
@@ -240,5 +318,6 @@ app.whenReady().then(createWindow);
 app.on('window-all-closed', () => {
   if (job) killTree(job.p);
   if (agentJob) killTree(agentJob.p);
+  if (preview) preview.server.close();
   app.quit();
 });

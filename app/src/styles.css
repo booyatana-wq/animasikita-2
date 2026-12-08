@@ -84,3 +84,39 @@ textarea { flex: 1; min-width: 300px; resize: vertical; line-height: 1.4; }
 .checks td:first-child { white-space: nowrap; }
 .checks td:last-child { word-break: break-all; }
 .setup-sheet .sheet-foot .mono { margin-right: auto; }
+
+/* sidebar tabs: Film | Aset Library */
+.side-tabs { position: sticky; top: -10px; z-index: 2; background: var(--bg); padding: 2px 0 6px; }
+.side-tabs button { flex: 1; }
+
+/* Aset Library */
+.lib { display: flex; flex-direction: column; gap: 8px; }
+.lib-filters { display: flex; flex-direction: column; gap: 6px; }
+.lib-cats { flex-wrap: wrap; }
+.lib-cats button { padding: 3px 9px; font-size: 12px; }
+.lib-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lib-item { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px; text-align: left; border-radius: 10px; }
+.lib-item img, .lib-ph { width: 100%; aspect-ratio: 1; border-radius: 7px; object-fit: cover; background: #ece6dc; display: grid; place-items: center; color: var(--mute); font-weight: 700; }
+.lib-label { font-size: 12px; font-weight: 600; line-height: 1.2; }
+.lib-meta { font-size: 10px; line-height: 1.2; }
+
+/* Preview */
+.preview { display: flex; gap: 16px; align-items: flex-start; }
+.pv-stage { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.pv-frame { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #e6e4e1; }
+.pv-frame iframe { border: 0; transform-origin: 0 0; display: block; pointer-events: none; }
+.pv-none { width: 270px; height: 480px; display: grid; place-items: center; padding: 18px; text-align: center; }
+.pv-controls { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.pv-group { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
+.pv-slider { display: grid; grid-template-columns: 130px 1fr 64px; align-items: center; gap: 8px; }
+.pv-slider input[type=range] { width: 100%; }
+.pv-slider button { justify-self: start; }
+.pv-val { text-align: right; }
+.pv-assets { display: flex; flex-wrap: wrap; gap: 4px; }
+.pv-assets button { font-size: 12px; padding: 3px 8px; }
+.pv-assets button.on { border-color: var(--accent); }
+.pv-stat .ok { color: #2f7a3a; }
+/* a quiet ring in the frame's corner while a frame renders */
+.spin { position: absolute; top: 8px; right: 8px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(28, 22, 18, .15);
+  border-top-color: var(--accent); animation: spin .7s linear infinite; background: rgba(255, 253, 249, .6); }
+@keyframes spin { to { transform: rotate(360deg); } }

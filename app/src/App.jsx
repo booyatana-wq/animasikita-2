@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Preview } from './Preview.jsx';
+import { AssetLibrary } from './AssetLibrary.jsx';
 
 const api = window.studio;
 const fmtDur = s => (s == null ? '–' : `${Math.round(s * 10) / 10} dtk`);
@@ -17,7 +19,7 @@ function CoverageBadge({ c }) {
 
 function FilmList({ films, sel, onSel, loading }) {
   return (
-    <aside className="list">
+    <>
       <div className="list-head">Film <span className="muted">{loading ? 'memuat…' : `${films.length} di films/`}</span></div>
       {films.map(f => (
         <button key={f.id} className={`film ${sel === f.id ? 'on' : ''}`} onClick={() => onSel(f.id)} data-testid={`film-${f.id}`}>
@@ -27,7 +29,7 @@ function FilmList({ films, sel, onSel, loading }) {
         </button>
       ))}
       {!loading && !films.length && <p className="muted pad">Tidak ada folder di films/ yang punya build.sh.</p>}
-    </aside>
+    </>
   );
 }
 
@@ -174,7 +176,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   );
 }
 
-function Detail({ film, running, onRun, onStop, log, exit, defaultPreset }) {
+function Detail({ film, running, onRun, onStop, log, exit, defaultPreset, previewOn, onPreview, previewRef, catalog }) {
   const [voice, setVoice] = useState('elevenlabs');
   const [preset, setPreset] = useState(film.preset || defaultPreset || 'final');
   useEffect(() => { setPreset(film.preset || defaultPreset || 'final'); }, [film.id]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -199,8 +201,11 @@ function Detail({ film, running, onRun, onStop, log, exit, defaultPreset }) {
         <div className="actions">
           <button onClick={() => api.open(film.id, 'mp4')} disabled={!rep?.mp4} data-testid="open-mp4">Open MP4</button>
           <button onClick={() => api.open(film.id, 'folder')} data-testid="open-folder">Open folder</button>
+          <button className={previewOn ? 'on' : ''} onClick={() => onPreview(!previewOn)} data-testid="open-preview">{previewOn ? 'Tutup preview' : 'Preview'}</button>
         </div>
       </header>
+
+      {previewOn && <Preview key={film.id} ref={previewRef} film={film} catalog={catalog} building={running === film.id} />}
 
       <div className="card controls">
         <div className="seg" role="radiogroup" aria-label="voice">
@@ -318,10 +323,13 @@ function Studio({ onSetup }) {
   const [showSettings, setShowSettings] = useState(false), [key, setKey] = useState(null);
   const [view, setView] = useState('film'), [defaults, setDefaults] = useState(null), [auth, setAuth] = useState(null);
   const [agent, setAgent] = useState(null), [agentLog, setAgentLog] = useState(''), [agentExit, setAgentExit] = useState(null);
+  const [side, setSide] = useState('films'), [catalog, setCatalog] = useState(null), [previewOn, setPreviewOn] = useState(false);
+  const previewRef = useRef(null);
 
   const reload = () => api.listFilms().then(f => { setFilms(f); setLoading(false); setSel(s => s ?? f[0]?.id ?? null); });
   useEffect(() => {
     reload(); api.running().then(setRunning); api.keyPresent().then(setKey);
+    api.assetsList().then(c => setCatalog(c.ok ? c : null));
     api.getSettings().then(setDefaults); api.agentAuth().then(setAuth); api.agentRunning().then(setAgent);
     const offALog = api.onAgentLog(chunk => setAgentLog(l => (l + chunk).slice(-MAX_LOG)));
     const offAExit = api.onAgentExit(x => { setAgent(null); setAgentExit(x); reload(); });
@@ -347,6 +355,14 @@ function Studio({ onSetup }) {
     if (r.ok) setAgent(r.slug); return r;
   };
   const busyAny = running || (agent ? `agent:${agent}` : null);
+  // an asset from the library goes into the open film through its preview (opened first when it is closed)
+  const insertAsset = async entry => {
+    if (!film) return { ok: false, error: 'Pilih film dulu (tab Film).' };
+    setView('film'); setPreviewOn(true);
+    for (let i = 0; i < 100 && !previewRef.current; i++) await new Promise(r => setTimeout(r, 50));
+    if (!previewRef.current) return { ok: false, error: 'Preview tidak terbuka' };
+    try { return { ok: true, ...(await previewRef.current.insert(entry)) }; } catch (e) { return { ok: false, error: e.message }; }
+  };
 
   return (
     <div className="app">
@@ -361,9 +377,17 @@ function Studio({ onSetup }) {
         </div>
       </div>
       <div className="body">
-        <FilmList films={films} sel={sel} onSel={id => { setSel(id); setView('film'); }} loading={loading} />
+        <aside className="list">
+          <div className="side-tabs seg" role="tablist">
+            <button className={side === 'films' ? 'on' : ''} onClick={() => setSide('films')} data-testid="side-films">Film</button>
+            <button className={side === 'assets' ? 'on' : ''} onClick={() => setSide('assets')} data-testid="side-assets">Aset Library</button>
+          </div>
+          {side === 'films' ? <FilmList films={films} sel={sel} onSel={id => { setSel(id); setView('film'); }} loading={loading} />
+            : <AssetLibrary catalog={catalog} film={view === 'film' ? film : null} onInsert={insertAsset} />}
+        </aside>
         {view === 'wizard' && defaults ? <Wizard defaults={defaults} auth={auth} running={agent} log={agentLog} exit={agentExit} onCreate={createFilm} onResume={resumeFilm} onStop={() => api.stopAgent()} onOpenFilm={id => { setSel(id); setView('film'); }} />
-          : film ? <Detail film={film} running={busyAny} onRun={run} onStop={() => api.stopBuild()} log={log} exit={exit} defaultPreset={defaults?.defaultPreset} />
+          : film ? <Detail film={film} running={busyAny} onRun={run} onStop={() => api.stopBuild()} log={log} exit={exit} defaultPreset={defaults?.defaultPreset}
+              previewOn={previewOn} onPreview={setPreviewOn} previewRef={previewRef} catalog={catalog} />
           : <section className="detail muted pad">Pilih film.</section>}
       </div>
       {showSettings && <Settings onSetup={() => { setShowSettings(false); onSetup(); }} onClose={() => { setShowSettings(false); api.keyPresent().then(setKey); api.getSettings().then(setDefaults); api.agentAuth().then(setAuth); }} />}

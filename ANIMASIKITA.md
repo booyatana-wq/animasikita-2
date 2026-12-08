@@ -136,6 +136,7 @@ npm test             # unit: parsing coverage, discovery film, env build, ffprob
 npm run e2e          # smoke: app terbuka, kafekita terdaftar, Run build VOICE_ONLY dari cache (0 kredit); screenshot di app/e2e/out/
 npm run e2e:wizard   # wizard New Film dengan agent tiruan (e2e/fake-claude.mjs): tanpa Claude, tanpa ElevenLabs, 0 kredit; app/e2e/out/wizard/
 npm run e2e:topics   # "Buatkan 3 topik" dengan CLI tiruan: 0 kredit; app/e2e/out/topics/
+npm run e2e:preview  # preview real-time + Aset Library pada kafekita (tanpa build, 0 kredit); app/e2e/out/preview/
 npm run dist         # installer + portable Windows (lihat "Install di laptop")
 npm run e2e:installed  # sesudah dist: install senyap, first-run, daftar film, settings; app/e2e/out/installed/
 ```
@@ -152,6 +153,49 @@ npm run e2e:installed  # sesudah dist: install senyap, first-run, daftar film, s
   - `npm run e2e` memakai `STUDIO_NO_KEY=1`, jadi tes tidak bisa memakai kredit. Bila ada baris yang belum ada di cache, build gagal, bukan memanggil API.
 
 **Catatan desain: langkah kreatif sengaja tetap dijalankan agent.** Brief, treatment, naskah, look, figur, storyboard dan perbaikan setelah review membutuhkan penilaian dan percakapan (AGENTS.md, DIRECTOR.md), jadi tidak dibuat tombolnya. Render Studio hanya mengulang apa yang sudah diputuskan: build ulang, ganti mesin suara, cek coverage, buka hasil. Bila sebuah build gagal karena keputusan kreatif (naskah terlalu tipis, Whisper salah dengar, timeline tidak muat), perbaikannya kembali ke agent.
+
+### Preview real-time & Aset Library
+
+Di detail film, tombol **Preview** membuka halaman film itu sendiri di dalam panel (iframe, server lokal `127.0.0.1` dari `core/render/serve.mjs`), lalu merender satu frame setiap kali ada perubahan. Halaman tidak pernah dimuat ulang.
+
+- **Kontrol:** waktu (detik), kamera (zoom ×, azimut dan elevasi dalam derajat, mengorbit target kamera film) dan cahaya (intensitas matahari dan langit, warna matahari; **asli** mengembalikan warna film). **Reset** mengembalikan semuanya ke bawaan.
+- **Alur input:** slider → debounce 50 ms → satu render; selama sebuah frame dirender, hanya permintaan terbaru yang menunggu (`app/src/debounce.js`). Spinner kecil tampil selama render, dan waktu render frame terakhir tampil di sebelahnya.
+- **Tersimpan:** nilai disimpan ke `films/<id>/studio/scene.json` (debounce 400 ms, ditulis utuh lewat file sementara). Semua render membaca file yang sama: video, still dan readcheck. File bawaan tidak mengubah apa pun; still t=20 dengan dan tanpa hook identik (PSNR inf) untuk kafekita dan kenapa-petani-miskin. Penulisan ditolak selama film itu sedang di-build.
+- **Aset Library** (tab **Aset** di sidebar): grid thumbnail props, people dan world dari `app/preview/catalog.json`, dengan filter gaya (KafeKita Flat / Doodle Cerita) dan kategori.
+  - Setiap aset dibangun oleh factory di `styles/<gaya>/engine/`. Folder `styles/` tidak diubah.
+  - Thumbnail dirender sekali per gaya di jendela tersembunyi (`app/preview/thumbs.html`) lalu disimpan di `<userData>/thumbs/`.
+  - Klik aset → aset masuk ke film yang terbuka pada detik preview saat itu, di tanah di bawah target kamera.
+  - Aset dari gaya lain diskalakan menurut tinggi orang di kedua gaya (`size` di katalog: KafeKita Flat 0.126, Doodle Cerita 1.6).
+  - Aset bisa digeser (x, z), diputar, diskalakan dan dihapus dari panel preview.
+- **Batas** (`app/electron/lib/scene.cjs`):
+
+  | Nilai | Batas |
+  |---|---|
+  | zoom | 0.4–2.5 |
+  | azimut | ±180° |
+  | elevasi | ±60° |
+  | matahari, langit | 0–3 |
+  | putar | ±360° |
+  | skala | 0.001–100 |
+  | aset per film | 200 |
+
+  Nilai di luar batas dipotong, dan aset yang tidak ada di katalog dibuang.
+- **Film yang ikut:** film mengaktifkan preview dengan dua baris di `src/main.js`, sesudah `makePost`:
+  ```js
+  const studio = await import('/app/preview/studio-hook.js').then(m => m.attach({ world, ctx, rig, camera, sun, post, applyAt }));
+  ```
+  dan `studio.cam(tg);` di `applyAt`, tepat sesudah `rig.apply`. Saat ini kafekita dan kenapa-petani-miskin sudah memakainya.
+- **Kecepatan:** diukur oleh `npm run e2e:preview` di laptop ini, dengan GPU ikut dihitung (sinkron lewat `readPixels`). Selama preview, halaman merender di 50% resolusi film (540×960) dengan peta bayangan 2048 dan sub-frame 1. Panel memang menampilkannya di ¼ ukuran, dan radius DOF ikut diskalakan.
+
+  | Perubahan | Render | Input → frame (termasuk debounce 50 ms) |
+  |---|---|---|
+  | kamera / cahaya | ±43 ms | ±100 ms |
+  | lompat waktu (t=20) | ±185 ms | ±245 ms |
+
+  Lompatan waktu lebih lambat karena film mengunggah ulang tekstur kanvas kartunya (dicetak 3,4×). Sesudah halaman siap, preview merender satu frame setiap 2 detik film supaya semua shader terkompilasi sebelum kontrol dipakai.
+- **Tes:**
+  - `test/scene.test.mjs` menguji insert aset, id, skala lintas gaya, clamp, update/remove/view, file, dan katalog (setiap factory benar-benar diekspor engine-nya).
+  - `test/debounce.test.mjs` menguji debounce 50 ms dan runner latest-only.
 
 ### Install di laptop
 

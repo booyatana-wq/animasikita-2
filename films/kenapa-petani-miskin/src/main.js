@@ -26,10 +26,13 @@ const caps = makeSubs(F.VO, F.END, { mode: 'karaoke' });
 const post = makePost(renderer, scene, camera, 1080, 1920);
 post.grade.uniforms.amt.value = .14; post.grade.uniforms.warm.value = .1; post.grade.uniforms.lift.value.set(.004, .003, .002); post.grade.uniforms.contrast.value = .08; post.grade.uniforms.sat.value = 1.08;
 post.bloom.strength = .08; post.bloom.threshold = 1.2;
+// Render Studio (app/preview/studio-hook.js): studio/scene.json's camera offset, light and Aset Library props; the default file changes nothing
+const studio = await import('/app/preview/studio-hook.js').then(m => m.attach({ world, ctx, rig, camera, sun, post, applyAt }));
 
 function applyAt(t, jx, jy) {
   update(t);
   const { tg, d } = rig.apply(t, jx, jy);
+  studio.cam(tg);
   camera.updateMatrixWorld(); update.after?.(camera, t);
   sky.position.copy(camera.position);
   const hs = Math.min(26, Math.max(2.5, d * .9));

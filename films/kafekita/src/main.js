@@ -22,10 +22,13 @@ const caps = makeSubs(F.VO, F.END);
 const post = makePost(renderer, scene, camera, 1080, 1920);
 post.grade.uniforms.amt.value = .12; post.grade.uniforms.warm.value = .04; post.grade.uniforms.lift.value.set(0, 0, 0); post.grade.uniforms.contrast.value = .1; post.grade.uniforms.sat.value = 1.1;
 post.bloom.strength = .12; post.bloom.threshold = 1.1;
+// Render Studio (app/preview/studio-hook.js): studio/scene.json's camera offset, light and Aset Library props; the default file changes nothing
+const studio = await import('/app/preview/studio-hook.js').then(m => m.attach({ world, ctx, rig, camera, sun, post, applyAt }));
 
 function applyAt(t, jx, jy) {
   update(t);
   const { tg, d } = rig.apply(t, jx, jy);
+  studio.cam(tg);
   sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(SUNDIR, 4);
   const hs = Math.min(4, Math.max(.35, d * 1.1));
   Object.assign(sun.shadow.camera, { left: -hs, right: hs, top: hs, bottom: -hs, near: .1, far: 10 }); sun.shadow.camera.updateProjectionMatrix();

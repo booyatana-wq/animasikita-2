@@ -12,6 +12,7 @@
     "e2e": "vite build && node e2e/smoke.mjs",
     "e2e:wizard": "vite build && node e2e/wizard-stub.mjs",
     "e2e:topics": "vite build && node e2e/topics.mjs",
+    "e2e:preview": "vite build && node e2e/preview.mjs",
     "icon": "electron scripts/make-icon.cjs",
     "dist": "vite build && electron scripts/make-icon.cjs && electron-builder --win --x64 --publish never",
     "e2e:installed": "node e2e/installed.mjs"
@@ -36,6 +37,7 @@
     "files": [
       "electron/**/*",
       "renderer/**/*",
+      "preview/catalog.json",
       "package.json"
     ],
     "asar": true,

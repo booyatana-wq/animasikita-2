@@ -29,4 +29,13 @@ contextBridge.exposeInMainWorld('studio', {
   setupStatus: dir => ipcRenderer.invoke('setup:status', dir),
   setupPick: () => ipcRenderer.invoke('setup:pick'),
   setupSave: dir => ipcRenderer.invoke('setup:save', dir),
+  // Preview and Aset Library: the film by id, the asset by its catalog id; the scene file is resolved in the main process
+  previewOpen: id => ipcRenderer.invoke('preview:open', id),
+  sceneGet: id => ipcRenderer.invoke('scene:get', id),
+  sceneInsert: (id, req) => ipcRenderer.invoke('scene:insert', id, req),
+  sceneUpdate: (id, assetId, patch) => ipcRenderer.invoke('scene:update', id, assetId, patch),
+  sceneRemove: (id, assetId) => ipcRenderer.invoke('scene:remove', id, assetId),
+  sceneView: (id, view) => ipcRenderer.invoke('scene:view', id, view),
+  assetsList: () => ipcRenderer.invoke('assets:list'),
+  assetThumbs: style => ipcRenderer.invoke('assets:thumbs', style),
 });

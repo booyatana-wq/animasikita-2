@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "camera": {
+  "zoom": 1,
+  "az": 0,
+  "el": 0
+ },
+ "light": {
+  "sun": 1,
+  "hemi": 1,
+  "color": ""
+ },
+ "assets": []
+}
