@@ -75,3 +75,12 @@ textarea { flex: 1; min-width: 300px; resize: vertical; line-height: 1.4; }
 .topic-opt .t { flex: 1; }
 .topics-foot, .topics-err { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .topics-err { margin-left: 88px; justify-content: flex-start; }
+/* first-run setup */
+.setup { height: 100vh; display: grid; place-items: center; background: var(--bg, #f4f1ec); }
+.setup-sheet { width: 760px; }
+.setup-sheet .field input { flex: 1; }
+.checks { width: 100%; border-collapse: collapse; font-size: 13px; }
+.checks td { padding: 6px 8px; border-top: 1px solid rgba(0,0,0,.06); vertical-align: middle; }
+.checks td:first-child { white-space: nowrap; }
+.checks td:last-child { word-break: break-all; }
+.setup-sheet .sheet-foot .mono { margin-right: auto; }

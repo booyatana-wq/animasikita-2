@@ -26,8 +26,16 @@ try {
   await win.setViewportSize({ width: 1240, height: 820 }).catch(() => {});
   step('app opens', (await win.title()).includes('Render Studio'), await win.title());
 
+  // a fresh profile has no settings.json: the first-run setup comes first; the dev app suggests the repo it sits in
+  await win.getByTestId('check-repo').waitFor({ timeout: 30000 });
+  await win.waitForFunction(() => !document.querySelector('[data-testid="setup-save"]')?.disabled, null, { timeout: 30000 });
+  step('first run: setup screen, repo found', true, (await win.getByTestId('check-repo').innerText()).replace(/\s+/g, ' '));
+  await win.getByTestId('setup-save').click();
+
   const item = win.getByTestId(`film-${FILM}`);
   await item.waitFor({ timeout: 30000 });
+  const saved = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
+  step('setup saved repoRoot in settings.json', path.resolve(saved.repoRoot) === path.resolve(appDir, '..'), saved.repoRoot);
   step(`${FILM} is listed`, await item.isVisible(), (await item.innerText()).replace(/\s+/g, ' '));
   await win.getByTestId('coverage-badge').first().waitFor({ timeout: 30000 });
   await win.screenshot({ path: path.join(out, '1-main.png') });

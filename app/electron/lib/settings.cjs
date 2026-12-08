@@ -1,4 +1,4 @@
-// Settings in <userData>/settings.json: ElevenLabs voice id and speed, the Git Bash path, the Claude Code CLI path and the wizard's
+// Settings in <userData>/settings.json: the library folder (repoRoot, absolute), ElevenLabs voice id and speed, the Git Bash path, the Claude Code CLI path and the wizard's
 // defaults (style, preset, agent timeout, agent model, the TUJUAN KONTEN last chosen per style). Never a key.
 const fs = require('fs');
 const path = require('path');
@@ -10,12 +10,13 @@ const MODELS = [
   { id: 'claude-haiku-5-5', label: 'Haiku (sangat hemat)' },
   { id: 'claude-opus-5-5', label: 'Opus (kuat, untuk look baru)' },
 ];
-const DEFAULTS = { voiceId: '2lcxSPWqG78QhJnKPyMX', speed: 1.1, bashPath: '', cliPath: '', defaultStyle: 'kafekita-flat', defaultPreset: 'draft', agentTimeoutMin: 180, agentModel: MODELS[0].id, genreByStyle: {} };
+const DEFAULTS = { repoRoot: '', voiceId: '2lcxSPWqG78QhJnKPyMX', speed: 1.1, bashPath: '', cliPath: '', defaultStyle: 'kafekita-flat', defaultPreset: 'draft', agentTimeoutMin: 180, agentModel: MODELS[0].id, genreByStyle: {} };
 
 function clean(s) {
   const out = { ...DEFAULTS };
   if (s && typeof s.voiceId === 'string' && /^[A-Za-z0-9]{0,64}$/.test(s.voiceId.trim())) out.voiceId = s.voiceId.trim();
   if (s && s.speed !== undefined && s.speed !== '') { const v = Number(s.speed); if (Number.isFinite(v) && v >= .7 && v <= 1.2) out.speed = Math.round(v * 100) / 100; }
+  if (s && typeof s.repoRoot === 'string' && (s.repoRoot.trim() === '' || path.isAbsolute(s.repoRoot.trim()))) out.repoRoot = s.repoRoot.trim();
   if (s && typeof s.bashPath === 'string') out.bashPath = s.bashPath.trim();
   if (s && typeof s.cliPath === 'string') out.cliPath = s.cliPath.trim();
   if (s && typeof s.defaultStyle === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(s.defaultStyle)) out.defaultStyle = s.defaultStyle;
@@ -39,4 +40,6 @@ function saveSettings(dir, s) {
   return c;
 }
 
-module.exports = { loadSettings, saveSettings, clean, DEFAULTS, MODELS };
+const settingsExists = dir => fs.existsSync(path.join(dir, 'settings.json'));
+
+module.exports = { loadSettings, saveSettings, settingsExists, clean, DEFAULTS, MODELS };

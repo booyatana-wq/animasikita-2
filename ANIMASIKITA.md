@@ -112,6 +112,8 @@ npm test             # unit: parsing coverage, discovery film, env build, ffprob
 npm run e2e          # smoke: app terbuka, kafekita terdaftar, Run build VOICE_ONLY dari cache (0 kredit); screenshot di app/e2e/out/
 npm run e2e:wizard   # wizard New Film dengan agent tiruan (e2e/fake-claude.mjs): tanpa Claude, tanpa ElevenLabs, 0 kredit; app/e2e/out/wizard/
 npm run e2e:topics   # "Buatkan 3 topik" dengan CLI tiruan: 0 kredit; app/e2e/out/topics/
+npm run dist         # installer + portable Windows (lihat "Install di laptop")
+npm run e2e:installed  # sesudah dist: install senyap, first-run, daftar film, settings; app/e2e/out/installed/
 ```
 
 - **Daftar film:** setiap folder di `films/` yang punya `build.sh`. Untuk tiap film ditampilkan judul (dari `TREATMENT.md`), durasi (`out/events.json`), coverage terakhir (lewat `tools/narration_coverage.py`, hanya membaca, tidak pernah strict) dan MP4 terbaru.
@@ -126,6 +128,47 @@ npm run e2e:topics   # "Buatkan 3 topik" dengan CLI tiruan: 0 kredit; app/e2e/ou
   - `npm run e2e` memakai `STUDIO_NO_KEY=1`, jadi tes tidak bisa memakai kredit. Bila ada baris yang belum ada di cache, build gagal, bukan memanggil API.
 
 **Catatan desain: langkah kreatif sengaja tetap dijalankan agent.** Brief, treatment, naskah, look, figur, storyboard dan perbaikan setelah review membutuhkan penilaian dan percakapan (AGENTS.md, DIRECTOR.md), jadi tidak dibuat tombolnya. Render Studio hanya mengulang apa yang sudah diputuskan: build ulang, ganti mesin suara, cek coverage, buka hasil. Bila sebuah build gagal karena keputusan kreatif (naskah terlalu tipis, Whisper salah dengar, timeline tidak muat), perbaikannya kembali ke agent.
+
+### Install di laptop
+
+Render Studio bisa dipasang sebagai aplikasi Windows biasa ("AnimasiKita Studio", ikon di Desktop dan Start Menu). Yang dipasang hanya **jendelanya**; pipeline tetap di folder repo ini.
+
+**Membangun installer:**
+
+```powershell
+cd C:\Project\AnimasiKita-2.0\app
+npm install
+npm run dist
+```
+
+`npm run dist` menjalankan `vite build` (ke `app/renderer/`), membuat ikon, lalu electron-builder. Hasilnya ada di `app/dist/` (di-ignore git, jangan di-commit):
+
+| File | Isi |
+|---|---|
+| `AnimasiKita-Studio-Setup-<versi>-x64.exe` | installer NSIS per user (tanpa admin). Folder bisa dipilih; default `%LOCALAPPDATA%\Programs\AnimasiKita Studio\`. Shortcut Desktop dan Start Menu dibuat. |
+| `AnimasiKita-Studio-<versi>-portable-x64.exe` | satu exe tanpa install. Saat dibuka, isinya dibongkar dulu ke folder temp. |
+| `win-unpacked\AnimasiKita Studio.exe` | versi tanpa installer, untuk cek cepat |
+
+- **Ikon:** sumbernya `app/build/icon.svg` (kotak membulat amber, cangkir, tanda QR). `npm run icon` menggambar ulang `build/icon.ico` (16–256 px) dan `build/icon.png` lewat Chromium milik Electron, tanpa library gambar tambahan.
+- **Belum ditandatangani:** saat pertama dijalankan, Windows SmartScreen bisa menampilkan "Windows protected your PC". Pilih **More info → Run anyway**.
+
+**First run:** bila `settings.json` belum ada, atau folder repo yang tersimpan tidak valid, aplikasi membuka layar setup.
+- Pilih folder repo. Defaultnya `C:\Project\AnimasiKita-2.0`. Folder dianggap repo bila punya `core/render/video.mjs`, `styles/` dan `tools/with_el_key.sh`.
+- Layar setup juga mengecek: Claude Code CLI dan status login-nya, kunci ElevenLabs (hanya ada/tidak ada), Git Bash, Node.js, ffmpeg dan `.venv` di repo. Hanya folder repo yang wajib; yang lain diperiksa lagi saat build atau agent dijalankan.
+- Pilihan disimpan sebagai `repoRoot` (path absolut) di `%APPDATA%\animasikita-render-studio\settings.json`. Itu file yang **sama** dengan `npm run dev`, jadi Voice ID, speed, Bash, CLI, model dan genre per style ikut terbawa, tanpa salinan kedua.
+- Folder repo bisa diganti kapan saja lewat **Settings → Folder repo → Ganti / cek…**.
+- Aplikasi yang terpasang memanggil semua pipeline (`build.sh`, `tools/`, agent `claude`) dengan `cwd` = `repoRoot`, tidak pernah relatif terhadap lokasi exe.
+- Di mode dev, folder di atas `app/` dipakai bila `repoRoot` belum diisi. `ANIMASIKITA_ROOT` (dipakai tes) selalu menang.
+
+**Update:**
+- Pipeline, style dan film: cukup `git pull` di repo. Aplikasi membaca semuanya langsung dari sana, jadi tidak perlu install ulang.
+- Jendela Render Studio (`app/`): jalankan `npm run dist` lagi dan pasang installer baru di atas yang lama. Settings tetap, karena tinggal di `%APPDATA%`, bukan di folder program. Naikkan `version` di `app/package.json` supaya nama file installer berbeda.
+
+**Batasan:**
+- Pipeline dan repo tetap terpisah dari aplikasi. Laptop tetap butuh repo ini, Git Bash, Node.js, ffmpeg, `.venv` (lihat `setup.sh deps`) dan Claude Code CLI yang sudah login. Installer tidak memasang semua itu.
+- Kunci ElevenLabs tetap hanya di env user. Aplikasi tidak pernah menyimpannya.
+- Hanya Windows x64. Tidak ada auto-update; installer belum ditandatangani.
+- Uninstall lewat Settings Windows → Apps → AnimasiKita Studio. `settings.json` di `%APPDATA%` tidak ikut terhapus.
 
 ### Wizard "New Film"
 

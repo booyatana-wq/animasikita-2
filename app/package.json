@@ -11,15 +11,65 @@
     "test": "vitest run",
     "e2e": "vite build && node e2e/smoke.mjs",
     "e2e:wizard": "vite build && node e2e/wizard-stub.mjs",
-    "e2e:topics": "vite build && node e2e/topics.mjs"
+    "e2e:topics": "vite build && node e2e/topics.mjs",
+    "icon": "electron scripts/make-icon.cjs",
+    "dist": "vite build && electron scripts/make-icon.cjs && electron-builder --win --x64 --publish never",
+    "e2e:installed": "node e2e/installed.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "playwright-core": "^1.65.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "id.my.animasikita.studio",
+    "productName": "AnimasiKita Studio",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "AnimasiKita Studio"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AnimasiKita Studio",
+      "artifactName": "AnimasiKita-Studio-Setup-${version}-x64.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "AnimasiKita-Studio-${version}-portable-x64.${ext}"
+    }
   }
 }

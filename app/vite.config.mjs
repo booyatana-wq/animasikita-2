@@ -12,7 +12,7 @@ const csp = {
 export default defineConfig({
   base: './',
   plugins: [react(), csp],
-  build: { outDir: 'dist', emptyOutDir: true },
+  build: { outDir: 'renderer', emptyOutDir: true },   // the page; dist/ is electron-builder's (installer, portable)
   server: { port: 5199, strictPort: false },
   test: { include: ['test/**/*.test.{js,mjs,cjs}'], environment: 'node' },
 });

@@ -26,4 +26,7 @@ contextBridge.exposeInMainWorld('studio', {
   suggestTopics: form => ipcRenderer.invoke('topics:suggest', form),
   onAgentLog: on('agent:log'),
   onAgentExit: on('agent:exit'),
+  setupStatus: dir => ipcRenderer.invoke('setup:status', dir),
+  setupPick: () => ipcRenderer.invoke('setup:pick'),
+  setupSave: dir => ipcRenderer.invoke('setup:save', dir),
 });

@@ -228,7 +228,7 @@ function Detail({ film, running, onRun, onStop, log, exit, defaultPreset }) {
   );
 }
 
-function Settings({ onClose }) {
+function Settings({ onClose, onSetup }) {
   const [s, setS] = useState(null), [saved, setSaved] = useState(false), [auth, setAuth] = useState(null), [styles, setStyles] = useState([]);
   const check = () => { setAuth(null); api.agentAuth().then(setAuth); };
   useEffect(() => { api.getSettings().then(setS); check(); api.styles().then(m => setStyles(m.styles)); }, []);
@@ -255,14 +255,59 @@ function Settings({ onClose }) {
           {styles.map(x => <option key={x.slug} value={x.slug}>{x.personal ? '★ ' : ''}{x.name}</option>)}</select></label>
         <div className="field"><span className="k">Preset default</span><div className="seg">{['draft', 'final'].map(k => <button key={k} className={s.defaultPreset === k ? 'on' : ''} onClick={() => setS({ ...s, defaultPreset: k })}>{k === 'draft' ? 'Draft · SUBF 4' : 'Final · SUBF 10'}</button>)}</div></div>
         <label className="field"><span className="k">Batas waktu</span><input type="number" min="1" max="720" value={s.agentTimeoutMin} onChange={e => setS({ ...s, agentTimeoutMin: e.target.value })} data-testid="agent-timeout" /><span className="muted small">menit per run agent</span></label>
-        <div className="field"><span className="k">Library</span><span className="mono small">{s.root}</span></div>
+        <div className="field"><span className="k">Folder repo</span><span className="mono small" data-testid="settings-root">{s.root || 'belum dipilih'}</span><button onClick={onSetup} data-testid="settings-setup">Ganti / cek…</button></div>
         <div className="sheet-foot">{saved && <span className="ok">tersimpan</span>}<button onClick={onClose}>Tutup</button><button className="primary" onClick={save} data-testid="save-settings">Simpan</button></div>
       </div>
     </div>
   );
 }
 
+
+// First run (no settings.json yet, or no valid repo folder): pick the library folder and see what the machine has. Saves to the same
+// settings.json as dev mode; every pipeline path in the main process comes from this folder.
+function Setup({ initial, onDone, onCancel }) {
+  const [st, setSt] = useState(initial), [dir, setDir] = useState(initial.root || initial.candidate || initial.defaultRepo), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const check = async d => { setBusy(true); setErr(''); setSt(await api.setupStatus(d)); setBusy(false); };
+  const pick = async () => { const d = await api.setupPick(); if (d) { setDir(d); check(d); } };
+  const save = async () => { setBusy(true); const r = await api.setupSave(dir); setBusy(false); if (r.ok) onDone(r.status); else { setErr(r.error); setSt(r.status); } };
+  const repoOk = st.checks.find(c => c.id === 'repo')?.ok;
+  return (
+    <div className="setup" data-testid="setup">
+      <div className="sheet setup-sheet">
+        <h2>Selamat datang di AnimasiKita Studio</h2>
+        <p className="muted">Studio ini memakai pipeline di folder repo AnimasiKita (core/, styles/, films/, tools/). Pilih foldernya sekali; pilihan disimpan di settings.json yang sama dengan mode dev.</p>
+        <label className="field"><span className="k">Folder repo</span>
+          <input className="mono" value={dir} onChange={e => setDir(e.target.value)} onBlur={() => check(dir)} data-testid="setup-dir" />
+          <button onClick={pick} disabled={busy} data-testid="setup-pick">Pilih…</button>
+          <button onClick={() => check(dir)} disabled={busy} data-testid="setup-check">Cek</button></label>
+        <table className="checks" data-testid="setup-checks"><tbody>
+          {st.checks.map(c => (
+            <tr key={c.id} data-testid={`check-${c.id}`}><td>{c.label}</td>
+              <td><span className={`badge ${c.ok ? 'pass' : c.id === 'repo' ? 'fail' : 'warn'}`}>{c.ok ? 'ok' : c.id === 'repo' ? 'belum' : 'cek'}</span></td>
+              <td className="muted small mono">{c.detail}</td></tr>))}
+        </tbody></table>
+        <p className="muted small">Hanya folder repo yang wajib. Yang lain boleh menyusul: build, suara dan agent memeriksanya lagi saat dijalankan. Kunci ElevenLabs hanya dibaca sebagai status (ada/tidak).</p>
+        <div className="sheet-foot">
+          <span className="muted small mono">{st.userData}\settings.json</span>
+          {err && <span className="warn-t small" data-testid="setup-error">{err}</span>}
+          {onCancel && <button onClick={onCancel}>Batal</button>}
+          <button className="primary" onClick={save} disabled={busy || !repoOk} data-testid="setup-save">Simpan & mulai</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  // gen: a new Studio after setup saves, so every list (films, styles, settings) is read again from the chosen repo
+  const [setupSt, setSetupSt] = useState(null), [setupOpen, setSetupOpen] = useState(false), [gen, setGen] = useState(0);
+  useEffect(() => { api.setupStatus().then(s => { setSetupSt(s); setSetupOpen(s.needed); }); }, []);
+  if (!setupSt) return <div className="app" />;
+  if (setupOpen) return <Setup initial={setupSt} onDone={s => { setSetupSt(s); setSetupOpen(false); setGen(g => g + 1); }} onCancel={setupSt.needed ? null : () => setSetupOpen(false)} />;
+  return <Studio key={gen} onSetup={() => api.setupStatus().then(s => { setSetupSt(s); setSetupOpen(true); })} />;
+}
+
+function Studio({ onSetup }) {
   const [films, setFilms] = useState([]), [loading, setLoading] = useState(true), [sel, setSel] = useState(null);
   const [running, setRunning] = useState(null), [log, setLog] = useState(''), [exit, setExit] = useState(null);
   const [showSettings, setShowSettings] = useState(false), [key, setKey] = useState(null);
@@ -316,7 +361,7 @@ export default function App() {
           : film ? <Detail film={film} running={busyAny} onRun={run} onStop={() => api.stopBuild()} log={log} exit={exit} defaultPreset={defaults?.defaultPreset} />
           : <section className="detail muted pad">Pilih film.</section>}
       </div>
-      {showSettings && <Settings onClose={() => { setShowSettings(false); api.keyPresent().then(setKey); api.getSettings().then(setDefaults); api.agentAuth().then(setAuth); }} />}
+      {showSettings && <Settings onSetup={() => { setShowSettings(false); onSetup(); }} onClose={() => { setShowSettings(false); api.keyPresent().then(setKey); api.getSettings().then(setDefaults); api.agentAuth().then(setAuth); }} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // Render Studio, main process: discovers films, runs a film's build.sh in Git Bash, streams its log, reports coverage and the MP4;
 // the New Film wizard hands a structured brief to a headless agent (Claude Code CLI on the user's subscription) and streams its log.
 // The renderer only ever names a film by id and an action; every path is resolved here.
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -9,18 +9,27 @@ const { discoverFilms, filmDir, latestMp4, duration, VO_DIR, ID } = require('./l
 const { runCoverage } = require('./lib/coverage.cjs');
 const { mediaReport } = require('./lib/media.cjs');
 const { findGitBash, readKey, keyPresent, buildEnv, scrub } = require('./lib/env.cjs');
-const { loadSettings, saveSettings, MODELS } = require('./lib/settings.cjs');
+const { loadSettings, saveSettings, settingsExists, MODELS } = require('./lib/settings.cjs');
+const setup = require('./lib/setup.cjs');
 const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
 const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
 const topics = require('./lib/topics.cjs');
 const G = require('./lib/genre.cjs');
 const { findClaude, command, agentEnv, authStatus, version, agentArgs, makeFormatter, sessionId, usageLimit } = require('./lib/agent.cjs');
 
-const ROOT = path.resolve(process.env.ANIMASIKITA_ROOT || path.join(__dirname, '..', '..'));   // the library: app/ sits in it
+// one profile for dev and the installed app: the dev name's folder, whatever the packaged productName ("AnimasiKita Studio") would pick
 if (process.env.STUDIO_USER_DATA) app.setPath('userData', path.resolve(process.env.STUDIO_USER_DATA));   // tests: a throwaway profile
+else app.setPath('userData', path.join(app.getPath('appData'), 'animasikita-render-studio'));
 
 let win = null, job = null, agentJob = null;                         // one build or one agent run at a time
 const settings = () => loadSettings(app.getPath('userData'));
+// the library (repo) every spawn runs in: an absolute path from settings.repoRoot (or the tests' ANIMASIKITA_ROOT); in dev the repo app/
+// sits in is the fallback, the packaged app has none (first-run setup asks). Never relative to __dirname once packaged.
+const DEV_ROOT = path.join(__dirname, '..', '..');
+let ROOT = null;
+const refreshRoot = () => (ROOT = setup.resolveRoot({ settings: settings(), packaged: app.isPackaged, devRoot: DEV_ROOT }));
+refreshRoot();
+const noRoot = () => (ROOT ? null : 'Folder repo AnimasiKita belum dipilih (Settings / setup)');
 const bashPath = () => settings().bashPath || findGitBash();
 const cliPath = () => settings().cliPath || findClaude();
 const busy = () => (job ? `build ${job.id}` : agentJob ? `agent ${agentJob.slug}` : null);
@@ -43,7 +52,7 @@ function listFilms() {
 }
 const strip = c => { if (!c) return c; const { raw, ...rest } = c; return rest; };
 
-ipcMain.handle('films:list', () => listFilms());
+ipcMain.handle('films:list', () => (ROOT ? listFilms() : []));
 ipcMain.handle('film:report', async (_e, id, voice, withMedia = true) => {
   const dir = filmDir(ROOT, id);
   const mp4 = latestMp4(dir);
@@ -59,6 +68,7 @@ ipcMain.handle('film:open', (_e, id, what) => {
 });
 
 ipcMain.handle('build:run', (e, id, opts) => {
+  if (noRoot()) return { ok: false, error: noRoot() };
   if (busy()) return { ok: false, error: `${busy()} is already running` };
   const dir = filmDir(ROOT, id);                                     // throws on an unknown id
   const bash = bashPath();
@@ -89,10 +99,11 @@ ipcMain.handle('settings:get', () => ({ ...settings(), detectedBash: findGitBash
 ipcMain.handle('agent:auth', () => { const cli = cliPath(); const a = authStatus(cli); return { cli: !!a.cli, loggedIn: a.loggedIn, subscription: a.subscription, ok: a.ok, version: a.cli ? version(cli) : null }; });
 
 // —— New Film wizard ——
-ipcMain.handle('styles:list', () => { const styles = discoverStyles(ROOT); return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES }; });
+ipcMain.handle('styles:list', () => { const styles = ROOT ? discoverStyles(ROOT) : []; return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES }; });
 const branchTaken = s => git('rev-parse', '--verify', '--quiet', `refs/heads/feat/film-${s}`) !== null;
-ipcMain.handle('wizard:slug', (_e, title) => uniqueSlug(ROOT, slugify(title), branchTaken));
+ipcMain.handle('wizard:slug', (_e, title) => (ROOT ? uniqueSlug(ROOT, slugify(title), branchTaken) : slugify(title)));
 ipcMain.handle('agent:create', (e, form) => {
+  if (noRoot()) return { ok: false, error: noRoot() };
   if (busy()) return { ok: false, error: `${busy()} is already running` };
   let v; try { v = validate(form, discoverStyles(ROOT)); } catch (err) { return { ok: false, error: err.message }; }
   const cli = cliPath();
@@ -108,6 +119,7 @@ ipcMain.handle('agent:create', (e, form) => {
 });
 // continue a run that stopped (Pro quota, timeout, Stop) in the same Claude session: the agent keeps its context and the film folder
 ipcMain.handle('agent:resume', (e, slug) => {
+  if (noRoot()) return { ok: false, error: noRoot() };
   if (busy()) return { ok: false, error: `${busy()} is already running` };
   if (typeof slug !== 'string' || !ID.test(slug)) return { ok: false, error: 'bad slug' };
   const rec = sessions()[slug] || {}, sess = rec.id, model = MODELS.some(m => m.id === rec.model) ? rec.model : null;
@@ -125,7 +137,7 @@ const sessions = () => { let all = {}; try { all = JSON.parse(fs.readFileSync(se
   for (const k of Object.keys(all)) if (typeof all[k] === 'string') all[k] = { id: all[k], done: false }; return all; };
 const setSession = (slug, patch) => { const all = sessions(); all[slug] = { ...(all[slug] || { done: false }), ...patch, at: Date.now() }; fs.mkdirSync(path.dirname(sessionsFile()), { recursive: true }); fs.writeFileSync(sessionsFile(), JSON.stringify(all, null, 1)); };
 // films whose agent run stopped before it finished: [{ slug, at, hasFolder }]
-ipcMain.handle('agent:pending', () => Object.entries(sessions()).filter(([s, v]) => !v.done && ID.test(s) && v.id)
+ipcMain.handle('agent:pending', () => !ROOT ? [] : Object.entries(sessions()).filter(([s, v]) => !v.done && ID.test(s) && v.id)
   .map(([slug, v]) => ({ slug, at: v.at || 0, hasFolder: fs.existsSync(path.join(ROOT, 'films', slug)) })).sort((a, b) => b.at - a.at));
 
 function runAgent(e, slug, args, input, banner, append) {
@@ -162,6 +174,7 @@ function runAgent(e, slug, args, input, banner, append) {
 // per call (no prompt, no answer text); the UI gets the three options or an error message.
 let topicsBusy = false;
 ipcMain.handle('topics:suggest', async (_e, form) => {
+  if (noRoot()) return { ok: false, options: [], error: noRoot() };
   if (topicsBusy) return { ok: false, options: [], error: 'Topik sedang dibuat.' };
   if (agentJob) return { ok: false, options: [], error: `agent ${agentJob.slug} sedang berjalan` };
   const f = form || {}, title = String(f.title || '').trim(), dur = Number(f.dur);
@@ -183,7 +196,32 @@ ipcMain.handle('topics:suggest', async (_e, form) => {
 });
 ipcMain.handle('agent:stop', () => { if (!agentJob) return false; killTree(agentJob.p); return true; });
 ipcMain.handle('agent:running', () => (agentJob ? agentJob.slug : null));
-ipcMain.handle('settings:save', (_e, s) => { const cur = settings(); return saveSettings(app.getPath('userData'), { ...cur, ...(s || {}), genreByStyle: { ...cur.genreByStyle, ...((s && s.genreByStyle) || {}) } }); });   // a partial save (the wizard's model, one style's genre) keeps the rest
+ipcMain.handle('settings:save', (_e, s) => {
+  const cur = settings(), next = { ...cur, ...(s || {}), genreByStyle: { ...cur.genreByStyle, ...((s && s.genreByStyle) || {}) } };
+  if (s && 'repoRoot' in s && !setup.isRepo(String(s.repoRoot || '').trim())) next.repoRoot = cur.repoRoot;   // never save a folder that is not the library
+  const out = saveSettings(app.getPath('userData'), next); refreshRoot(); return out;
+});
+
+// —— first-run setup: the library folder and what the machine has (booleans and versions only) ——
+const setupStatus = (dir = ROOT) => {
+  const cli = cliPath(), auth = cli && fs.existsSync(cli) ? authStatus(cli) : null;
+  return {
+    needed: setup.needsSetup({ settingsExists: settingsExists(app.getPath('userData')), root: ROOT }),
+    root: ROOT, candidate: dir || setup.DEFAULT_REPO, defaultRepo: setup.DEFAULT_REPO, packaged: app.isPackaged, userData: app.getPath('userData'),
+    checks: setup.checks(dir || setup.DEFAULT_REPO, { bash: bashPath(), cli: cli && fs.existsSync(cli) ? cli : null, auth, key: keyPresent() }),
+  };
+};
+ipcMain.handle('setup:status', (_e, dir) => setupStatus(typeof dir === 'string' && dir.trim() ? path.resolve(dir.trim()) : undefined));
+ipcMain.handle('setup:pick', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Pilih folder repo AnimasiKita', defaultPath: ROOT || setup.DEFAULT_REPO, properties: ['openDirectory'] });
+  return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+});
+ipcMain.handle('setup:save', (_e, dir) => {
+  const d = path.resolve(String(dir || '').trim() || setup.DEFAULT_REPO);
+  if (!setup.isRepo(d)) return { ok: false, error: `Bukan folder repo AnimasiKita (butuh ${setup.MARKERS.join(', ')}).`, status: setupStatus(d) };
+  saveSettings(app.getPath('userData'), { ...settings(), repoRoot: d }); refreshRoot();
+  return { ok: true, status: setupStatus() };
+});   // a partial save (the wizard's model, one style's genre) keeps the rest
 ipcMain.handle('settings:key', () => keyPresent());
 
 function createWindow() {
@@ -195,7 +233,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', ev => ev.preventDefault());
   if (process.env.STUDIO_DEV_URL) win.loadURL(process.env.STUDIO_DEV_URL);
-  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  else win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 }
 
 app.whenReady().then(createWindow);

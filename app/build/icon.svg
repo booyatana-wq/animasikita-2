@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- AnimasiKita Studio: an amber rounded square (the brand accent #e8890c) with a cream cup on a saucer and a QR corner mark.
+       Source of build/icon.ico: npm run icon (scripts/make-icon.cjs) rasterises this file at 16-256 px. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f29a1f"/><stop offset="1" stop-color="#d9780a"/></linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <!-- steam -->
+  <path d="M98 58c-10 12 10 20 0 34M128 50c-10 12 10 22 0 38" fill="none" stroke="#fff6e6" stroke-width="10" stroke-linecap="round" opacity=".9"/>
+  <!-- saucer -->
+  <rect x="44" y="186" width="152" height="18" rx="9" fill="#2a1d14"/>
+  <!-- cup body and handle -->
+  <path d="M60 104h120v34c0 30-24 50-60 50s-60-20-60-50z" fill="#fffdf9" stroke="#2a1d14" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M178 116h10a22 22 0 0 1 0 44h-14" fill="none" stroke="#2a1d14" stroke-width="10" stroke-linecap="round"/>
+  <!-- coffee line -->
+  <path d="M72 120h96" stroke="#8a4a1c" stroke-width="8" stroke-linecap="round"/>
+  <!-- QR finder mark, top right -->
+  <g fill="#2a1d14">
+    <rect x="166" y="34" width="54" height="54" rx="8"/>
+    <rect x="176" y="44" width="34" height="34" rx="4" fill="#fffdf9"/>
+    <rect x="185" y="53" width="16" height="16" rx="2"/>
+  </g>
+</svg>

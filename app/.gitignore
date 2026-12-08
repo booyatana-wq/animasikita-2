@@ -1,3 +1,7 @@
 node_modules/
 dist/
+renderer/
+build/icon.ico
+build/icon.png
+build/icon-*.png
 e2e/out/
