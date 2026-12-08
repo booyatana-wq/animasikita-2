@@ -34,6 +34,30 @@ Pemeriksa membaca `<folder suara>/timeline.json`. Durasi film diambil dari `--du
 
 `build.sh` KafeKita menjalankan pemeriksa ini setelah mix, sebelum render video. Contoh: `NARR_STRICT=1 TTS=elevenlabs sh films/kafekita/build.sh` berhenti di situ bila narasinya terlalu tipis.
 
+**Durasi dari WAV dan sinkron suara–gambar.**
+- Panjang tiap kalimat diambil dari WAV-nya sendiri (`<folder suara>/<id>.wav`), bukan dari `t1 − t0` di timeline. Timeline yang tidak cocok lagi dengan WAV dilaporkan sebagai `stale timeline`.
+- Setiap kalimat dibandingkan dengan **slot visual**-nya: `slot` di `timeline.json`. Di KafeKita, `audio/vo_timeline.py` menulisnya dari anchor adegan (`src/shots.js`): dari anchor kalimat itu sampai anchor kalimat berikutnya. Film tanpa `slot` memakai awal kalimat sampai awal kalimat berikutnya.
+- `delta = suara − slot`:
+  - `delta > +1,5 dtk` → **ERROR**: suara melewati gambarnya. Build berhenti (exit 1).
+  - `delta < −1,5 dtk` → **WARN**: gambar masih berjalan lama sesudah kalimatnya habis.
+- Pengaturan:
+  - `SYNC_MAX=1.5` mengubah batasnya.
+  - `SYNC_STRICT=1` membuat WARN juga menghentikan build.
+  - `SYNC_STRICT=0` hanya melapor, tanpa menghentikan build.
+- Render Studio selalu membacanya tanpa strict.
+
+**VO otomatis (KafeKita, `TTS=elevenlabs`).** `build.sh` menjalankan `audio/vo.py`:
+- Membaca dan memeriksa `vo/lines.json`.
+- Mengecek `ELEVENLABS_API_KEY`: ada atau tidak, dan formatnya. Nilainya tidak pernah dicetak.
+- Memanggil `core/tts/elevenlabs.py` ke `vo_el/`. Kalimat yang sudah ada di `vo_el/.cache` tidak butuh kunci dan tidak memakai kredit.
+- Mengekspor setiap kalimat ke `audio/vo/<id>.wav` (48 kHz, PCM 16-bit, mono) beserta `vo_status.json`.
+
+Bila tidak ada kunci dan ada kalimat yang belum ter-cache, atau layanan ElevenLabs tidak terjangkau, `vo.py` membuat **suara dummy**:
+- Hening sepanjang perkiraan durasi, memakai karakter/detik terukur dari `vo_el/dur.json`.
+- Disimpan di `vo_dummy/`. Build tetap jalan dan menulis `kafekita_el_dummy.mp4`, tanpa ASR dan tanpa poster, sehingga film asli tidak pernah tertimpa.
+- `VO_FALLBACK=off` mengembalikan perilaku lama: build berhenti.
+- Kunci yang ditolak, voice yang tidak dikenal atau setting yang salah selalu menghentikan build.
+
 ## Style pribadi: KafeKita Flat
 
 **KafeKita Flat** adalah turunan pribadi dari style library *Tabletop App Flythrough* (`styles/desktop-flythrough`), **untuk pemakaian sendiri** di fork ini. Style ini bukan bagian dari galeri library dan tidak dikirim ke upstream.
