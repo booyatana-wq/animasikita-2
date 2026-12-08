@@ -40,9 +40,13 @@ try {
   await win.getByTestId('coverage-badge').first().waitFor({ timeout: 30000 });
   await win.screenshot({ path: path.join(out, '1-main.png') });
 
+  // the newest film is selected first and its report may still be loading: wait for the report of FILM itself, with its own MP4
+  const mp4 = ((await item.innerText()).match(/▶\s*(\S+\.mp4)/) || [])[1];
   await item.click();
-  await win.getByTestId('probe').waitFor({ timeout: 60000 });                   // the report: ffprobe + loudness of the last MP4
-  step('detail shows the report', true, (await win.getByTestId('report').innerText()).replace(/\s+/g, ' '));
+  const report = win.locator(`[data-testid="report"][data-film="${FILM}"]`);
+  await report.getByTestId('probe').waitFor({ timeout: 60000 });              // the report: ffprobe + loudness of the last MP4
+  const repText = (await report.innerText()).replace(/\s+/g, ' ');
+  step(`detail shows the report of ${FILM}`, !!mp4 && repText.includes(mp4) && (await win.locator('[data-testid="report"]').count()) === 1, repText);
   await win.screenshot({ path: path.join(out, '2-detail.png') });
 
   await win.getByTestId('voice-elevenlabs').click();

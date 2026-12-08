@@ -45,7 +45,7 @@ function Report({ r, busy }) {
   if (!r) return null;
   const p = r.media?.probe, l = r.media?.loudness;
   return (
-    <div className="card report" data-testid="report">
+    <div className="card report" data-testid="report" data-film={r.id}>
       <div className="rep-row"><span className="k">Coverage</span><CoverageBadge c={r.coverage} />
         {r.coverage?.spoken != null && <span className="muted">{r.coverage.spoken} dtk narasi dari {r.coverage.duration} dtk · jeda terpanjang {r.coverage.longestGap ?? '–'} dtk · {r.coverage.voDir}/</span>}</div>
       <div className="rep-row"><span className="k">MP4</span>{r.mp4 ? <span className="mono">{r.mp4.name}</span> : <span className="muted">belum ada</span>}{r.mp4 && <span className="muted">{fmtDate(r.mp4.mtimeMs)}</span>}</div>
@@ -183,7 +183,12 @@ function Detail({ film, running, onRun, onStop, log, exit, defaultPreset }) {
   const logRef = useRef(null);
   const thisRunning = running === film.id, otherRunning = running && !thisRunning;
 
-  const refresh = (withMedia = true) => { setBusy(true); api.report(film.id, voice, withMedia).then(setRep).finally(() => setBusy(false)); };
+  // only the newest request may fill the panel: a slow report (ffmpeg loudness) for the film shown before must not land on this one
+  const reqRef = useRef(0);
+  const refresh = (withMedia = true) => {
+    const n = ++reqRef.current; setBusy(true);
+    api.report(film.id, voice, withMedia).then(r => { if (n === reqRef.current) setRep(r); }).finally(() => { if (n === reqRef.current) setBusy(false); });
+  };
   useEffect(() => { setRep(null); refresh(); }, [film.id, voice]);                        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (exit && exit.id === film.id) refresh(); }, [exit]);              // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const el = logRef.current; if (el) el.scrollTop = el.scrollHeight; }, [log]);
