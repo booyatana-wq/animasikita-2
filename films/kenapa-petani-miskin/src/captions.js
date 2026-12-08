@@ -6,6 +6,13 @@
 // texts() reports what is meant to be read outside the subtitles (the sign-off); the subtitles' own timing is checked by the .srt.
 import { seg, eo } from '/core/lib.js';
 
+// SUBTITLE_BAND: where the subtitle block sits, as the fraction of the frame height at the block's vertical centre. 0.79 puts the block in
+// a lower-third band (about 0.75–0.83 of the height): it reads as ordinary subtitles, does not stick to the bottom edge, and stays clear of
+// the social-platform UI that covers roughly the bottom 12–17 % and the right side. Both modes use it; to move the subtitles, change only this.
+export const SUBTITLE_BAND = 0.79;
+// centre the block on the band (overrides index.html's top/bottom); dy: an extra offset in px (the karaoke rise)
+const place = (el, band, h, dy = 0) => { el.style.top = `${Math.round(band * h)}px`; el.style.bottom = 'auto'; el.style.transform = `translate(-50%, calc(-50% + ${dy}px))`; };
+
 export function chunks(text, maxC = 24, maxW = 4) {
   const ws = text.split(/\s+/).filter(Boolean), out = []; let cur = [];
   const len = a => a.join(' ').length;
@@ -19,7 +26,7 @@ export function chunks(text, maxC = 24, maxW = 4) {
   return out;
 }
 
-export function makeSubs(VO, END, { mode = 'karaoke', hold = 'next' } = {}) {
+export function makeSubs(VO, END, { mode = 'karaoke', hold = 'next', band = SUBTITLE_BAND, h = 1920 } = {}) {
   const clean = new URLSearchParams(location.search).has('nosub');
   const credit = document.getElementById('credit');
   if (mode === 'karaoke') {
@@ -47,11 +54,12 @@ export function makeSubs(VO, END, { mode = 'karaoke', hold = 'next' } = {}) {
       if (t > l.t1 + .05) wi = -1;
       spans.forEach((s, j) => s.classList.toggle('on', j === wi));
       host.style.display = 'block';
-      const a = eo(seg(t, c.t0 - .05, c.t0 + .06)); host.style.opacity = a; host.style.transform = `translate(-50%, ${(1 - a) * 14}px)`;
+      const a = eo(seg(t, c.t0 - .05, c.t0 + .06)); host.style.opacity = a; place(host, band, h, (1 - a) * 14);
     }
     return { render, texts: () => [] };
   }
   const host = document.getElementById('sub'), zh = host.querySelector('.zh');
+  place(host, band, h);
   let cur = -2;
   function render(t) {
     if (clean) { host.style.display = 'none'; credit.style.display = 'none'; return; }

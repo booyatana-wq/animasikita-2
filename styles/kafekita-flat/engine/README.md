@@ -11,7 +11,7 @@ They import `three` (the page's import map) and `/core/lib.js` (the library root
 | `cards.js` | `films/kafekita` (unchanged; `world.js` needs it) | `COL` (the palette), font stacks, canvas helpers (`canvas`, `txt`, `tag`, `grain`, `tick`, `cross`) |
 | `voxel.js` | `films/kafekita` (unchanged) | `makeMonster()` voxel sprites: **props only** (ticks, crosses, symbols), never people |
 | `camera.js` | `films/kafekita` + option | `makeRig(ctx, camera, KEYS, SHAKES, { voff = 170, w, h })`; KafeKita v1 used `voff: 330` |
-| `captions.js` | `films/kafekita` + option | `makeSubs(VO, END, { hold = 'next' })`: `'next'` holds each cue until the next line (T1); `'speech'` is KafeKita v1's timing |
+| `captions.js` | `films/kafekita` + option | `makeSubs(VO, END, { hold = 'next', band = SUBTITLE_BAND, h = 1920 })`: `SUBTITLE_BAND = 0.79` centres the plate in the lower-third band (0.75–0.83 of the height); `'next'` holds each cue until the next line (T1); `'speech'` is KafeKita v1's timing |
 | `people.js` | `films/kopi-kurang-sedap-v2` (KafeKita's people + head, arms, expressions; compatible with KafeKita) | `makePerson(pal, o, cell, name)` |
 | `main.js` | `films/kopi-kurang-sedap-v2` | the page: render(t), TEXTS, EV, DBG, adaptive shutter, `update.after(camera)` for billboards |
 | `index.html` | `films/kopi-kurang-sedap-v2` | fonts (Manrope as `MN`, DM Mono as `DM`), the subtitle plate, the import map |
