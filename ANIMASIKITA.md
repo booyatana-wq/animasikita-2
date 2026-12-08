@@ -139,6 +139,7 @@ npm run e2e:topics   # "Buatkan 3 topik" dengan CLI tiruan: 0 kredit; app/e2e/ou
 npm run e2e:preview  # preview real-time + Aset Library pada kafekita (tanpa build, 0 kredit); app/e2e/out/preview/
 npm run dist         # installer + portable Windows (lihat "Install di laptop")
 npm run e2e:installed  # sesudah dist: install senyap, first-run, daftar film, settings; app/e2e/out/installed/
+npm run sign:verify  # sesudah dist: status tanda tangan tiap exe (docs/jual-putus/CODE-SIGNING.md)
 ```
 
 - **Daftar film:** setiap folder di `films/` yang punya `build.sh`. Untuk tiap film ditampilkan judul (dari `TREATMENT.md`), durasi (`out/events.json`), coverage terakhir (lewat `tools/narration_coverage.py`, hanya membaca, tidak pernah strict) dan MP4 terbaru.
@@ -219,6 +220,8 @@ npm run dist
 
 - **Ikon:** sumbernya `app/build/icon.svg` (kotak membulat amber, cangkir, tanda QR). `npm run icon` menggambar ulang `build/icon.ico` (16–256 px) dan `build/icon.png` lewat Chromium milik Electron, tanpa library gambar tambahan.
 - **Belum ditandatangani:** saat pertama dijalankan, Windows SmartScreen bisa menampilkan "Windows protected your PC". Pilih **More info → Run anyway**.
+- **Code signing:** siap, tinggal sertifikat. `SIGN_MODE=store` (token / certificate store, `SIGN_CERT_SHA1`) atau `SIGN_MODE=command` (alat cloud CA, `SIGN_COMMAND` dengan `{file}`), lalu `npm run sign:verify`. Detail, pilihan sertifikat dan biayanya: `docs/jual-putus/CODE-SIGNING.md`.
+- **Versi** ada di `app/package.json` (sekarang 0.2.0) dan tampil di **Settings → Tentang**. Catatan versi: `app/CHANGELOG.md`.
 
 **First run:** bila `settings.json` belum ada, atau folder repo yang tersimpan tidak valid, aplikasi membuka layar setup.
 - Pilih folder repo. Defaultnya `C:\Project\AnimasiKita-2.0`. Folder dianggap repo bila punya `core/render/video.mjs`, `styles/` dan `tools/with_el_key.sh`.
@@ -354,6 +357,8 @@ Satu film penuh memakai banyak kuota: agent bekerja puluhan menit sampai beberap
 - `node app/e2e/wizard-real.mjs` (dengan `E2E_TITLE`, `E2E_TOPIC`): wizard sungguhan dengan CLI asli dan ElevenLabs. Ini **memakai kuota Pro dan kredit**, jadi jalankan hanya dengan persetujuan owner.
 
 ## Lisensi (penting untuk produk komersial)
+
+Persiapan menjual (audit kepemilikan per file, risiko, draf email ke LemoLab, code signing, dokumen klien): `docs/jual-putus/` dan `docs/klien/`.
 
 Kode upstream berlisensi MIT, tetapi semua file Markdown (panduan, `STYLE.md`, `DEMO.md`, README) berlisensi CC BY-NC 4.0. Izin tambahannya hanya mencakup pemakaian docs untuk membuat film Anda sendiri. Bila AnimasiKita 2.0 dijual atau dipakai sebagai layanan komersial yang memuat docs itu, perlu lisensi komersial dari LemoLab (lihat `LICENSE`, bagian COMMERCIAL LICENCE). Film yang Anda buat sendiri tetap milik Anda.
 

@@ -266,6 +266,11 @@ function Settings({ onClose, onSetup }) {
         <div className="field"><span className="k">Preset default</span><div className="seg">{['draft', 'final'].map(k => <button key={k} className={s.defaultPreset === k ? 'on' : ''} onClick={() => setS({ ...s, defaultPreset: k })}>{k === 'draft' ? 'Draft · SUBF 4' : 'Final · SUBF 10'}</button>)}</div></div>
         <label className="field"><span className="k">Batas waktu</span><input type="number" min="1" max="720" value={s.agentTimeoutMin} onChange={e => setS({ ...s, agentTimeoutMin: e.target.value })} data-testid="agent-timeout" /><span className="muted small">menit per run agent</span></label>
         <div className="field"><span className="k">Folder repo</span><span className="mono small" data-testid="settings-root">{s.root || 'belum dipilih'}</span><button onClick={onSetup} data-testid="settings-setup">Ganti / cek…</button></div>
+        <h3>Tentang</h3>
+        <div className="about small" data-testid="about">
+          <div><b>AnimasiKita Studio</b> <span className="mono" data-testid="about-version">v{s.version || '?'}</span> <span className="muted mono">· Electron {s.electron || '?'}</span></div>
+          <div className="muted">Pipeline film dibangun di atas Lemo-Opuscar oleh Lemomo (LemoLab), github.com/lemomo-ai/lemo-opuscar: kode MIT, docs CC BY-NC 4.0 (lisensi lengkap: LICENSE di folder repo). Pustaka pihak ketiga di aplikasi ini: Electron, React, three.js (MIT); lisensinya ikut di folder instalasi.</div>
+        </div>
         <div className="sheet-foot">{saved && <span className="ok">tersimpan</span>}<button onClick={onClose}>Tutup</button><button className="primary" onClick={save} data-testid="save-settings">Simpan</button></div>
       </div>
     </div>

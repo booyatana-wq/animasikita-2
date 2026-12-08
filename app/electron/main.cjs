@@ -97,7 +97,7 @@ ipcMain.handle('build:stop', () => {
 });
 ipcMain.handle('build:running', () => (job ? job.id : null));
 
-ipcMain.handle('settings:get', () => ({ ...settings(), detectedBash: findGitBash(), detectedCli: findClaude(), keyPresent: keyPresent(), root: ROOT }));
+ipcMain.handle('settings:get', () => ({ ...settings(), version: app.getVersion(), electron: process.versions.electron, detectedBash: findGitBash(), detectedCli: findClaude(), keyPresent: keyPresent(), root: ROOT }));
 // the CLI's login, as booleans only; and its version string
 ipcMain.handle('agent:auth', () => { const cli = cliPath(); const a = authStatus(cli); return { cli: !!a.cli, loggedIn: a.loggedIn, subscription: a.subscription, ok: a.ok, version: a.cli ? version(cli) : null }; });
 

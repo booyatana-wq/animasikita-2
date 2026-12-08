@@ -72,6 +72,10 @@ try {
   win = await app.firstWindow();
   await win.getByTestId('film-kafekita').waitFor({ timeout: 30000 });
   step('relaunch: settings kept, no setup screen', !(await win.getByTestId('setup-checks').count()));
+  await win.getByTestId('open-settings').click();
+  const about = (await win.getByTestId('about-version').innerText()).trim();
+  step('Settings → Tentang shows the installed version', about === `v${pkg.version}`, about);
+  await win.screenshot({ path: path.join(out, '2b-about.png') });
   await app.close(); app = null;
 
   // 4. read-only: without STUDIO_USER_DATA the installed app uses the dev app's settings folder (one settings.json, not two)

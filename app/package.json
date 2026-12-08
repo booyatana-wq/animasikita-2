@@ -1,6 +1,6 @@
 {
   "name": "animasikita-render-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Render Studio: a small desktop UI for the production step of AnimasiKita films (build, check, open). The creative steps stay agent-driven.",
   "main": "electron/main.cjs",
@@ -15,7 +15,8 @@
     "e2e:preview": "vite build && node e2e/preview.mjs",
     "icon": "electron scripts/make-icon.cjs",
     "dist": "vite build && electron scripts/make-icon.cjs && electron-builder --win --x64 --publish never",
-    "e2e:installed": "node e2e/installed.mjs"
+    "e2e:installed": "node e2e/installed.mjs",
+    "sign:verify": "node scripts/verify-sign.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
@@ -57,7 +58,13 @@
         }
       ],
       "icon": "build/icon.ico",
-      "executableName": "AnimasiKita Studio"
+      "executableName": "AnimasiKita Studio",
+      "signtoolOptions": {
+        "sign": "./scripts/sign.cjs",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
     },
     "nsis": {
       "oneClick": false,
