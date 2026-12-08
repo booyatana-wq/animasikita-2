@@ -31,7 +31,9 @@ function hasHook(dir) {
   try { return fs.readFileSync(path.join(dir, 'src', 'main.js'), 'utf8').includes('/app/preview/studio-hook.js'); } catch { return false; }
 }
 
-const LIMITS = { zoom: [.4, 2.5], az: [-180, 180], el: [-60, 60], sun: [0, 3], hemi: [0, 3], yaw: [-360, 360], scale: [.001, 100], at: 1000 };
+const LIMITS = { zoom: [.4, 2.5], az: [-180, 180], el: [-60, 60], sun: [0, 3], hemi: [0, 3], yaw: [-360, 360], scale: [.001, 100], at: 1000, time: [0, 3600] };
+// the asset timeline (app/preview/timeline.js): optional fields, written only when they differ from the default
+const POPS = ['pop', 'fade', 'none'], EASES = ['inout', 'linear'], MOVES = ['slide', 'hop'], MIN_SPAN = .1;
 const MAX_ASSETS = 200;
 const clamp = (v, [a, b], d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 const r4 = n => Math.round(n * 1e4) / 1e4;
@@ -42,8 +44,21 @@ function emptyScene() {
 function cleanAsset(a, cat) {
   if (!a || typeof a !== 'object' || !/^a\d{1,6}$/.test(a.id || '')) return null;
   if (!cat.assets.some(e => e.id === a.asset && e.style === a.style)) return null;
-  const at = Array.isArray(a.at) && a.at.length === 3 ? a.at.map(v => r4(clamp(v, [-LIMITS.at, LIMITS.at], 0))) : [0, 0, 0];
-  return { id: a.id, style: a.style, asset: a.asset, at, yaw: r4(clamp(a.yaw, LIMITS.yaw, 0)), scale: r4(clamp(a.scale, LIMITS.scale, 1)) };
+  const vec = v => (Array.isArray(v) && v.length === 3 ? v.map(x => r4(clamp(x, [-LIMITS.at, LIMITS.at], 0))) : null);
+  const at = vec(a.at) || [0, 0, 0];
+  const out = { id: a.id, style: a.style, asset: a.asset, at, yaw: r4(clamp(a.yaw, LIMITS.yaw, 0)), scale: r4(clamp(a.scale, LIMITS.scale, 1)) };
+  // timeline: when it is on screen (t0, t1), how it enters and leaves (pop), and position B (to) with its easing and its gait
+  const t0 = r4(clamp(a.t0, LIMITS.time, 0));
+  if (t0 > 0) out.t0 = t0;
+  if (a.t1 != null && a.t1 !== '' && Number.isFinite(Number(a.t1))) out.t1 = r4(Math.max(t0 + MIN_SPAN, clamp(a.t1, LIMITS.time, LIMITS.time[1])));
+  if (POPS.includes(a.pop) && a.pop !== 'pop') out.pop = a.pop;
+  const to = vec(a.to);
+  if (to) {
+    out.to = to;
+    if (EASES.includes(a.ease) && a.ease !== 'inout') out.ease = a.ease;
+    if (MOVES.includes(a.move) && a.move !== 'slide') out.move = a.move;
+  }
+  return out;
 }
 // any input → a valid scene: known fields only, numbers clamped, unknown assets dropped
 function normalize(raw, cat) {
@@ -75,10 +90,11 @@ function insertAsset(scene, cat, { style, asset, at, yaw = 0 }, filmStyleId) {
   s.assets.push(item);
   return { scene: s, item };
 }
+const TIMELINE = ['t0', 't1', 'pop', 'to', 'ease', 'move'];   // a patch may clear one with null (t1: to the end; to: no motion)
 function updateAsset(scene, cat, id, patch = {}) {
   const s = normalize(scene, cat), i = s.assets.findIndex(a => a.id === id);
   if (i < 0) throw new Error(`no asset ${id} in this scene`);
-  const p = {}; for (const k of ['at', 'yaw', 'scale']) if (k in patch) p[k] = patch[k];
+  const p = {}; for (const k of ['at', 'yaw', 'scale', ...TIMELINE]) if (k in patch) p[k] = patch[k];
   s.assets[i] = cleanAsset({ ...s.assets[i], ...p }, cat);
   return s;
 }
@@ -104,4 +120,4 @@ function writeScene(dir, scene, cat) {
   return s;
 }
 
-module.exports = { loadCatalog, listCatalog, filmStyle, hasHook, emptyScene, normalize, isDefault, defaultScale, insertAsset, updateAsset, removeAsset, setView, readScene, writeScene, LIMITS, MAX_ASSETS, CATALOG_FILE };
+module.exports = { POPS, EASES, MOVES, TIMELINE, loadCatalog, listCatalog, filmStyle, hasHook, emptyScene, normalize, isDefault, defaultScale, insertAsset, updateAsset, removeAsset, setView, readScene, writeScene, LIMITS, MAX_ASSETS, CATALOG_FILE };

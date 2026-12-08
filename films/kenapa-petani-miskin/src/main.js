@@ -32,7 +32,7 @@ const studio = await import('/app/preview/studio-hook.js').then(m => m.attach({ 
 function applyAt(t, jx, jy) {
   update(t);
   const { tg, d } = rig.apply(t, jx, jy);
-  studio.cam(tg);
+  studio.cam(tg, t);
   camera.updateMatrixWorld(); update.after?.(camera, t);
   sky.position.copy(camera.position);
   const hs = Math.min(26, Math.max(2.5, d * .9));

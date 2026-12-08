@@ -2,7 +2,8 @@
 //   the preview opens the film page and renders; a slider change comes back as a new frame in < 100 ms (render) without a page reload;
 //   a fast burst of slider input costs only a few renders (debounce 50 ms + newest-wins); the spinner shows while a frame renders;
 //   the value lands in films/kafekita/studio/scene.json; the library shows thumbnails, filters by style and category, and a click inserts
-//   an asset into the scene (file and frame); the asset can be turned and removed.
+//   an asset into the scene (file and frame); the asset can be turned and removed. The asset timeline: t0/t1, pop, a move A → B set in the
+//   panel are saved and pose the asset in the film page at each t (asked with a 'probe' message), and the strip shows and seeks.
 // films/kafekita/studio/scene.json is restored byte for byte at the end. Run: npm run e2e:preview  (out: e2e/out/preview/)
 import { _electron as electron } from 'playwright-core';
 import { createRequire } from 'node:module';
@@ -108,6 +109,51 @@ try {
   await change('yaw', 90);
   await until(() => scene().assets[1]?.yaw === 90, 3000);
   step('turn an inserted asset (saved)', scene().assets[1].yaw === 90);
+
+  // —— the asset timeline: the sack on screen from 4 s to 12 s, popping in and out, sliding from A to B ——
+  const probe = t => win.evaluate(t => new Promise((res, rej) => {
+    const f = document.querySelector('[data-testid="preview-frame"]'), req = `e2e-${Math.random()}`;
+    const on = e => { if (e.source === f.contentWindow && e.data?.req === req) { removeEventListener('message', on); if (e.data.studio === 'error') rej(new Error(e.data.error)); else res(e.data.assets); } };
+    addEventListener('message', on); f.contentWindow.postMessage({ studio: 'probe', t, req }, '*'); setTimeout(() => rej(new Error('probe: no answer')), 15000);
+  }), t);
+  const id = sack.id, A = sack.at, base = sack.scale;
+  const p0 = (await probe(8)).find(x => x.id === id);
+  step('no timeline: the asset is there and still at every t (as before)', p0.visible && p0.pos[0] === +A[0].toFixed(4) && Math.abs(p0.scale[0] - base) < 1e-4, JSON.stringify(p0));
+  await win.getByTestId('pv-t0').fill('4'); await win.getByTestId('pv-t0').press('Tab');
+  await win.getByTestId('pv-t1-end').uncheck();
+  await win.getByTestId('pv-t1').fill('12'); await win.getByTestId('pv-t1').press('Tab');
+  await win.getByTestId('pv-move-on').check();
+  const bx = +(A[0] + .5).toFixed(3);
+  await change('bx', bx);
+  await until(() => { const a = scene().assets[1]; return a.t0 === 4 && a.t1 === 12 && Array.isArray(a.to) && Math.abs(a.to[0] - bx) < .01; }, 4000);
+  const saved = scene().assets[1];
+  step('t0, t1 and position B saved in scene.json (only the fields set)', saved.t0 === 4 && saved.t1 === 12 && Math.abs(saved.to[0] - bx) < .01 && !('pop' in saved) && !('ease' in saved) && !('move' in saved), JSON.stringify(saved));
+  const blk = win.getByTestId(`pv-tl-${id}`);
+  step('the strip shows the asset block at 4–12 s', (await blk.getAttribute('data-t0')) === '4' && (await blk.getAttribute('data-t1')) === '12' && await win.getByTestId('pv-tl-a1').count() === 1);
+  const at = async t => (await probe(t)).find(x => x.id === id);
+  const [b2, b42, b8, b115, b13] = [await at(2), await at(4.2), await at(8), await at(11.5), await at(13)];
+  step('hidden before t0 and from t1 on', !b2.visible && !b13.visible, `t=2 ${b2.visible}, t=13 ${b13.visible}`);
+  step('pop-in: overshoot scale and a jump at t0 + 0.2 s', b42.visible && b42.scale[0] > base * 1.05 && b42.pos[1] > A[1], `scale ${b42.scale[0]} (base ${base}), y ${b42.pos[1]}`);
+  step('moves A → B between t0 and t1 (eased)', b8.pos[0] > A[0] + .05 && b8.pos[0] < bx - .05 && Math.abs(b115.pos[0] - bx) < 1e-3, `x: A ${A[0]}, t=8 ${b8.pos[0]}, t=11.5 ${b115.pos[0]}, B ${bx}`);
+  await win.getByTestId('pv-pop').selectOption('fade');
+  await until(() => scene().assets[1].pop === 'fade', 3000);
+  const f42 = await at(4.2);
+  step('pop "fade": opacity 0 → 1, scale untouched', Math.abs(f42.opacity - .5) < .02 && Math.abs(f42.scale[0] - base) < 1e-4, `t=4.2 opacity ${f42.opacity}`);
+  await win.getByTestId('pv-pop').selectOption('pop');
+  await until(() => !('pop' in scene().assets[1]), 3000);
+  // the strip: a click on empty strip seeks, a click on a block selects
+  const sb = await win.getByTestId('pv-timeline').boundingBox(), dur = +(await win.getByTestId('pv-t').getAttribute('max')) + .01;
+  await win.mouse.click(sb.x + sb.width * .25, sb.y + 6);
+  const tv = +(await win.getByTestId('pv-t').inputValue());
+  step('a click on the strip moves the playhead', Math.abs(tv - dur * .25) < dur * .02, `t ${tv} of ${dur.toFixed(2)} s`);
+  await win.getByTestId('pv-tl-a1').click();
+  step('a click on a block selects its asset', (await win.getByTestId('pv-asset-a1').getAttribute('class')) === 'on');
+  await blk.click();
+  await change('t', 7.4);
+  step('still the same page after timeline edits', (await pv.getAttribute('data-boot')) === boot);
+  await pv.screenshot({ path: path.join(out, '5-timeline.png') });
+  await win.getByTestId('pv-timeline').screenshot({ path: path.join(out, '6-strip.png') });
+  await win.getByTestId('pv-timing').screenshot({ path: path.join(out, '7-panel.png') });
   await win.getByTestId('pv-remove').click();
   await until(() => scene().assets.length === 1, 5000);
   step('remove an asset', scene().assets.length === 1);

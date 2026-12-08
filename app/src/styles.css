@@ -119,6 +119,27 @@ textarea { flex: 1; min-width: 300px; resize: vertical; line-height: 1.4; }
 .pv-assets button { font-size: 12px; padding: 3px 8px; }
 .pv-assets button.on { border-color: var(--accent); }
 .pv-stat .ok { color: #2f7a3a; }
+/* asset timeline: the time/motion fields and the strip under the frame */
+.pv-field { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 8px; }
+.pv-field select { justify-self: start; }
+.pv-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pv-num { width: 76px; padding: 3px 6px; }
+.pv-check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.pv-check .k { min-width: 0; }
+.pv-tl { position: relative; width: 270px; padding: 16px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; user-select: none;
+  background-image: linear-gradient(to right, rgba(0,0,0,.05) 1px, transparent 1px); }
+.pv-tl-ruler { position: absolute; inset: 0 0 auto 0; height: 14px; border-bottom: 1px solid var(--line); }
+.pv-tl-ruler span { position: absolute; top: 1px; transform: translateX(2px); font-size: 9px; color: var(--mute); font-family: ui-monospace, Consolas, monospace; }
+.pv-tl-ruler span::before { content: ""; position: absolute; left: -2px; top: 0; height: 13px; border-left: 1px solid var(--line); }
+.pv-tl-row { position: relative; height: 18px; margin: 3px 0; }
+.pv-tl-blk { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 4px; background: #f6d7ab; border: 1px solid #e0a75a; overflow: hidden; box-sizing: border-box; }
+.pv-tl-row.on .pv-tl-blk { background: var(--accent); border-color: #b86a06; color: #fff; }
+.pv-tl-blk span { position: relative; z-index: 1; display: block; padding: 0 4px; font-size: 10px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-tl-in, .pv-tl-out { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,.16) 0 2px, transparent 2px 5px); }
+.pv-tl-in { left: 0; } .pv-tl-out { right: 0; }
+.pv-tl-empty { padding: 4px 8px; }
+.pv-tl-head { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--fail); pointer-events: none; z-index: 2; }
+.pv-tl-head::before { content: ""; position: absolute; top: 0; left: -5px; border: 4px solid transparent; border-top: 6px solid var(--fail); }
 /* a quiet ring in the frame's corner while a frame renders */
 .spin { position: absolute; top: 8px; right: 8px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(28, 22, 18, .15);
   border-top-color: var(--accent); animation: spin .7s linear infinite; background: rgba(255, 253, 249, .6); }

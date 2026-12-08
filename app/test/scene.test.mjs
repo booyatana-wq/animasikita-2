@@ -91,6 +91,43 @@ describe('edit, remove, view', () => {
   });
 });
 
+describe('the asset timeline in scene.json (t0, t1, pop, to, ease, move)', () => {
+  const base = () => S.insertAsset(S.emptyScene(), cat, { style: 'kafekita-flat', asset: 'voxel-bell', at: [0, 0, 0] }, 'kafekita-flat').scene;
+  const OLD = { id: 'a1', style: 'kafekita-flat', asset: 'voxel-bell', at: [0, 0, 0], yaw: 0, scale: 1 };
+  it('an asset without a timeline is written exactly as before (no new keys)', () => {
+    expect(base().assets[0]).toEqual(OLD);
+    expect(Object.keys(S.normalize({ assets: [OLD] }, cat).assets[0])).toEqual(['id', 'style', 'asset', 'at', 'yaw', 'scale']);
+  });
+  it('keeps only the fields that differ from the default, clamped', () => {
+    const s = S.updateAsset(base(), cat, 'a1', { t0: 2, t1: 6.5, pop: 'fade', to: [.3, 0, -.2], ease: 'linear', move: 'hop' });
+    expect(s.assets[0]).toEqual({ ...OLD, t0: 2, t1: 6.5, pop: 'fade', to: [.3, 0, -.2], ease: 'linear', move: 'hop' });
+    const d = S.updateAsset(base(), cat, 'a1', { t0: 0, t1: null, pop: 'pop', to: null, ease: 'inout', move: 'slide' });
+    expect(d.assets[0]).toEqual(OLD);                                    // every default: no key at all
+    expect(S.updateAsset(base(), cat, 'a1', { t0: -3, t1: 9999 }).assets[0]).toMatchObject({ t1: 3600 });
+    expect(S.updateAsset(base(), cat, 'a1', { t0: -3 }).assets[0].t0).toBeUndefined();
+  });
+  it('t1 is never before t0 + 0.1 s; unknown values fall back to the default', () => {
+    expect(S.updateAsset(base(), cat, 'a1', { t0: 2, t1: 1 }).assets[0]).toMatchObject({ t0: 2, t1: 2.1 });
+    const s = S.updateAsset(base(), cat, 'a1', { pop: 'explode', ease: 'bounce', move: 'fly', to: 'here' }).assets[0];
+    expect(s).toEqual(OLD);
+  });
+  it('ease and move are kept only with a position B', () => {
+    expect(S.updateAsset(base(), cat, 'a1', { ease: 'linear', move: 'hop' }).assets[0]).toEqual(OLD);
+  });
+  it('null clears a field: t1 back to the end, to back to no motion', () => {
+    const s = S.updateAsset(base(), cat, 'a1', { t0: 1, t1: 4, to: [.1, 0, 0], move: 'hop' });
+    const c = S.updateAsset(s, cat, 'a1', { t1: null, to: null });
+    expect(c.assets[0]).toEqual({ ...OLD, t0: 1 });
+  });
+  it('the timeline survives a write and a read', () => {
+    const dir = tmp();
+    const s = S.updateAsset(base(), cat, 'a1', { t0: 1.5, t1: 4, to: [.2, 0, .1] });
+    S.writeScene(dir, s, cat);
+    expect(S.readScene(dir, cat).assets[0]).toEqual({ ...OLD, t0: 1.5, t1: 4, to: [.2, 0, .1] });
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
 describe('normalize and files', () => {
   it('turns any input into a valid scene', () => {
     expect(S.normalize(null, cat)).toEqual(S.emptyScene());

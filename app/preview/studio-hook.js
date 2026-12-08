@@ -1,12 +1,16 @@
 // Render Studio's hook in a film page (KafeKita Flat, Doodle Cerita). A film opts in with two lines in its src/main.js:
 //   const studio = await import('/app/preview/studio-hook.js').then(m => m.attach({ world, ctx, rig, camera, sun, post, applyAt }));   // after makePost
-//   studio.cam(tg);                                                                                                    // in applyAt, after rig.apply
+//   studio.cam(tg, t);                                                                                                 // in applyAt, after rig.apply (t: film time)
 // It reads the film's studio/scene.json (written by Render Studio, never by hand): a camera offset (zoom, azimuth, elevation, in degrees),
 // the light (sun and sky intensity, sun colour) and assets from the Aset Library (built by the factories in styles/<style>/engine/).
 // The default scene.json changes nothing, so the film renders exactly as before; every renderer (video, still, readcheck) reads the same file.
 // With ?studio=1 (Render Studio's preview) the page also answers the studio window: new values are applied and one frame is rendered,
 // without reloading the page. Messages are accepted only from the parent window.
+// Each asset may carry a timeline (app/preview/timeline.js): when it is on screen (t0..t1), how it enters and leaves (the styles' sticker pop,
+// a fade, or nothing) and a move from "at" to "to". cam(tg, t) poses every asset for the film time t; a page that calls cam(tg) without t
+// gets every asset always there and still, as before the timeline. An asset with no timeline fields is posed exactly as before either way.
 import * as THREE from 'three';
+import { stateAt } from './timeline.js';
 
 export const DEFAULT_VIEW = { camera: { zoom: 1, az: 0, el: 0 }, light: { sun: 1, hemi: 1, color: '' } };
 const BOOT = Math.random().toString(36).slice(2, 10);            // one id per page load: the preview proves it never reloaded
@@ -63,7 +67,9 @@ export async function attach({ world, ctx, rig, camera, sun, post = null, applyA
   const hemi = []; scene.traverse(o => { if (o.isHemisphereLight) hemi.push([o, o.intensity]); });
   const sun0 = { intensity: sun.intensity, color: sun.color.clone() };
   let view = structuredClone(DEFAULT_VIEW), catalog = null;
-  const placed = new Map();                                        // asset id → { key, obj }
+  const placed = new Map();                                        // asset id → { asset, style, obj, a (the saved record), h (height at scale 1) }
+  const OFF = +(new URLSearchParams(location.search).get('off') || 0);
+  const filmDur = () => (window.DUR || 0) + OFF || Infinity;       // film time: the page's t plus OFF, as applyAt gets it
   const group = new THREE.Group(); group.name = 'studio-assets'; scene.add(group);
 
   async function loadCatalog() { if (!catalog) catalog = await (await fetch('/app/preview/catalog.json', { cache: 'no-store' })).json(); return catalog; }
@@ -82,11 +88,30 @@ export async function attach({ world, ctx, rig, camera, sun, post = null, applyA
       if (!p) {
         const entry = catalog.assets.find(e => e.id === a.asset && e.style === a.style);
         if (!entry) { console.warn(`studio: no asset ${a.style}/${a.asset} in the catalog`); continue; }
-        p = { asset: a.asset, style: a.style, obj: await buildAsset(entry, world) }; placed.set(a.id, p); group.add(p.obj);
+        const obj = await buildAsset(entry, world), box = new THREE.Box3().setFromObject(obj);
+        p = { asset: a.asset, style: a.style, obj, h: box.isEmpty() ? 1 : Math.max(.01, box.max.y - box.min.y) }; placed.set(a.id, p); group.add(p.obj);
       }
-      p.obj.position.fromArray(a.at || [0, 0, 0]); p.obj.rotation.y = (a.yaw || 0) * DEG; p.obj.scale.setScalar(a.scale || 1);
+      p.a = a; p.obj.rotation.y = (a.yaw || 0) * DEG; pose(p, null);
     }
   }
+  // one asset at film time t (null: always there, still): visible, position (A → B, plus the pop's or the hop's lift), scale with the pop
+  function pose(p, t) {
+    const a = p.a, s = stateAt(a, t, filmDur()), sc = a.scale || 1;
+    const on = s.visible && s.k > 1e-4 && s.opacity > 1e-3;
+    p.obj.visible = on; if (!on) return s;
+    p.obj.position.fromArray(s.pos); if (s.lift) p.obj.position.y += s.lift * p.h * sc;
+    if (s.k === 1 && s.sx === 1 && s.sy === 1) p.obj.scale.setScalar(sc); else p.obj.scale.set(sc * s.k * s.sx, sc * s.k * s.sy, sc * s.k * s.sx);
+    if (s.opacity < 1 || p.fade) fade(p, s.opacity);
+    return s;
+  }
+  // a fade: the asset's own copies of its materials (an engine may share one material between many objects), made once
+  function fade(p, op) {
+    if (!p.fade) { p.fade = []; const seen = new Map();
+      p.obj.traverse(o => { if (!o.material) return; const one = m => { if (!seen.has(m)) { const c = m.clone(); seen.set(m, c); p.fade.push([c, c.opacity, c.transparent]); } return seen.get(m); };
+        o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); }); }
+    for (const [m, o0, tr0] of p.fade) { m.opacity = o0 * op; m.transparent = tr0 || op < 1; }
+  }
+  function animate(t) { for (const p of placed.values()) pose(p, t); }
 
   // the saved scene: the same file for the preview and every render
   try {
@@ -94,7 +119,7 @@ export async function attach({ world, ctx, rig, camera, sun, post = null, applyA
     if (r.ok) { const s = await r.json(); setView(s); await setAssets(s.assets || []); }
   } catch (e) { console.warn('studio: studio/scene.json not read:', e.message); }
 
-  const api = { cam: tg => orbit(camera, tg, view.camera), view: () => view, count: () => placed.size };
+  const api = { cam: (tg, t) => { orbit(camera, tg, view.camera); animate(t); }, view: () => view, count: () => placed.size };
   if (new URLSearchParams(location.search).get('studio') !== '1' || window.parent === window) return api;
 
   // —— the preview: one render per request, the newest request wins ——
@@ -118,6 +143,11 @@ export async function attach({ world, ctx, rig, camera, sun, post = null, applyA
           const jump = applyAt ? time(() => applyAt(t, 0, 0)) : null;               // a new t: the page's own per-t work (canvas redraws)
           return say({ type: 'profile', req: m.req, jump, full: time(() => window.render(t)), applyAt: applyAt ? time(() => applyAt(t, 0, 0)) : null,
             plain: time(() => renderer.render(scene, camera)), composer: post ? time(() => post.composer.render()) : null });
+        }
+        if (m.studio === 'probe') {                                // the e2e's look at the assets at film time t: shown or not, where, how big
+          const t = +m.t || 0; if (applyAt) applyAt(t, 0, 0); else animate(t);
+          const r = v => +v.toFixed(4), list = [...placed].map(([id, p]) => ({ id, visible: p.obj.visible, pos: p.obj.position.toArray().map(r), scale: p.obj.scale.toArray().map(r), opacity: p.fade ? r(p.fade[0]?.[0].opacity ?? 1) : 1 }));
+          return say({ type: 'probe', req: m.req, t, assets: list });
         }
         if (m.studio === 'target') {                               // where an inserted asset goes: under the camera's target at t, on the ground
           const p = rig.target(+m.t || 0); return say({ type: 'target', req: m.req, at: [+p.x.toFixed(4), 0, +p.z.toFixed(4)] });

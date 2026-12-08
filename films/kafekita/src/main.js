@@ -28,7 +28,7 @@ const studio = await import('/app/preview/studio-hook.js').then(m => m.attach({ 
 function applyAt(t, jx, jy) {
   update(t);
   const { tg, d } = rig.apply(t, jx, jy);
-  studio.cam(tg);
+  studio.cam(tg, t);
   sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(SUNDIR, 4);
   const hs = Math.min(4, Math.max(.35, d * 1.1));
   Object.assign(sun.shadow.camera, { left: -hs, right: hs, top: hs, bottom: -hs, near: .1, far: 10 }); sun.shadow.camera.updateProjectionMatrix();

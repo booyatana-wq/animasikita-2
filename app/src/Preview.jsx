@@ -1,9 +1,11 @@
 // Real-time preview of a film page: the page itself (served from the repo on 127.0.0.1) in a frame, scaled down. Sliders change the camera
 // (zoom, azimuth, elevation) and the light (sun, sky, sun colour); each change reaches the page 50 ms after the slider rests and the page
 // renders one frame without reloading (app/preview/studio-hook.js). Every change is also saved to films/<id>/studio/scene.json, which
-// the build reads too. Assets inserted from the Aset Library appear here and can be moved, turned, scaled or removed.
+// the build reads too. Assets inserted from the Aset Library appear here and can be moved, turned, scaled or removed, and given a time on
+// screen (t0..t1, with the style's pop in and out) and a move A → B (app/preview/timeline.js); the strip under the frame shows every asset's time.
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { debounce, latestOnly } from './debounce.js';
+import { blocks, MIN_SPAN } from '../preview/timeline.js';
 
 const api = window.studio;
 const SCALE = .25;                                                    // the 1080×1920 page shown at 270×480
@@ -11,6 +13,44 @@ const CAM = [['zoom', 'Zoom', .4, 2.5, .01, '×'], ['az', 'Sudut kiri–kanan', 
 const LIGHT = [['sun', 'Matahari', 0, 3, .01, '×'], ['hemi', 'Cahaya langit', 0, 3, .01, '×']];
 const SIZE = { 'kafekita-flat': .126, 'doodle-cerita': 1.6 };        // a person's height in the style's units (app/preview/catalog.json)
 const fix = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toString();
+const r2 = v => Math.round(v * 100) / 100;
+const POP_LABEL = { pop: 'Pop (stiker)', fade: 'Fade', none: 'Langsung' }, EASE_LABEL = { inout: 'Halus (in-out)', linear: 'Rata (linear)' }, MOVE_LABEL = { slide: 'Meluncur', hop: 'Melompat' };
+const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k] ?? null]));
+
+// seconds, typed: the field keeps what is being typed and passes on every valid number; on leaving it shows the value in force
+function Seconds({ id, value, min, max, onChange, onDone, disabled }) {
+  const [draft, setDraft] = useState(null);
+  return <input type="number" className="pv-num" min={min} max={max} step={.1} disabled={disabled} data-testid={`pv-${id}`}
+    value={draft ?? (value == null ? '' : fix(value))}
+    onChange={e => { setDraft(e.target.value); const v = parseFloat(e.target.value); if (Number.isFinite(v)) onChange(Math.max(min, Math.min(max, v))); }}
+    onBlur={() => { setDraft(null); onDone?.(); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
+}
+
+// the strip under the frame: one row per asset, its time on screen as a block (entrance and exit shaded, → when it moves), the playhead;
+// a click on a block selects the asset, a click anywhere else moves the playhead there
+function Strip({ assets, dur, t, sel, label, onSelect, onSeek, disabled }) {
+  const pct = x => `${(100 * x / dur).toFixed(3)}%`, step = dur > 40 ? 10 : 5, ticks = [];
+  for (let x = 0; x <= dur + 1e-6; x += step) ticks.push(x);
+  const seek = e => { if (disabled) return; const r = e.currentTarget.getBoundingClientRect(); onSeek(Math.max(0, Math.min(dur - .01, (e.clientX - r.left) / r.width * dur))); };
+  return (
+    <div className="pv-tl" data-testid="pv-timeline" onClick={seek} title="Klik untuk pindah ke detik itu">
+      <div className="pv-tl-ruler">{ticks.map(x => <span key={x} style={{ left: pct(x) }}>{x}</span>)}</div>
+      {!assets.length && <div className="pv-tl-empty muted small">Belum ada aset di timeline.</div>}
+      {blocks(assets, dur).map((b, i) => {
+        const w = Math.max(1e-6, b.t1 - b.t0);
+        return <div key={b.id} className={`pv-tl-row${sel === b.id ? ' on' : ''}`}>
+          <div className="pv-tl-blk" style={{ left: pct(b.t0), width: pct(w) }} data-testid={`pv-tl-${b.id}`} data-t0={b.t0} data-t1={r2(b.t1)}
+            title={`${label(assets[i])}: ${fix(b.t0)}–${fix(b.t1)} dtk${b.moves ? ', bergerak A → B' : ''}`}
+            onClick={e => { e.stopPropagation(); if (!disabled) onSelect(assets[i]); }}>
+            {b.in > 0 && <i className="pv-tl-in" style={{ width: `${100 * b.in / w}%` }} />}
+            {b.out > 0 && <i className="pv-tl-out" style={{ width: `${100 * b.out / w}%` }} />}
+            <span>{label(assets[i])}{b.moves ? ' →' : ''}</span>
+          </div></div>;
+      })}
+      <div className="pv-tl-head" style={{ left: pct(Math.min(t, dur)) }} data-testid="pv-tl-head" />
+    </div>
+  );
+}
 
 function Slider({ id, label, min, max, step, unit, value, onChange, disabled }) {
   return (
@@ -71,7 +111,7 @@ export const Preview = forwardRef(function Preview({ film, catalog, building }, 
   const pushTime = useMemo(() => debounce(() => render({}), 50), [render]);
   const pushAssets = useMemo(() => debounce(assets => render({ assets }), 50), [render]);
   const saveView = useMemo(() => debounce((id, view) => api.sceneView(id, view).then(r => { if (!r.ok) setErr(r.error); }), 400), []);
-  const saveAsset = useMemo(() => debounce((id, a) => api.sceneUpdate(id, a.id, { at: a.at, yaw: a.yaw, scale: a.scale }).then(r => { if (!r.ok) setErr(r.error); }), 400), []);
+  const saveAsset = useMemo(() => debounce((id, a) => api.sceneUpdate(id, a.id, { at: a.at, yaw: a.yaw, scale: a.scale, ...pick(a, ['t0', 't1', 'pop', 'to', 'ease', 'move']) }).then(r => { if (!r.ok) setErr(r.error); }), 400), []);
   useEffect(() => () => { saveView.flush(); saveAsset.flush(); }, [film.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready) { setT(x => Math.min(x, (ready.dur || 1) - .01)); render({}); } }, [ready]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -88,8 +128,16 @@ export const Preview = forwardRef(function Preview({ film, catalog, building }, 
   };
   const setAsset = patch => {
     const s = { ...live.current.scene, assets: live.current.scene.assets.map(a => (a.id === sel ? { ...a, ...patch } : a)) };
-    setScene(s); pushAssets(s.assets); saveAsset(film.id, s.assets.find(a => a.id === sel));
+    live.current.scene = s; setScene(s); pushAssets(s.assets); saveAsset(film.id, s.assets.find(a => a.id === sel));
   };
+  // time and motion: t1 never before t0 + MIN_SPAN (the same rule as scene.cjs and timeline.js); B starts a little to the right of A
+  const dur = ready?.dur || 1;
+  const tidy = () => { const a = live.current.scene?.assets.find(x => x.id === sel); if (a && a.t1 != null && a.t1 < (a.t0 || 0) + MIN_SPAN) setAsset({ t1: r2(Math.min(dur, (a.t0 || 0) + MIN_SPAN)) }); };
+  const setT0 = v => { setAsset({ t0: r2(Math.max(0, Math.min(dur - MIN_SPAN, v))) }); };
+  const setT1 = v => setAsset({ t1: v == null ? null : r2(Math.max(0, Math.min(dur, v))) });
+  const moveOn = on => setAsset(on ? { to: [r2(asset.at[0] + 2 * (SIZE[info?.style] || 1)), asset.at[1], asset.at[2]] } : { to: null, ease: null, move: null });
+  const seek = v => { setT(v); live.current.t = v; pushTime(); };
+
   const remove = async () => {
     const r = await api.sceneRemove(film.id, sel); if (!r.ok) return setErr(r.error);
     setScene(r.scene); setSel(null); render({ assets: r.scene.assets });
@@ -120,12 +168,13 @@ export const Preview = forwardRef(function Preview({ film, catalog, building }, 
             style={{ width: 1080, height: 1920, transform: `scale(${SCALE})` }} />
           {(busy || !ready) && <span className="spin" data-testid="preview-spinner" title={ready ? 'merender…' : 'memuat halaman film…'} />}
         </div> : <div className="pv-frame pv-none muted small">{info ? 'Film ini belum memasang hook preview: dua baris di src/main.js (lihat ANIMASIKITA.md, "Preview & Aset Library").' : err || 'membuka preview…'}</div>}
+        {info?.hook && <Strip assets={scene?.assets || []} dur={dur} t={t} sel={sel} label={label} onSelect={select} onSeek={seek} disabled={!ready} />}
         <div className="small muted pv-stat">
           {ready ? <>render <b className={ms != null && ms < 100 ? 'ok' : 'warn-t'} data-testid="preview-ms">{ms == null ? '…' : `${ms} ms`}</b> · {info?.style || 'gaya ?'} · {scene?.assets.length || 0} aset</> : 'memuat…'}
         </div>
       </div>
       <div className="pv-controls">
-        <Slider id="t" label="Detik" min={0} max={Math.max(.1, (ready?.dur || 1) - .01)} step={.05} unit=" dtk" value={t} onChange={v => { setT(v); live.current.t = v; pushTime(); }} disabled={!ready} />
+        <Slider id="t" label="Detik" min={0} max={Math.max(.1, (ready?.dur || 1) - .01)} step={.05} unit=" dtk" value={t} onChange={seek} disabled={!ready} />
         <div className="pv-group"><span className="k">Kamera</span>
           {CAM.map(([k, l, a, b, s, u]) => <Slider key={k} id={k} label={l} min={a} max={b} step={s} unit={u} value={scene?.camera[k] ?? 0} onChange={v => setPart('camera', k, v)} disabled={lock} />)}</div>
         <div className="pv-group"><span className="k">Cahaya</span>
@@ -145,6 +194,28 @@ export const Preview = forwardRef(function Preview({ film, catalog, building }, 
             <Slider id="scale" label="Skala" min={range.s[0]} max={range.s[1]} step={(range.s[1] - range.s[0]) / 400} unit="×" value={asset.scale} onChange={v => setAsset({ scale: v })} disabled={lock} />
             <button onClick={remove} disabled={lock} data-testid="pv-remove">Hapus aset</button></>}
         </div>
+        {asset && range && <div className="pv-group" data-testid="pv-timing"><span className="k">Waktu & gerak · {label(asset)}</span>
+          <div className="pv-field"><span className="k">Muncul (t0)</span>
+            <span className="pv-row"><Seconds id="t0" value={asset.t0 ?? 0} min={0} max={dur - MIN_SPAN} onChange={setT0} onDone={tidy} disabled={lock} /> dtk</span>
+            <button className="small" onClick={() => { setT0(t); tidy(); }} disabled={lock} data-testid="pv-t0-now" title="Pakai detik di playhead">= detik ini</button></div>
+          <div className="pv-field"><span className="k">Hilang (t1)</span>
+            <span className="pv-row"><Seconds id="t1" value={asset.t1 ?? null} min={0} max={dur} onChange={setT1} onDone={tidy} disabled={lock || asset.t1 == null} /> dtk
+              <label className="pv-check small"><input type="checkbox" checked={asset.t1 == null} onChange={e => { setT1(e.target.checked ? null : Math.min(dur, Math.max((asset.t0 || 0) + 2, t))); tidy(); }} disabled={lock} data-testid="pv-t1-end" /> sampai akhir</label></span>
+            <button className="small" onClick={() => { setT1(Math.max((asset.t0 || 0) + MIN_SPAN, t)); tidy(); }} disabled={lock} data-testid="pv-t1-now" title="Pakai detik di playhead">= detik ini</button></div>
+          <label className="pv-field"><span className="k">Masuk & keluar</span>
+            <select value={asset.pop || 'pop'} onChange={e => setAsset({ pop: e.target.value })} disabled={lock} data-testid="pv-pop">
+              {Object.entries(POP_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><span /></label>
+          <label className="pv-check"><input type="checkbox" checked={!!asset.to} onChange={e => moveOn(e.target.checked)} disabled={lock} data-testid="pv-move-on" /> Gerak dari A (posisi di atas) ke B, selama t0–t1</label>
+          {asset.to && <>
+            <Slider id="bx" label="B: geser X" min={range.x[0]} max={range.x[1]} step={(range.x[1] - range.x[0]) / 400} unit="" value={asset.to[0]} onChange={v => setAsset({ to: [v, asset.to[1], asset.to[2]] })} disabled={lock} />
+            <Slider id="bz" label="B: geser Z" min={range.z[0]} max={range.z[1]} step={(range.z[1] - range.z[0]) / 400} unit="" value={asset.to[2]} onChange={v => setAsset({ to: [asset.to[0], asset.to[1], v] })} disabled={lock} />
+            <label className="pv-field"><span className="k">Kurva</span>
+              <select value={asset.ease || 'inout'} onChange={e => setAsset({ ease: e.target.value })} disabled={lock} data-testid="pv-ease">
+                {Object.entries(EASE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><span /></label>
+            <label className="pv-field"><span className="k">Cara gerak</span>
+              <select value={asset.move || 'slide'} onChange={e => setAsset({ move: e.target.value })} disabled={lock} data-testid="pv-move">
+                {Object.entries(MOVE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><span /></label></>}
+        </div>}
         {building && <span className="warn-t small">Build sedang berjalan: perubahan dikunci sampai selesai.</span>}
         {err && <span className="warn-t small" data-testid="preview-error">{err}</span>}
         <span className="muted small">Tersimpan di films/{film.id}/studio/scene.json; build berikutnya memakainya.</span>

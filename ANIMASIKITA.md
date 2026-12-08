@@ -185,7 +185,23 @@ Di detail film, tombol **Preview** membuka halaman film itu sendiri di dalam pan
   ```js
   const studio = await import('/app/preview/studio-hook.js').then(m => m.attach({ world, ctx, rig, camera, sun, post, applyAt }));
   ```
-  dan `studio.cam(tg);` di `applyAt`, tepat sesudah `rig.apply`. Saat ini kafekita dan kenapa-petani-miskin sudah memakainya.
+  dan `studio.cam(tg, t);` di `applyAt`, tepat sesudah `rig.apply` (`t` = waktu film, dipakai timeline aset). Saat ini kafekita dan kenapa-petani-miskin sudah memakainya. Halaman yang memanggil `studio.cam(tg)` tanpa `t` tetap jalan: semua aset tampil sepanjang film dan diam.
+- **Timeline aset** (`app/preview/timeline.js`, satu modul untuk hook, panel dan tes). Setiap aset di `studio/scene.json` boleh punya field berikut. Field yang tidak diisi berarti nilai default dan tidak ditulis ke file, jadi aset lama (dan semua film tanpa aset baru) dirender persis seperti sebelumnya:
+
+  | Field | Isi | Default |
+  |---|---|---|
+  | `t0` | detik aset muncul (0–3600) | 0 (sejak awal) |
+  | `t1` | detik aset hilang, paling cepat `t0` + 0,1 | tidak ada: sampai akhir film |
+  | `pop` | `pop` (pop stiker gaya ini: membesar melewati ukuran, melompat, mendarat gepeng; keluar dengan pop terbalik), `fade`, `none` | `pop` |
+  | `to` | posisi B `[x, y, z]`; `at` adalah posisi A | tidak ada: tidak bergerak |
+  | `ease` | `inout` (halus) atau `linear`; hanya bersama `to` | `inout` |
+  | `move` | `slide` (meluncur) atau `hop` (lompatan kecil tiap ½ dtk); hanya bersama `to` | `slide` |
+
+  - Pop masuk/keluar paling lama 0,4 dtk (paling banyak ⅓ jendela). Tidak ada pop di tepi film: `t0` = 0 berarti sudah ada sejak frame pertama, `t1` kosong berarti tetap ada sampai frame terakhir.
+  - Gerak A → B berjalan dari akhir pop masuk sampai awal pop keluar.
+  - Waktu adalah waktu film (render ekor dengan `?off=` tetap memakai detik film yang sama).
+  - **Di panel preview:** pilih aset, lalu bagian **Waktu & gerak**: Muncul (t0) dan Hilang (t1) dalam detik, tombol **= detik ini** (dari playhead), centang **sampai akhir**, pilihan Masuk & keluar, centang **Gerak A → B** dengan slider B, Kurva dan Cara gerak.
+  - **Strip timeline** di bawah frame preview: satu baris per aset, bloknya = jendela tampil (arsiran = pop masuk/keluar, `→` = bergerak), garis merah = playhead. Klik blok untuk memilih aset, klik bagian lain strip untuk pindah ke detik itu.
 - **Kecepatan:** diukur oleh `npm run e2e:preview` di laptop ini, dengan GPU ikut dihitung (sinkron lewat `readPixels`). Selama preview, halaman merender di 50% resolusi film (540×960) dengan peta bayangan 2048 dan sub-frame 1. Panel memang menampilkannya di ¼ ukuran, dan radius DOF ikut diskalakan.
 
   | Perubahan | Render | Input → frame (termasuk debounce 50 ms) |
@@ -197,6 +213,8 @@ Di detail film, tombol **Preview** membuka halaman film itu sendiri di dalam pan
 - **Tes:**
   - `test/scene.test.mjs` menguji insert aset, id, skala lintas gaya, clamp, update/remove/view, file, dan katalog (setiap factory benar-benar diekspor engine-nya).
   - `test/debounce.test.mjs` menguji debounce 50 ms dan runner latest-only.
+  - `test/timeline.test.mjs` menguji timeline aset: aset tanpa field timeline tampil dan diam di setiap t, jendela t0–t1, pop/fade/none, gerak A → B (ease, linear, hop) dan blok strip. `test/scene.test.mjs` menguji field timeline di `scene.json` (hanya yang bukan default, clamp, null menghapus).
+  - `npm run e2e:preview` juga mengisi t0/t1, gerak dan pop lewat panel, lalu menanyai halaman film (pesan `probe`) apakah aset tersembunyi, muncul dengan pop, dan bergerak di detik yang benar; strip diuji untuk klik pilih dan klik pindah waktu.
 
 ### Install di laptop
 
