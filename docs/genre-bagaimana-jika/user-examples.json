@@ -1,9 +1,9 @@
 {
  "version": 1,
- "about": "Contoh tambahan dari owner untuk tombol Buatkan 3 topik (genre Bagaimana Jika). Render Studio membaca file ini setiap kali membuat topik: contoh yang lolos rumus 7 langkah (app/electron/lib/topics.cjs, validateOption) ikut masuk prompt, paling banyak 3 yang terbaru. Fase 2: tombol Simpan sebagai contoh di wizard menambah satu entri lewat topics.addUserExample.",
+ "about": "Contoh tambahan dari owner untuk tombol Buatkan 3 topik (genre Bagaimana Jika). Render Studio membaca file ini setiap kali membuat topik: contoh yang lolos rumus 7 langkah (app/electron/lib/topics.cjs, validateOption) ikut masuk prompt, paling banyak 3 yang terbaru. Transisi Skenario, Eskalasi dan Twist: salah satu dari daftar di app/electron/lib/genre.cjs (TRANSISI_SKENARIO, TRANSISI_ESKALASI, TRANSISI_TWIST). Fase 2: tombol Simpan sebagai contoh di wizard menambah satu entri lewat topics.addUserExample.",
  "format": {
   "title": "judul film",
-  "steps": { "hook": "Bagaimana jika …?", "skenario": "Awalnya kamu mungkin …", "eskalasi": "Tapi tunggu dulu. Beberapa … kemudian, …", "twist": "Tapi anehnya, ada yang justru …", "insight": "Jadi … bukan cuma soal …", "penutup": "Sekarang coba kamu lihat …", "cta": "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow." },
+  "steps": { "hook": "Bagaimana jika …?", "skenario": "[transisi skenario] …", "eskalasi": "[transisi eskalasi] …", "twist": "[transisi twist] …", "insight": "Jadi … bukan cuma soal …", "penutup": "Sekarang coba kamu lihat …", "cta": "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow." },
   "objek": "benda dari hook yang kembali di penutup",
   "saved": "YYYY-MM-DD"
  },

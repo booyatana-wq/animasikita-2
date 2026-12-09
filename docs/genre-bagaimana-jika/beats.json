@@ -22,7 +22,7 @@
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "\"Awalnya kamu mungkin [meremehkan atau lega].\" lalu satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.8
@@ -35,7 +35,7 @@
    "id": "eskalasi",
    "fn": "eskalasi",
    "label": "Eskalasi",
-   "hint": "\"Tapi tunggu dulu. Beberapa [waktu] kemudian, …\" lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
+   "hint": "dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
    "t": [
     14.8,
     25.6
@@ -48,7 +48,7 @@
    "id": "twist",
    "fn": "twist",
    "label": "Twist",
-   "hint": "\"Tapi anehnya, ada yang justru …\": pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)",
+   "hint": "dibuka dengan transisi twist film ini (satu dari TRANSISI_TWIST): pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)",
    "t": [
     25.6,
     36.4

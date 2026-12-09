@@ -28,9 +28,9 @@ Setiap topik dan setiap naskah Bagaimana Jika mengikuti tujuh langkah ini, berur
 | # | Langkah | Bentuk | Contoh |
 |---|---|---|---|
 | 1 | Hook | Bagaimana jika [waktu dekat] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? | Bagaimana jika besok pagi kamu buka HP, dan tidak ada sinyal? |
-| 2 | Skenario | Awalnya kamu mungkin [reaksi meremehkan atau lega]. [Satu sisi positif kecil]. [Benda dari hook muncul lagi]. | Awalnya kamu mungkin tidak peduli. Toh kamu tidak pernah ke Mars. |
-| 3 | Eskalasi | Tapi tunggu dulu. Beberapa [waktu] kemudian, [akibat 1 yang makin berat]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung]. | Orbit berubah. Musim kacau. Meteor menuju kita. |
-| 4 | Twist | Tapi anehnya, ada yang justru [diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2]. | Astronomer senang. Wisata antariksa kebanjiran order. |
+| 2 | Skenario | [transisi skenario] [reaksi pertama: meremehkan, lega atau menjalani seperti biasa]. [Satu sisi positif kecil]. [Benda dari hook muncul lagi]. | Kamu pikir ini cuma hal kecil. Toh kamu tidak pernah ke Mars. |
+| 3 | Eskalasi | [transisi eskalasi] [waktu berlalu bila transisinya belum menyebutnya, mis. "beberapa minggu kemudian"], [akibat 1 yang makin berat]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung]. | Seiring waktu berjalan, orbit berubah. Musim kacau. Meteor menuju kita. |
+| 4 | Twist | [transisi twist], [pihak tak terduga yang diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2]. | Ironisnya, astronom justru senang. Wisata antariksa kebanjiran order. |
 | 5 | Insight | Jadi [topik] bukan cuma soal [hal permukaan]. Ia adalah [peran tersembunyi yang baru terlihat]. | Planet bukan cuma soal langit sepi. Mereka penjaga tak terlihat. |
 | 6 | Penutup | Sekarang coba kamu lihat [benda dari hook]. [Benda itu jadi bermakna baru]. | Poster tata surya di kamarmu jadi sangat kosong. |
 | 7 | CTA | Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau [premis]? Komen di bawah, dan jangan lupa follow. | Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow. |
@@ -45,23 +45,46 @@ Langkah 1 menyesuaikan jenis skenario (lompat waktu hanya untuk `KEJUTAN` dan `H
 | `SEJARAH_ALTERNATIF` | Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata [masa lalunya berbeda]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
 | `SKALA` | Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [sesuatu itu] [sebesar atau sekecil …]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
 
+## Variasi Transisi
+
+**Naskah emas menggunakan satu variasi, tapi Anda WAJIB menggunakan variasi berbeda untuk setiap film baru. Jangan meniru naskah emas kata per kata.**
+
+Narasi yang selalu dibuka dengan "Awalnya kamu mungkin …", lalu "Tapi tunggu dulu …", lalu "Tapi anehnya …" terdengar seperti templat, bukan cerita. Karena itu Skenario, Eskalasi dan Twist masing-masing dibuka dengan **satu** transisi dari daftarnya, berbeda untuk setiap opsi dan setiap film. Daftarnya ada di satu tempat di kode (`TRANSISI_SKENARIO`, `TRANSISI_ESKALASI` dan `TRANSISI_TWIST` di `app/electron/lib/genre.cjs`), yang dipakai `topics.cjs` dan `brief.cjs`.
+
+| Langkah | Transisi (pilih satu) |
+|---|---|
+| Skenario | "Awalnya kamu mungkin"<br>"Di hari pertama, semuanya terasa biasa saja"<br>"Kamu pikir ini cuma hal kecil"<br>"Beberapa jam kemudian, kamu sadar ada yang berbeda"<br>"Kamu coba jalani seperti biasa" |
+| Eskalasi | "Tapi tunggu dulu"<br>"Beberapa hari kemudian"<br>"Dan di sinilah masalahnya mulai terlihat"<br>"Tapi ada hal yang tidak kamu duga"<br>"Seiring waktu berjalan" |
+| Twist | "Tapi anehnya"<br>"Yang tidak terduga"<br>"Di sisi lain"<br>"Ternyata ada yang justru diuntungkan"<br>"Ironisnya" |
+
+- Transisi pertama di setiap daftar adalah milik naskah emas. Ketiganya **tidak boleh** dipakai bersamaan.
+- "Beberapa jam kemudian" dan "Beberapa hari kemudian" boleh memakai satuan waktu lain ("Beberapa minggu kemudian").
+- **Dilarang memakai transisi yang sama 2x berturut-turut dalam satu naskah**, termasuk dua baris dalam satu beat.
+- **Pemilihan acak oleh studio, bukan oleh model.** Untuk **Buatkan 3 topik**, Render Studio memilih transisi setiap opsi secara acak dan menuliskannya di prompt; ketiga opsi selalu berbeda di setiap langkah. Untuk film, brief memakai transisi dari topik yang dipilih, atau pilihan acak untuk film itu bila topiknya tidak membawanya.
+- **Sesi:** Render Studio mengingat transisi setiap opsi yang sudah tampil. Opsi baru tidak boleh memakai transisi yang sama dengan naskah sebelumnya (opsi terakhir yang tampil, atau opsi lain di jawaban yang sama). Bila sama, opsi itu diminta ulang sekali dengan transisi lain; bila masih sama, opsi itu dibuang.
+
 ### Pemeriksaan otomatis (Buatkan 3 topik)
 
 Sebelum opsi tampil ke owner, `validateOption` memeriksa setiap opsi:
 
 - ketujuh langkah ada, dengan labelnya, dan urutannya benar;
-- setiap langkah dibuka dengan kata pembukanya ("Bagaimana jika", "Awalnya kamu mungkin", "Tapi tunggu dulu", "Tapi anehnya", "Jadi", "Sekarang coba kamu lihat", "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau"); Eskalasi memuat "… kemudian", Twist "justru", Insight "bukan cuma soal", CTA "Komen di bawah" dan "jangan lupa follow";
+- Hook, Insight, Penutup dan CTA dibuka dengan kata pembukanya ("Bagaimana jika", "Jadi", "Sekarang coba kamu lihat", "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau"); Skenario, Eskalasi dan Twist dibuka dengan salah satu transisi dari daftarnya (**Variasi Transisi** di atas); Insight memuat "bukan cuma soal", CTA "Komen di bawah" dan "jangan lupa follow";
+- tidak ada transisi yang dipakai 2x dalam satu naskah;
 - Hook menyebut "kamu", berupa pertanyaan, memakai benda atau tempat di rumahmu, dan tidak lompat waktu bila jenisnya melarang;
 - benda di baris `Objek:` ada di Hook dan kembali di Penutup; bukan benda dari contoh; tiga opsi, tiga benda berbeda;
 - tanpa kata terlarang: warung, petani, karung, papan harga, dolar di luar domain ekonomi; doodle, lab, laboratorium, observatorium, peneliti, ilmuwan, kecuali judulnya menyebutnya.
 
-Opsi yang gagal diminta ulang sekali, dengan alasan per opsi. Bila tiga opsi yang lolos belum terkumpul, yang gagal dibuang dan satu panggilan lagi menulis opsi baru dengan benda lain. Owner hanya melihat opsi yang lolos.
+Lalu variasinya (`variationProblems`): ketiga transisi bawaan tidak dipakai bersamaan, dan tidak ada langkah yang memakai transisi yang sama dengan naskah sebelumnya di sesi yang sama.
+
+Opsi yang gagal diminta ulang sekali, dengan alasan per opsi dan transisi baru. Bila tiga opsi yang lolos belum terkumpul, yang gagal dibuang dan satu panggilan lagi menulis opsi baru dengan benda dan transisi lain. Owner hanya melihat opsi yang lolos.
 
 Contoh tambahan dari owner disimpan di [user-examples.json](user-examples.json) (fase 2: tombol **Simpan sebagai contoh**); yang lolos rumus ikut masuk prompt.
 
 ## Tiga naskah contoh dari tiga domain
 
 **Ini 3 contoh dari 3 domain berbeda. Ikuti STRUKTURNYA, bukan kalimat, objek, atau adegannya.**
+
+Ketiga naskah di bawah memakai satu variasi transisi yang sama ("Awalnya kamu mungkin", "Tapi tunggu dulu", "Tapi anehnya"). Teksnya tetap kata per kata milik owner; film baru memakai transisi lain (**Variasi Transisi** di atas).
 
 ### 1. Ekonomi: dolar (KEJUTAN)
 
@@ -369,7 +392,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "\"Awalnya kamu mungkin [meremehkan atau lega].\" lalu satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.8
@@ -382,7 +405,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "eskalasi",
    "fn": "eskalasi",
    "label": "Eskalasi",
-   "hint": "\"Tapi tunggu dulu. Beberapa [waktu] kemudian, …\" lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
+   "hint": "dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
    "t": [
     14.8,
     25.6
@@ -395,7 +418,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "twist",
    "fn": "twist",
    "label": "Twist",
-   "hint": "\"Tapi anehnya, ada yang justru …\": pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)",
+   "hint": "dibuka dengan transisi twist film ini (satu dari TRANSISI_TWIST): pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)",
    "t": [
     25.6,
     36.4

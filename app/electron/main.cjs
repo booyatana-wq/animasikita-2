@@ -202,6 +202,9 @@ function runAgent(e, slug, args, input, banner, append) {
 // "Buatkan 3 topik": one cheap sonnet answer, no tools, in an empty folder (no project CLAUDE.md). The log gets one summary line
 // per call (no prompt, no answer text); the UI gets the three options or an error message.
 let topicsBusy = false;
+// Bagaimana Jika: the transitions of every option shown in this session (the app's run), oldest first, so the next "Buatkan 3
+// topik" never opens with the transitions of the script before it (topics.cjs suggestWhatIf); the last 30 are enough
+const whatifRecent = [];
 ipcMain.handle('topics:suggest', async (_e, form) => {
   if (noRoot()) return { ok: false, options: [], error: noRoot() };
   if (topicsBusy) return { ok: false, options: [], error: 'Topik sedang dibuat.' };
@@ -220,7 +223,8 @@ ipcMain.handle('topics:suggest', async (_e, form) => {
     const scenario = G.isScenario(String(f.scenario || '')) ? String(f.scenario) : undefined;
     // Bagaimana Jika: the owner's saved examples ("Simpan sebagai contoh") live in the library, beside CONTOH.md
     const examplesFile = path.join(ROOT, 'docs', 'genre-bagaimana-jika', 'user-examples.json');
-    const r = await topics.suggest(cli, { title, dur, style, genre, scenario }, { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S, examplesFile });
+    const r = await topics.suggest(cli, { title, dur, style, genre, scenario }, { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S, examplesFile, recent: whatifRecent });
+    if (Array.isArray(r.transitions)) { whatifRecent.push(...r.transitions); whatifRecent.splice(0, Math.max(0, whatifRecent.length - 30)); }
     const logDir = path.join(app.getPath('userData'), 'agent-logs'); fs.mkdirSync(logDir, { recursive: true });
     fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${genre} · domain ${r.domain ? r.domain.id : '-'} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}${r.kind ? ` · ${r.kind} · ${r.calls} panggilan, ${r.dropped.length} opsi ditolak rumus 7 langkah` : r.retried ? ' · diulang sekali (kata terlarang)' : ''}\n`);
     return r;

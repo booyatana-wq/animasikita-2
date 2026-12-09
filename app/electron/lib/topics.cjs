@@ -21,16 +21,18 @@ function topicDomain(title, genre) {
 // —— Bagaimana Jika: the owner's universal formula, seven steps, the same for every title ——
 // Every what-if option is written in these seven labelled steps, in this order, whatever the domain. The formula lives here, in
 // code: the prompt is built from it and validateOption() checks every option against it, so no title ever needs a patch of its
-// own. starts: the words a step opens with (compared lower case, without punctuation); must: what else it has to say.
+// own. starts: the words a step opens with (compared lower case, without punctuation); turns: instead, the step opens with ONE
+// transition of its list (genre.cjs TRANSISI, picked at random per option: the narration must not sound like a template);
+// must: what else it has to say.
 const FORMULA = [
   { id: 'hook', label: 'Hook', template: 'Bagaimana jika [waktu dekat] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]?',
     example: 'Bagaimana jika besok pagi kamu buka HP, dan tidak ada sinyal?', starts: 'Bagaimana jika' },
-  { id: 'skenario', label: 'Skenario', template: 'Awalnya kamu mungkin [reaksi meremehkan atau lega]. [Satu sisi positif kecil]. [Benda dari hook muncul lagi].',
-    example: 'Awalnya kamu mungkin tidak peduli. Toh kamu tidak pernah ke Mars.', starts: 'Awalnya kamu mungkin' },
-  { id: 'eskalasi', label: 'Eskalasi', template: 'Tapi tunggu dulu. Beberapa [waktu] kemudian, [akibat 1 yang makin berat]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung].',
-    example: 'Orbit berubah. Musim kacau. Meteor menuju kita.', starts: 'Tapi tunggu dulu', must: [[/\bkemudian\b/, '"Beberapa … kemudian"']] },
-  { id: 'twist', label: 'Twist', template: 'Tapi anehnya, ada yang justru [diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2].',
-    example: 'Astronomer senang. Wisata antariksa kebanjiran order.', starts: 'Tapi anehnya', must: [[/\bjustru\b/, '"ada yang justru …"']] },
+  { id: 'skenario', label: 'Skenario', template: '[transisi skenario] [reaksi pertama: meremehkan, lega atau menjalani seperti biasa]. [Satu sisi positif kecil]. [Benda dari hook muncul lagi].',
+    example: 'Kamu pikir ini cuma hal kecil. Toh kamu tidak pernah ke Mars.', turns: G.TRANSISI_SKENARIO },
+  { id: 'eskalasi', label: 'Eskalasi', template: '[transisi eskalasi] [waktu berlalu bila transisinya belum menyebutnya, mis. "beberapa minggu kemudian"], [akibat 1 yang makin berat]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung].',
+    example: 'Seiring waktu berjalan, orbit berubah. Musim kacau. Meteor menuju kita.', turns: G.TRANSISI_ESKALASI },
+  { id: 'twist', label: 'Twist', template: '[transisi twist], [pihak tak terduga yang diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2].',
+    example: 'Ironisnya, astronom justru senang. Wisata antariksa kebanjiran order.', turns: G.TRANSISI_TWIST },
   { id: 'insight', label: 'Insight', template: 'Jadi [topik] bukan cuma soal [hal permukaan]. Ia adalah [peran tersembunyi yang baru terlihat].',
     example: 'Planet bukan cuma soal langit sepi. Mereka penjaga tak terlihat.', starts: 'Jadi', must: [[/\bbukan (?:cuma|hanya|sekadar) soal\b/, '"bukan cuma soal …"']] },
   { id: 'penutup', label: 'Penutup', template: 'Sekarang coba kamu lihat [benda dari hook]. [Benda itu jadi bermakna baru].',
@@ -123,9 +125,14 @@ function validateOption(text, { title = '', dom = null, kind = 'KEJUTAN', taken 
   else if (order.join(' ') !== FORMULA.map(f => f.id).join(' ')) P.push(`urutan langkah harus ${FORMULA.map(f => f.label).join(' → ')}`);
   for (const f of FORMULA) {
     const s = steps[f.id]; if (!s) continue;
-    if (!(lnorm(s) + ' ').startsWith(lnorm(f.starts) + ' ')) P.push(`${f.label} harus dibuka dengan "${f.starts}"`);
+    if (f.turns) { if (G.transitionOf(f.id, s) < 0) P.push(`${f.label} harus dibuka dengan salah satu transisi: ${f.turns.map(t => `"${t}"`).join(', ')}`); }
+    else if (!(lnorm(s) + ' ').startsWith(lnorm(f.starts) + ' ')) P.push(`${f.label} harus dibuka dengan "${f.starts}"`);
     for (const [re, say] of f.must || []) if (!re.test(lnorm(s))) P.push(`${f.label} harus memuat ${say}`);
   }
+  // one script never says the same transition twice in a row (nor twice at all): sentence by sentence, skenario to twist
+  const said = G.TRANSISI_STEPS.flatMap(id => String(steps[id] || '').split(/(?<=[.!?])\s+/)).map(G.transitionKey).filter(Boolean);
+  const twice = [...new Set(said.filter((k, i) => said.indexOf(k) !== i))];
+  for (const k of twice) { const [st, i] = k.split(':'); P.push(`transisi "${G.TRANSISI[st][i]}" dipakai 2x dalam satu naskah: pakai sekali saja`); }
   const hook = steps.hook || '', pen = steps.penutup || '';
   if (hook) {
     if (!has(hook, 'kamu')) P.push('Hook harus menyebut "kamu"');
@@ -146,8 +153,10 @@ function validateOption(text, { title = '', dom = null, kind = 'KEJUTAN', taken 
   const body = FORMULA.map(f => steps[f.id] || '').join(' ') + ' ' + objek;
   const banned = [...D.bannedIn(body, dom, title), ...SCIENCE_ONLY.filter(w => has(body, w) && !has(title, w))];
   if (banned.length) P.push(`kata terlarang untuk judul ini: ${banned.join(', ')}`);
-  return { ok: !P.length, problems: P, steps, objek, head: key[0] || '' };
+  return { ok: !P.length, problems: P, steps, objek, head: key[0] || '', turns: turnsOf(steps) };
 }
+// the transitions an option's steps open with: { skenario, eskalasi, twist } (indices into genre.cjs TRANSISI, -1 when none)
+const turnsOf = steps => Object.fromEntries(G.TRANSISI_STEPS.map(s => [s, G.transitionOf(s, (steps || {})[s])]));
 
 // the owner's own saved examples (docs/genre-bagaimana-jika/user-examples.json in the library): those that follow the formula,
 // the newest first, at most `max`. A missing or broken file is no examples.
@@ -169,8 +178,17 @@ function addUserExample(file, { title, option, saved = new Date().toISOString().
 }
 
 // the what-if prompt: the formula, step by step, the hook for the title's kind of scenario, the rules the validator checks, the
-// examples (the owner's, then their saved ones), and the answer's format
-function whatifPrompt({ title, dur, style, scenario, examples = [] }) {
+// examples (the owner's, then their saved ones), and the answer's format. turns: the transitions of each option (pickTransitions;
+// at random when not given)
+function transitionLines(turns) {
+  const L = ['VARIASI TRANSISI (wajib, supaya narasi tidak terdengar seperti templat): Skenario, Eskalasi dan Twist masing-masing dibuka dengan SATU transisi dari daftarnya.'];
+  for (const s of G.TRANSISI_STEPS) L.push(`- ${G.TRANSISI_LABEL[s]}: ${G.TRANSISI[s].map(t => `"${t}"`).join(' | ')}`);
+  L.push('Transisi untuk jawaban ini (dipilih acak oleh studio; setiap opsi memakai transisi yang berbeda):');
+  turns.forEach((x, i) => { const t = G.transitionText(x); L.push(`- opsi ${i + 1}: Skenario "${t.skenario}", Eskalasi "${t.eskalasi}", Twist "${t.twist}"`); });
+  L.push('Tulis transisinya persis di awal langkahnya, lalu lanjutkan dengan kalimat yang alami ("Beberapa hari kemudian" boleh dengan satuan waktu lain, mis. "Beberapa minggu kemudian"). DILARANG memakai transisi yang sama 2x berturut-turut dalam satu naskah.');
+  return L;
+}
+function whatifPrompt({ title, dur, style, scenario, examples = [], turns = G.pickTransitions(3) }) {
   const t = tier(dur), doodle = style && style.slug === 'doodle-cerita', flat = style && style.slug === 'kafekita-flat';
   const dom = D.detectDomain(title), kind = G.isScenario(scenario) ? scenario : G.scenarioFor(title), sc = G.scenarioOf(kind);
   const chars = Math.round(dur * 13), L = [];
@@ -193,8 +211,10 @@ function whatifPrompt({ title, dur, style, scenario, examples = [] }) {
   L.push(`- ${dom.economy ? 'Domain judul ini EKONOMI.' : `${D.BAN_RULE} Domain judul ini ${dom.label.toUpperCase()}.`} Kata "doodle", "lab", "laboratorium", "observatorium", "peneliti" dan "ilmuwan" juga dilarang kecuali judulnya menyebutnya.`);
   L.push('- Nada santai, tanpa kata gaul berawalan "ng-" (mis. "ngopi"); tanpa kalimat pengisi ("di era modern ini", "tahukah kamu", "yuk simak").');
   L.push('');
+  L.push(...transitionLines(turns));
+  L.push('');
   const ex = [...examplesFor(title), ...examples];
-  L.push(`CONTOH (${ex.length} naskah utuh). ${EXAMPLE_NOTE} Jangan memakai benda, adegan atau pihak twist dari contoh.`);
+  L.push(`CONTOH (${ex.length} naskah utuh). ${EXAMPLE_NOTE} ${G.TRANSISI_NOTE} Jangan memakai benda, adegan, pihak twist atau transisi dari contoh.`);
   ex.forEach((e, i) => { L.push(''); L.push(`Contoh ${i + 1}${e.domain ? ` (${e.domain})` : ''}: ${e.title}`); L.push(formatOption({ steps: e.steps, objek: e.objek })); });
   L.push('');
   L.push('Format jawaban: hanya tiga opsi bernomor, tanpa pengantar, tanpa penutup, tanpa markdown. Setiap opsi: nomornya sendiri di satu baris, lalu tujuh baris berlabel, lalu baris Objek:');
@@ -211,10 +231,10 @@ function whatifPrompt({ title, dur, style, scenario, examples = [] }) {
 // the prompt: title, duration, style and genre in; exactly three numbered options out, each carrying the genre's required parts.
 // Step 1 is the title's domain (detected here, given to the model with its setting, its objects and, outside the economy, the ban).
 // Bagaimana Jika has its own prompt: the seven-step formula (whatifPrompt).
-function topicPrompt({ title, dur, style, genre, scenario, examples }) {
+function topicPrompt({ title, dur, style, genre, scenario, examples, turns }) {
   const t = tier(dur), flat = style && style.slug === 'kafekita-flat', doodle = style && style.slug === 'doodle-cerita';
   const g = G.isGenre(genre) ? genre : G.defaultGenre(style), dom = topicDomain(title, g);
-  if (g === G.WHATIF) return whatifPrompt({ title, dur, style, scenario, examples });
+  if (g === G.WHATIF) return whatifPrompt({ title, dur, style, scenario, examples, ...(turns ? { turns } : {}) });
   const chars = Math.round(dur * 13);                                 // ~15 characters per second of speech, a little air between lines
   const points = dur <= 30 ? '2 sampai 3' : dur <= 60 ? '3 sampai 4' : dur <= 120 ? '4 sampai 6' : '6 sampai 8';
   const L = [];
@@ -350,37 +370,48 @@ async function suggest(cli, { title, dur, style, genre, scenario }, opts = {}) {
 // "Buatkan 3 topik" for Bagaimana Jika: every option is checked against the formula (validateOption) before the owner sees it.
 // One call; the options that break a rule go back once with what each one broke (the one retry); when three still do not pass,
 // those are dropped and one more call writes new ones, with other objects. At most three calls; whatever passes is shown, in the
-// formula's layout (one step per line). Resolves { ok, options, count, error, seconds, domain, kind, calls, retried, dropped:
-// [the problems of each rejected option] }.
+// formula's layout (one step per line). Variation: the studio picks every option's transitions (pickTransitions); an option whose
+// skenario, eskalasi or twist transition is the one the script before it had (the last option shown this session, opts.recent, or
+// an option of this batch already accepted), or that uses the golden three together, goes back with the rest, with other
+// transitions, and is dropped when it still repeats. Resolves { ok, options, count, error, seconds, domain, kind, calls, retried,
+// dropped: [the problems of each rejected option], transitions: [the { skenario, eskalasi, twist } of each option shown] }.
+// opts.recent: the transitions of the options shown before in this session (main.cjs keeps them), oldest first; opts.rng: tests.
 async function suggestWhatIf(cli, { title, dur, style, scenario, dom }, opts, info) {
   const kind = G.isScenario(scenario) ? scenario : G.scenarioFor(title);
   const examples = opts.examplesFile ? userExamples(opts.examplesFile) : [];
-  const prompt = whatifPrompt({ title, dur, style, scenario: kind, examples }), ro = { ...opts, max: MAX_WHATIF, timeoutS: Math.max(opts.timeoutS || TIMEOUT_S, WHATIF_TIMEOUT_S) };
+  const recent = Array.isArray(opts.recent) ? opts.recent : [], rng = opts.rng || Math.random, last = recent.slice(-1);
+  const prompt = turns => whatifPrompt({ title, dur, style, scenario: kind, examples, turns });
+  const ro = { ...opts, max: MAX_WHATIF, timeoutS: Math.max(opts.timeoutS || TIMEOUT_S, WHATIF_TIMEOUT_S) };
   const pool = [], dropped = []; let secs = 0, calls = 0;
   const call = async p => { const r = await run(cli, p, ro); secs += r.seconds || 0; calls++; return r; };
   const take = r => (r.options || []).map((o, i) => {
     if (pool.length >= 3) return null;
     const v = validateOption(o, { title, dom, kind, taken: pool.map(p => p.head), borrowed: examplesFor(title).flatMap(e => e.borrow) });
-    if (v.ok) { pool.push({ text: formatOption(v), head: v.head, objek: v.objek }); return null; }
-    dropped.push(v.problems); return { i: i + 1, problems: v.problems };
+    const P = [...v.problems, ...G.variationProblems(v.turns, [...last, ...pool.map(p => p.turns)])];
+    if (!P.length) { pool.push({ text: formatOption(v), head: v.head, objek: v.objek, turns: v.turns }); return null; }
+    dropped.push(P); return { i: i + 1, problems: P };
   }).filter(Boolean);
   const used = () => pool.length ? ` Benda yang sudah dipakai opsi yang lolos: ${pool.map(p => `"${p.objek}"`).join(', ')}; pakai benda lain.` : '';
+  const fresh = () => G.pickTransitions(3, { recent, avoid: pool.map(p => p.turns), rng });   // other transitions for the next call
   const done = (extra = {}) => {
     const options = pool.map(p => p.text), n = options.length, ok = n === 3;
-    return { ok, options, count: n, ...info, kind, calls, retried: calls > 1, dropped, seconds: Math.round(secs * 10) / 10,
+    return { ok, options, count: n, ...info, kind, calls, retried: calls > 1, dropped, transitions: pool.map(p => p.turns), seconds: Math.round(secs * 10) / 10,
       error: ok ? null : n ? `Hanya ${n} opsi yang lolos rumus 7 langkah setelah ${calls} percobaan. Klik Coba lagi untuk opsi lain.` : `Belum ada opsi yang lolos rumus 7 langkah setelah ${calls} percobaan. Coba lagi.`, ...extra };
   };
-  const r1 = await call(prompt);
+  const r1 = await call(prompt(G.pickTransitions(3, { recent, rng })));
   if (!r1.options || !r1.options.length) return done({ error: r1.error });   // the CLI failed (error, timeout, quota): say so
   const bad = take(r1);
   if (pool.length < 3) {                                              // the one retry, with what each option broke
     const fix = bad.map(b => `- opsi ${b.i}: ${b.problems.join('; ')}`).join('\n');
-    await call(`${prompt}\n\nKoreksi: jawaban sebelumnya tidak mengikuti rumus 7 langkah.\n${fix}\n${used()}\nTulis 3 opsi yang memenuhi rumus, dengan label persis.`).then(take);
+    await call(`${prompt(fresh())}\n\nKoreksi: jawaban sebelumnya tidak mengikuti rumus 7 langkah.\n${fix}\n${used()}\nTulis 3 opsi yang memenuhi rumus, dengan label persis dan transisi yang ditetapkan di atas.`).then(take);
   }
   if (pool.length < 3)                                                // still short: those are dropped; new ones, other objects
-    await call(`${prompt}\n\nTulis 3 opsi BARU, dengan benda dan sudut pandang yang berbeda, tepat mengikuti rumus 7 langkah.${used()}`).then(take);
+    await call(`${prompt(fresh())}\n\nTulis 3 opsi BARU, dengan benda dan sudut pandang yang berbeda, tepat mengikuti rumus 7 langkah dan transisi yang ditetapkan di atas.${used()}`).then(take);
   return done();
 }
 
-module.exports = { topicPrompt, whatifPrompt, topicDomain, topicArgs, parseTopics, parseSteps, validateOption, formatOption, userExamples, addUserExample,
+// the transition lists, for the brief and the tests (their one source is genre.cjs)
+const { TRANSISI_SKENARIO, TRANSISI_ESKALASI, TRANSISI_TWIST } = G;
+module.exports = { TRANSISI_SKENARIO, TRANSISI_ESKALASI, TRANSISI_TWIST, turnsOf, transitionLines,
+  topicPrompt, whatifPrompt, topicDomain, topicArgs, parseTopics, parseSteps, validateOption, formatOption, userExamples, addUserExample,
   resultText, run, suggest, clean, FORMULA, HOOK_BY_KIND, EXAMPLES, EXAMPLE_NOTE, examplesFor, SCIENCE_ONLY, MODEL, TIMEOUT_S, WHATIF_TIMEOUT_S, MAX_WHATIF };

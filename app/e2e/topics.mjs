@@ -97,6 +97,11 @@ try {
     await win.getByTestId('w-topics').getByText('Objek: tirai ruang tamu').first().waitFor({ timeout: 15000 });
     const wopts = await cards(win).locator('.t').allInnerTexts();
     step('Bagaimana Jika: three options in the seven-step formula, one step per line', wopts.length === 3 && wopts.every(o => o.trim().split('\n').map(l => l.split(':')[0]).join(',') === 'Hook,Skenario,Eskalasi,Twist,Insight,Penutup,CTA,Objek'), wopts[0].split('\n')[0]);
+    // the transitions: every option opens its skenario, eskalasi and twist differently, never the golden three together
+    const opener = (o, i) => o.trim().split('\n')[i].replace(/^\w+: /, '').split(/[.,]/)[0];
+    const turns = [1, 2, 3].map(i => new Set(wopts.map(o => opener(o, i))).size);
+    const golden = wopts.some(o => opener(o, 1) === 'Awalnya kamu mungkin' && opener(o, 2) === 'Tapi tunggu dulu' && opener(o, 3) === 'Tapi anehnya');
+    step('Bagaimana Jika: three different transitions in every step, never the golden three together', turns.every(n => n === 3) && !golden, wopts.map(o => [1, 2, 3].map(i => opener(o, i)).join(' / ')).join(' | '));
     await win.screenshot({ path: path.join(out, '4c-bagaimana-jika.png') });
     await win.getByTestId('w-opt-1').click();
     step('picking one fills TOPIK with its eight lines', (await win.getByTestId('w-topic').inputValue()).split('\n').length === 8);

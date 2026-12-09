@@ -58,6 +58,16 @@ function validate(form, styles, env = process.env) {
     character: wi.character, object: wi.object, twist: wi.twist, research, scenario: wi.scenario, channel: wi.channel };
 }
 
+// Bagaimana Jika: the transitions this film opens its skenario, eskalasi and twist with (genre.cjs TRANSISI). A topic from "Buatkan
+// 3 topik" already carries them (its "Skenario:", "Eskalasi:" and "Twist:" lines); otherwise the film gets its own pick, at random
+// but the same for the same film (the slug seeds it), never the golden three together. → { from: 'topic' | 'pick', turns }
+function filmTransitions(topic, slug) {
+  const line = k => { const m = String(topic || '').match(new RegExp(`(?:^|\\n)\\s*${k}\\s*:\\s*([^\\n]+)`, 'i')); return m ? m[1] : ''; };
+  const t = Object.fromEntries(G.TRANSISI_STEPS.map(s => [s, G.transitionOf(s, line(G.TRANSISI_LABEL[s]))]));
+  const own = G.TRANSISI_STEPS.every(s => t[s] >= 0) && !G.TRANSISI_STEPS.every(s => t[s] === 0);
+  return own ? { from: 'topic', turns: t } : { from: 'pick', turns: G.pickTransitions(1, { rng: G.seededRng(slug) })[0] };
+}
+
 // the prompt for `claude -p` (read from stdin). Everything the agent needs to work alone; the owner reviews afterwards.
 function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   const t = tier(v.dur), st = v.style, flat = st.slug === 'kafekita-flat', br = `feat/film-${slug}`;
@@ -105,9 +115,11 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   if (genre === G.WHATIF) {
     L.push(`- Protagonist: the viewer, "kamu" (the narrator invites them in; never a story told about a third person).`);
     L.push(`- Supporting character: ${v.character ? '"' + v.character + '" (asked for in the wizard: use exactly this name, in at least one line, the same person all film long; the viewer stays the protagonist)' : 'none: do not invent a named third character ("Bu Tuti", "Pak Darto" or any other name); leave beats.json "character" empty'}`);
-    L.push('- The owner\'s seven-step formula (every what-if film, whatever its domain; a topic from "Buatkan 3 topik" is already written in it): Hook "Bagaimana jika [waktu dekat] kamu [an everyday action with a thing at home that stands for the topic], dan [the premise happens]?"; Skenario "Awalnya kamu mungkin [shrugs it off or is relieved]. [one small upside]. [the thing from the hook again]."; Eskalasi "Tapi tunggu dulu. Beberapa [time] kemudian, …" then three consequences, each heavier, the last one touching your own life; Twist "Tapi anehnya, ada yang justru [gains or thrives]." then one or two unexpected parties; Insight "Jadi [topic] bukan cuma soal [the surface]. [its hidden role]."; Penutup "Sekarang coba kamu lihat [the thing from the hook]. [its new meaning]."; CTA "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau [premise]? Komen di bawah, dan jangan lupa follow." Keep the steps, their order and their opening words; shorten the lines to the budget of each beat.');
+    L.push('- The owner\'s seven-step formula (every what-if film, whatever its domain; a topic from "Buatkan 3 topik" is already written in it): Hook "Bagaimana jika [waktu dekat] kamu [an everyday action with a thing at home that stands for the topic], dan [the premise happens]?"; Skenario "[its transition] [shrugs it off, is relieved or carries on as usual]. [one small upside]. [the thing from the hook again]."; Eskalasi "[its transition] [time passes, e.g. beberapa minggu kemudian], …" then three consequences, each heavier, the last one touching your own life; Twist "[its transition], [an unexpected party gains or thrives]." then one or two unexpected parties; Insight "Jadi [topic] bukan cuma soal [the surface]. [its hidden role]."; Penutup "Sekarang coba kamu lihat [the thing from the hook]. [its new meaning]."; CTA "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau [premise]? Komen di bawah, dan jangan lupa follow." Keep the steps, their order and their opening words (the three transitions: below); shorten the lines to the budget of each beat.');
+    const ft = filmTransitions(v.topic, slug), tt = G.transitionText(ft.turns), q = l => l.map(x => `"${x}"`).join(' | ');
+    L.push(`- Transitions (the narration must not sound like a template): this film opens the skenario with "${tt.skenario}", the eskalasi with "${tt.eskalasi}" and the twist with "${tt.twist}" (${ft.from === 'topic' ? 'the topic\'s own: keep them' : 'picked at random for this film'}). The lists: Skenario ${q(G.TRANSISI_SKENARIO)}; Eskalasi ${q(G.TRANSISI_ESKALASI)} ("Beberapa hari kemudian" takes any unit of time); Twist ${q(G.TRANSISI_TWIST)}. Never the same transition twice in a row in one script (two lines of one beat included), and never the golden scripts' three ("${G.TRANSISI_SKENARIO[0]}", "${G.TRANSISI_ESKALASI[0]}", "${G.TRANSISI_TWIST[0]}") together. CONTOH.md: "${G.TRANSISI_NOTE}"`);
     L.push(`- Personal object (the thing at home named in the hook; it comes back in the penutup): ${v.object ? '"' + v.object + '"' : 'not given: pick one concrete thing at home that stands for the topic and write it into beats.json "object"'}`);
-    L.push(`- Twist (an unexpected party that gains or thrives because of the premise: "Tapi anehnya, ada yang justru …"): ${v.twist ? '"' + v.twist + '"' : 'not given: take it from the topic, or pick it yourself, and write it into beats.json "twist"'}`);
+    L.push(`- Twist (an unexpected party that gains or thrives because of the premise, opened with this film's twist transition):${v.twist ? '"' + v.twist + '"' : 'not given: take it from the topic, or pick it yourself, and write it into beats.json "twist"'}`);
     const sc = G.scenarioOf(v.scenario) || G.scenarioOf(G.scenarioFor(v.title));
     L.push(`- Kind of scenario (beats.json "scenario"): ${sc.id} (${sc.label}): ${sc.hint}. The hook's framing must fit it (below).`);
     L.push(`- CTA (the cta beat, the last line of the film, spoken word for word): "${v.cta || G.WHATIF_CTA}"`);
@@ -122,7 +134,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     L.push('- Golden examples: docs/genre-bagaimana-jika/CONTOH.md (with lines.json, beats.json and FACTS.md beside it) holds three owner scripts from three domains (the dollar, the ants, the solar system). Read it before writing lines.json: follow their STRUCTURE (the seven-step formula above), never their sentences, objects or scenes, nor their numbers unless the topic is the same. The dollar script (lines.json) is the owner script, word for word, and runs longer than its 60 s budget (length and tanya warn there, by decision of the owner): keep your own lines within the budget of each beat.');
     L.push('- (The dollar script predates the formula: it names a supporting character and its penutup does not open with "Sekarang coba kamu lihat"; the ants and the solar system show the formula whole.)');
     L.push(`- ${D.STYLE_ONLY}${dom.economy ? '' : ` This film is ${dom.label}: its scenes are the viewer's own home and life, not a village shop.`}`);
-    L.push('- Point of view and tone: the narrator invites the viewer in as the protagonist ("kamu"), not a third character; avoid "Bu Tuti", "Pak Darto" or any other third name unless the wizard asks for one. Relaxed, dramatic, a little imaginative: a sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and a dramatic turn ("Eh, tunggu", "Tapi coba tebak", "Dan yang aneh", "Tapi tunggu", "Anehnya"). The film ends on one direct question to the viewer, in the penutup or the CTA.');
+    L.push('- Point of view and tone: the narrator invites the viewer in as the protagonist ("kamu"), not a third character; avoid "Bu Tuti", "Pak Darto" or any other third name unless the wizard asks for one. Relaxed, dramatic, a little imaginative: a sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and a dramatic turn (the transitions above are its turns). The film ends on one direct question to the viewer, in the penutup or the CTA.');
     if (v.research) L.push('- Web research: allowed by the owner (WHATIF_RESEARCH=1), only for at most 2 specific external facts the topic asks for; at most 5 minutes. A number you cannot verify is dropped or becomes an illustration (FACTS.md type "ilustrasi").');
     else L.push('- No web research: this is a hypothetical scenario. Do not fetch web pages in any way (curl, wget and the web tools are blocked for this run). Use round illustrative numbers, typed "ilustrasi" in FACTS.md; an external fact is allowed only when you already know its source (at most 2).');
     L.push('- FACTS.md: one table | Angka | Jenis | Dipakai di | Sumber |, Jenis = ilustrasi or fakta (an internal record; viewers never see it). Every spoken or shown number has a row; a fakta row names its source and is never "perlu dicek" (drop the fact instead); at most 2 fakta rows; ilustrasi rows say how the number was chosen.');
@@ -182,4 +194,6 @@ function parseResult(text) {
   try { return JSON.parse(m[1]); } catch { return null; }
 }
 
-module.exports = { slugify, uniqueSlug, tier, validate, buildBrief, parseResult, DURATIONS, PRESETS, MODELS };
+// the transition lists (one source: genre.cjs), for the agent's brief above and the tests
+const { TRANSISI_SKENARIO, TRANSISI_ESKALASI, TRANSISI_TWIST } = G;
+module.exports = { slugify, uniqueSlug, tier, validate, buildBrief, parseResult, filmTransitions, TRANSISI_SKENARIO, TRANSISI_ESKALASI, TRANSISI_TWIST, DURATIONS, PRESETS, MODELS };

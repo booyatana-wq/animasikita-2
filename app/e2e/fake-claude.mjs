@@ -29,19 +29,21 @@ if (args.includes('--output-format') && args[args.indexOf('--output-format') + 1
   if (['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELEVENLABS_API_KEY'].some(k => process.env[k])) problems.push('env');
   if (path.basename(process.cwd()) !== 'topic-cwd') problems.push('cwd');
   const whatif = /RUMUS 7 LANGKAH/.test(brief);                       // Bagaimana Jika: the seven-step formula (topics.cjs)
-  if (whatif ? !/Objek: <benda dari hook>/.test(brief) : !/TEPAT 3 opsi/.test(brief) || !/anti-abstrak/.test(brief) || !/Larangan: kalimat pengisi/.test(brief)) problems.push('prompt');
+  if (whatif ? !/Objek: <benda dari hook>/.test(brief) || !/VARIASI TRANSISI/.test(brief) : !/TEPAT 3 opsi/.test(brief) || !/anti-abstrak/.test(brief) || !/Larangan: kalimat pengisi/.test(brief)) problems.push('prompt');
   if (problems.length) res('fake-claude topics: ' + problems.join(','), true);
   await sleep(1500);
   if (/GAGAL/.test(title)) res('something went wrong upstream', true);
   if (/LAMBAT/.test(title)) { await sleep(10000); res('1. terlambat'); }
   const tag = `(${title}, ${dur} dtk, ${style}, ${genre})`;
-  if (whatif) {                                                      // three options that pass the formula's checks, for the trees
-    const one = (thing, room) => [`Hook: Bagaimana jika besok pagi kamu membuka ${thing} ${room}mu, dan semua pohon di luar sudah hilang?`,
-      'Skenario: Awalnya kamu mungkin senang. Tidak ada lagi daun yang harus disapu.', 'Eskalasi: Tapi tunggu dulu. Beberapa minggu kemudian, siang jadi panas. Tanah longsor. Buah makin langka.',
-      'Twist: Tapi anehnya, ada yang justru diuntungkan. Penjual kipas angin. Rumput liar.', 'Insight: Jadi pohon bukan cuma soal teduh. Mereka penjaga udara dan air.',
+  if (whatif) {                                                      // three options that pass the formula's checks, for the trees,
+    // each with the transitions the prompt sets for it ("- opsi N: Skenario …, Eskalasi …, Twist …"), as a model that follows it
+    const set = [...brief.matchAll(/- opsi (\d): Skenario "([^"]+)", Eskalasi "([^"]+)", Twist "([^"]+)"/g)].map(m => m.slice(2));
+    const one = (thing, room, [sk, es, tw] = set[0] || []) => [`Hook: Bagaimana jika besok pagi kamu membuka ${thing} ${room}mu, dan semua pohon di luar sudah hilang?`,
+      `Skenario: ${sk}. Tidak ada lagi daun yang harus disapu.`, `Eskalasi: ${es}, siang jadi panas. Tanah longsor. Buah makin langka.`,
+      `Twist: ${tw}, penjual kipas angin justru untung. Rumput liar juga.`, 'Insight: Jadi pohon bukan cuma soal teduh. Mereka penjaga udara dan air.',
       `Penutup: Sekarang coba kamu lihat ${thing} ${room}mu. Pemandangan hijau itu ternyata penyejuk rumahmu.`,
       'CTA: Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua pohon hilang? Komen di bawah, dan jangan lupa follow.', `Objek: ${thing} ${room}`].join('\n');
-    res(['1.', one('jendela', 'kamar'), '2.', one('pintu', 'dapur'), '3.', one('tirai', 'ruang tamu')].join('\n'));
+    res(['1.', one('jendela', 'kamar', set[0]), '2.', one('pintu', 'dapur', set[1]), '3.', one('tirai', 'ruang tamu', set[2])].join('\n'));
   }
   if (/DUA/.test(title)) res(`1. Pesan utama: opsi satu ${tag}. Di meja: toples dan timbangan.\n2. Pesan utama: opsi dua ${tag}. Di meja: kalender dan kantong.`);
   const cfile = path.join(process.cwd(), '.fake-topics-count'); const n = (fs.existsSync(cfile) ? Number(fs.readFileSync(cfile, 'utf8')) : 0) + 1; fs.writeFileSync(cfile, String(n));

@@ -57,6 +57,71 @@ const scenarioList = () => SCENARIOS.map(x => ({ id: x.id, label: x.label, hint:
 // Bagaimana Jika: every film ends with a spoken call to follow (the wizard's CTA field may replace it)
 const WHATIF_CTA = 'Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.';
 
+// —— Bagaimana Jika: varied transitions, so the narration never sounds like a template ——
+// The skenario, eskalasi and twist steps each open with ONE transition of their list (the first of each is the golden scripts'
+// own). The studio picks them at random (pickTransitions), a different one for every option and every film; "Beberapa jam/hari
+// kemudian" takes any unit of time ("Beberapa minggu kemudian"). One source for topics.cjs, brief.cjs, beats.cjs and the lint.
+const TRANSISI_SKENARIO = ['Awalnya kamu mungkin', 'Di hari pertama, semuanya terasa biasa saja', 'Kamu pikir ini cuma hal kecil',
+  'Beberapa jam kemudian, kamu sadar ada yang berbeda', 'Kamu coba jalani seperti biasa'];
+const TRANSISI_ESKALASI = ['Tapi tunggu dulu', 'Beberapa hari kemudian', 'Dan di sinilah masalahnya mulai terlihat', 'Tapi ada hal yang tidak kamu duga',
+  'Seiring waktu berjalan'];
+const TRANSISI_TWIST = ['Tapi anehnya', 'Yang tidak terduga', 'Di sisi lain', 'Ternyata ada yang justru diuntungkan', 'Ironisnya'];
+const TRANSISI = { skenario: TRANSISI_SKENARIO, eskalasi: TRANSISI_ESKALASI, twist: TRANSISI_TWIST };
+const TRANSISI_STEPS = ['skenario', 'eskalasi', 'twist'];
+const TRANSISI_LABEL = { skenario: 'Skenario', eskalasi: 'Eskalasi', twist: 'Twist' };
+const TRANSISI_NOTE = 'Naskah emas menggunakan satu variasi, tapi Anda WAJIB menggunakan variasi berbeda untuk setiap film baru. Jangan meniru naskah emas kata per kata.';
+const tnorm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[“”"'‘’«»]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
+const TIME_UNIT = '(?:detik|menit|jam|hari|minggu|pekan|bulan|tahun|dekade|abad)';
+const TRANSISI_RE = Object.fromEntries(TRANSISI_STEPS.map(s => [s, TRANSISI[s].map(t =>
+  new RegExp(`^${tnorm(t).replace(/^beberapa (?:jam|hari) kemudian/, `beberapa ${TIME_UNIT} kemudian`)}(?: |$)`))]));
+// the transition a step's text opens with: its index in the step's list, or -1
+const transitionOf = (step, text) => (TRANSISI_RE[step] || []).findIndex(re => re.test(tnorm(text)));
+// the transition a sentence of any step opens with, as "step:index" (the longest when two fit), or ''
+function transitionKey(sentence) {
+  const s = tnorm(sentence); let best = '', len = 0;
+  for (const st of TRANSISI_STEPS) TRANSISI_RE[st].forEach((re, i) => { const m = s.match(re); if (m && m[0].length > len) { best = `${st}:${i}`; len = m[0].length; } });
+  return best;
+}
+const transitionText = x => Object.fromEntries(TRANSISI_STEPS.map(s => [s, TRANSISI[s][x[s]]]));
+const firstWord = t => tnorm(t).split(' ')[0];
+// a random number generator from a string (the same film always gets the same pick)
+function seededRng(seed) {
+  let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = (h + 0x6D2B79F5) | 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// n combinations { skenario, eskalasi, twist } (indices into the lists), at random. Within the n, every step takes n different
+// transitions, none the one the step had in the script before (recent: the combinations already used this session, oldest first)
+// or in `avoid` (scripts of this batch already accepted); the least used of the session come first, a combination already shown
+// whole only when nothing else is left; never the golden three
+// together; no two steps in a row opening with the same word ("Tapi tunggu dulu" then "Tapi anehnya") when there is a choice.
+function pickTransitions(n = 1, { recent = [], avoid = [], rng = Math.random } = {}) {
+  const S = TRANSISI_STEPS, all = [];
+  for (let a = 0; a < TRANSISI_SKENARIO.length; a++) for (let b = 0; b < TRANSISI_ESKALASI.length; b++) for (let c = 0; c < TRANSISI_TWIST.length; c++)
+    all.push({ skenario: a, eskalasi: b, twist: c });
+  const golden = x => S.every(s => x[s] === 0);
+  const smooth = x => S.every((s, i) => !i || firstWord(TRANSISI[S[i - 1]][x[S[i - 1]]]) !== firstWord(TRANSISI[s][x[s]]));
+  const use = {}; recent.forEach((r, k) => S.forEach(s => { use[s + r[s]] = (use[s + r[s]] || 0) + 1 + (k + 1) / recent.length; }));
+  const last = recent.length ? [recent[recent.length - 1]] : [], out = [];
+  for (let k = 0; k < n; k++) {
+    const taken = [...last, ...avoid, ...out], free = x => S.every(s => !taken.some(o => o && o[s] === x[s]));
+    const ok = [all.filter(x => free(x) && !golden(x) && smooth(x)), all.filter(x => free(x) && !golden(x))].find(l => l.length);
+    if (!ok) break;
+    const seen = x => recent.some(r => r && S.every(s => r[s] === x[s]));      // the whole combination already shown: last resort
+    const scored = ok.map(x => [S.reduce((a, s) => a + (use[s + x[s]] || 0), 0) + (seen(x) ? 100 : 0) + rng(), x]).sort((p, q) => p[0] - q[0]);
+    out.push(scored[0][1]);
+  }
+  return out;
+}
+// what breaks the variation rule, in Bahasa Indonesia: the golden three together, or a step with the same transition as a script
+// before it (before: the combinations that count: the last script shown this session, and this batch's accepted options)
+function variationProblems(x, before = []) {
+  const P = [];
+  if (TRANSISI_STEPS.every(s => x[s] === 0)) P.push(`ketiga transisi bawaan dipakai bersamaan ("${TRANSISI_SKENARIO[0]}" + "${TRANSISI_ESKALASI[0]}" + "${TRANSISI_TWIST[0]}"): terdengar seperti templat`);
+  for (const s of TRANSISI_STEPS) if (x[s] >= 0 && before.some(b => b && b[s] === x[s])) P.push(`${TRANSISI_LABEL[s]} memakai transisi yang sama dengan naskah sebelumnya ("${TRANSISI[s][x[s]]}"): pilih transisi lain`);
+  return P;
+}
+const quoted = l => l.map(t => `"${t}"`).join(' | ');
+
 // the default for a style: the two personal styles by name, then what a style's own metadata says it is for, else education
 const BY_STYLE = { 'kafekita-flat': 'marketing', 'doodle-cerita': 'edukasi' };
 function defaultGenre(style) {
@@ -142,11 +207,12 @@ const SCRIPT_RUBRIC = {
   ],
   'bagaimana-jika': [
     'Point of view: the narrator invites the viewer in as the protagonist ("kamu"), never tells about a third person. Say "kamu" in at least two lines. No named third character ("Bu Tuti", "Pak Darto" or any other name) unless the wizard gave one (beats.json "character"); then that name is said or shown in at least one line and stays the same person all film long.',
-    'Tone: relaxed, dramatic, a little imaginative, like a popular-science story told in Indonesian: at least one sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and one dramatic turn ("Eh, tunggu", "Tapi coba tebak", "Anehnya").',
+    'Tone: relaxed, dramatic, a little imaginative, like a popular-science story told in Indonesian: at least one sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and one dramatic turn (the transitions below are the turns).',
     'Hook (0–5 s, about 75 characters): an invitation to imagine in the first line, starting "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …" or "Bagaimana jika kamu …?"; not a statement and not a statistic. The framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
-    'Scenario: "Awalnya kamu mungkin …": you (the viewer) shrug it off or feel relieved, one small upside, and the thing at home from the hook again; your own home and life (not a profession such as a researcher or a doctor unless the title asks).',
-    'Escalation: "Tapi tunggu dulu. Beberapa … kemudian, …", then three consequences, each heavier, the last one touching your own life, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
-    'Twist: "Tapi anehnya, ada yang justru …": one or two unexpected parties that gain or thrive because of the premise, told as a contrast (the split-screen helper, makeSplit), never one more fact or number.',
+    `Transitions (so the narration never sounds like a template): the scenario, the escalation and the twist each open with ONE transition of their list, a different one for every film (the brief names this film's; never the golden scripts' three, ${quoted([TRANSISI_SKENARIO[0], TRANSISI_ESKALASI[0], TRANSISI_TWIST[0]])}, together). Never the same transition twice in a row in one script, two lines of one beat included. Scenario: ${quoted(TRANSISI_SKENARIO)}. Escalation: ${quoted(TRANSISI_ESKALASI)} ("Beberapa hari kemudian" takes any unit of time). Twist: ${quoted(TRANSISI_TWIST)}.`,
+    'Scenario (its transition, then): you (the viewer) shrug it off, feel relieved or carry on as usual, one small upside, and the thing at home from the hook again; your own home and life (not a profession such as a researcher or a doctor unless the title asks).',
+    'Escalation (its transition, then): time passes ("beberapa minggu kemudian" when the transition does not say it), then three consequences, each heavier, the last one touching your own life, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
+    'Twist (its transition, then): one or two unexpected parties that gain or thrive because of the premise, told as a contrast (the split-screen helper, makeSplit), never one more fact or number.',
     'Insight: "Jadi … bukan cuma soal …", then the hidden role; one quotable sentence of at most 14 words; mark its line "quote": true.',
     'Closing (penutup): "Sekarang coba kamu lihat [the thing from the hook] …": the same thing with a new meaning. The film asks the viewer one direct question (a "?"), in the CTA as the formula has it (or in the penutup). No spoken disclaimer and no label on screen: an illustrative number stays honest in FACTS.md (Jenis: ilustrasi).',
     'CTA (the last beat, the last 5 s): the question to the viewer and the call to follow ("Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."), spoken word for word as beats.json "cta" says, over the end card.',
@@ -169,4 +235,5 @@ function scriptRubric(genre) {
   };
 }
 
-module.exports = { GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA, SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };
+module.exports = { TRANSISI_SKENARIO, TRANSISI_ESKALASI, TRANSISI_TWIST, TRANSISI, TRANSISI_STEPS, TRANSISI_LABEL, TRANSISI_NOTE, transitionOf, transitionKey,
+  transitionText, pickTransitions, variationProblems, seededRng, GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA,SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };

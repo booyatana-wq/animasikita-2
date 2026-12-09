@@ -37,7 +37,7 @@
 //   hook_imajinatif the hook opens with bayangkan, coba, kalau kamu or andaikan, or with "bagaimana jika" in a hook that says kamu
 //   sensory         a sensory moment: kamu lihat / melihat, dengar / mendengar, rasakan / merasakan, cek, buka or pegang, with at
 //                   most one word between ("kamu mulai merasakan")
-//   dramatis        a dramatic turn: eh tunggu, tapi coba tebak, dan yang aneh, tapi tunggu or anehnya
+//   dramatis        a dramatic turn: eh tunggu, tapi coba tebak, dan yang aneh, tapi tunggu, anehnya, or a what-if transition that turns the story
 //   penutup_tanya   the film ends on a question to the viewer: a "?" said in the penutup or in the cta (the one exception to
 //                   the cta not counting)
 // opts.strict (default: SCRIPT_STRICT is not 0) decides those WARN-or-FAIL checks; opts.root is the repository root the hooks of the
@@ -80,7 +80,9 @@ const HOOK_Q = /^(?:(?:bagaimana|gimana|apa jadinya|apa yang terjadi) (?:jika|ka
 export const POV = { opener: /^(?:bayangkan|coba|kalau kamu|andaikan)\b/, whatIf: /^bagaimana jika\b/, minKamu: 2,
   sensoryRe: /\bkamu(?: [a-z]+)? (?:lihat|melihat|dengar|mendengar|rasakan|merasakan|cek|buka|pegang)\b/g,
   sensory: ['kamu lihat/melihat', 'kamu dengar/mendengar', 'kamu rasakan/merasakan', 'kamu cek', 'kamu buka', 'kamu pegang'],   // shown in the WARN; sensoryRe decides
-  dramatis: ['eh tunggu', 'tapi coba tebak', 'dan yang aneh', 'tapi tunggu', 'anehnya'] };
+  dramatis: ['eh tunggu', 'tapi coba tebak', 'dan yang aneh', 'tapi tunggu', 'anehnya',
+    // the what-if transitions that turn the story (genre.cjs TRANSISI_ESKALASI and TRANSISI_TWIST)
+    'di sinilah masalahnya', 'tapi ada hal yang tidak kamu duga', 'seiring waktu', 'yang tidak terduga', 'di sisi lain', 'ironisnya', 'ternyata ada yang justru'] };
 export const CONTRAST = ['tapi', 'tetapi', 'namun', 'justru', 'malah', 'sebaliknya', 'ternyata', 'di sisi lain', 'padahal', 'bukan', 'melainkan'];
 const HONORIFIC = /\b(?:Bu|Ibu|Pak|Bapak|Mbak|Mas|Kak|Om|Tante|Mak|Nek|Kek|Bang|Teh|Cak|Ning|Dik|Mbok|Si)\s+[A-Z][a-z]+/g;
 const UNCHECKED = /perlu dicek|belum (?:ter)?verifikasi|belum dicek|periksa sekali|tidak bisa diambil|tidak terverifikasi/i;

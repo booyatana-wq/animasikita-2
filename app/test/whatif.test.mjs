@@ -97,8 +97,8 @@ describe('the genre, the wizard and the brief', () => {
   });
   it('the topic prompt: the owner\'s seven-step formula, the viewer as the protagonist, the thing at home, the unexpected party', () => {
     const p = topicPrompt({ title: form.title, dur: 60, style: styles.find(s => s.slug === 'doodle-cerita'), genre: W });
-    for (const x of ['Tujuan konten: Bagaimana Jika', 'Jenis skenario: KEJUTAN', 'RUMUS 7 LANGKAH', '1) Hook: Bagaimana jika [waktu dekat', '2) Skenario: Awalnya kamu mungkin', '3) Eskalasi: Tapi tunggu dulu.',
-      '4) Twist: Tapi anehnya, ada yang justru', '5) Insight: Jadi [topik] bukan cuma soal', '6) Penutup: Sekarang coba kamu lihat [benda dari hook]', '7) CTA: Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau',
+    for (const x of ['Tujuan konten: Bagaimana Jika', 'Jenis skenario: KEJUTAN', 'RUMUS 7 LANGKAH', '1) Hook: Bagaimana jika [waktu dekat', '2) Skenario: [transisi skenario]', '3) Eskalasi: [transisi eskalasi]',
+      '4) Twist: [transisi twist]', 'VARIASI TRANSISI', '- opsi 3: Skenario "', '5) Insight: Jadi [topik] bukan cuma soal', '6) Penutup: Sekarang coba kamu lihat [benda dari hook]', '7) CTA: Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau',
       'Penonton ("kamu") adalah tokohnya', 'tanpa tokoh ketiga bernama', 'Twist: pihak tak terduga yang justru untung', 'Jangan mengarang fakta sains', 'Ikuti STRUKTURNYA, bukan kalimat, objek, atau adegannya.', 'Objek: <benda dari hook>'])
       expect(p, x).toContain(x);
     expect(p).not.toContain('Tokoh: <nama>');
