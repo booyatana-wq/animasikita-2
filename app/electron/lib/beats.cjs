@@ -48,9 +48,9 @@ const SHEETS = {
     tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'ajakan follow/subscribe, diucapkan persis seperti beats.json "cta", di atas end card (makeEndCard)' },
     hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: ajakan berimajinasi', hint: 'diawali "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" atau "Andaikan …" (bukan pernyataan), diucapkan di baris pertama, paling lama 5 detik' },
     beats: [
-      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'kamu (penonton) sebagai tokoh di dunianya, dengan satu objek personal dan satu momen indrawi ("kamu lihat …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
-      { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'montage 3 dampak yang makin luas, masing-masing benda atau aksi (montage label harga naik)' },
-      { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: 'pihak yang justru untung, sebagai kontras dramatis ("Eh, tunggu …", "Tapi …"), bukan fakta tambahan (split-screen kontras)' },
+      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'kamu (penonton) sebagai tokoh di dunia sehari-harinya, dengan satu objek personal yang terhubung dengan topik dan satu momen indrawi ("kamu lihat …"); dibuka dengan sisi yang terasa enak dulu ("Awalnya kamu mungkin lega …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
+      { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'belokan ("Tapi tunggu dulu …"), lalu montage 3 dampak yang makin luas, masing-masing benda atau aksi (topik harga: montage label harga naik)' },
+      { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: 'yang justru untung atau berkembang (kabar baik atau ancaman baru), sebagai kontras dramatis ("Tapi anehnya …", "Tapi …"), bukan fakta tambahan (split-screen kontras)' },
       { id: 'insight', fn: 'insight', w: 10, emo: 'paham', label: 'Insight', hint: 'satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
       { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: objek + pertanyaan', hint: 'objek personal kembali + satu pertanyaan langsung ke penonton ("…?"), di penutup atau di CTA; tanpa disclaimer dan tanpa label layar' },
     ],

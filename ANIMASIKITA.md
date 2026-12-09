@@ -307,9 +307,10 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
 
   | Domain | Contoh kata kunci judul | Setting yang disarankan |
   |---|---|---|
-  | ASTRONOMI/ALAM | bulan, planet, tata surya, laut, gunung | langit malam, luar angkasa, laut, gunung, observatorium |
+  | ASTRONOMI/ALAM | bulan, planet, tata surya, laut, gunung | langit malam dari halaman atau jendela rumahmu, pantai, gunung, luar angkasa |
+  | EKOLOGI (hewan & tumbuhan) | semut, lebah, burung, pohon, bunga, hutan, punah | halaman rumahmu, kebun dan taman, tanah dan sarang, hutan, sungai |
   | PSIKOLOGI/PIKIRAN | pikiran, otak, ingatan, mimpi, cermin | otak, ruang ingatan, percakapan, cermin |
-  | BIOLOGI/TUBUH | sel, darah, organ, DNA, virus, minum | di dalam tubuh, rumah sakit, laboratorium |
+  | BIOLOGI/TUBUH (tubuh manusia) | sel, darah, organ, DNA, virus, minum | tubuhmu sendiri sehari-hari, dan di dalam tubuh |
   | SEJARAH | kerajaan, Majapahit, penjajahan, museum | museum, istana, peta kuno, masa lalu |
   | TEKNOLOGI/AI | AI, robot, komputer, internet, satelit | ruang server, layar, pabrik robot, orbit satelit |
   | EKONOMI | harga, uang, dolar, beras, petani, warung | warung, pasar, sawah, toko |
@@ -336,7 +337,7 @@ Dropdown **TUJUAN** menentukan isi wajib, dua kali: di prompt **Buatkan 3 topik*
 | **Marketing & Promosi** | masalah nyata → produk sebagai solusi (**nama produk wajib**, tidak mengarang merek) → 2 fitur/bukti konkret, masing-masing berupa benda/aksi → **CTA persis** |
 | **Edukasi & Fakta** | **hook ≤ 3 dtk** (fakta mengejutkan atau pertanyaan) → **2–3 fakta terverifikasi** (angka + sumber kredibel; "perlu dicek" bila ragu) → mekanisme sebab-akibat lewat **analogi benda** → **satu takeaway** yang mudah diingat → penutup yang mengikat fakta, bukan basa-basi |
 | **Storytelling & Hiburan** | tokoh (nama, satu sifat) + tujuan → konflik → twist/resolusi → emosi naik-turun → pesan tersirat → penutup yang memuaskan |
-| **Bagaimana Jika** | *speculative storytelling*, bukan edukasi ekonomi: narator mengajak **penonton ("kamu") sebagai tokoh**, nada santai, dramatis, sedikit imajinatif. **Ajakan berimajinasi ≤ 5 dtk** (±75 karakter: "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …", "Bagaimana jika kamu …?") → skenario: kamu dengan **objek personal**-mu dan satu momen indrawi → eskalasi: montage **3 dampak** → **twist**: "Eh, tunggu", pihak yang justru untung, sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **pertanyaan langsung ke penonton** (di penutup atau di CTA) → **CTA** follow/subscribe yang diucapkan persis di 5 dtk terakhir. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi bulat, dicatat di `FACTS.md`, **tanpa label di layar dan tanpa disclaimer lisan**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
+| **Bagaimana Jika** | *speculative storytelling*, bukan edukasi ekonomi: narator mengajak **penonton ("kamu") sebagai tokoh**, nada santai, dramatis, sedikit imajinatif. **Ajakan berimajinasi ≤ 5 dtk** (±75 karakter: "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …", "Bagaimana jika kamu …?") → skenario: kamu di dunia sehari-harimu (bukan profesi seperti peneliti atau dokter, kecuali judulnya meminta), dengan **objek personal yang terhubung dengan topik** (toples gula bila semut hilang; bukan otomatis HP), satu momen indrawi, dan **sisi yang terasa enak dulu** ("Awalnya kamu mungkin lega …") → eskalasi: belokan ("Tapi tunggu dulu …"), lalu montage **3 dampak** yang makin luas → **twist**: yang justru untung atau berkembang (di luar ekonomi boleh kabar baik atau ancaman baru), sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **pertanyaan langsung ke penonton** yang tumbuh dari ceritanya, bukan templat (di penutup atau di CTA) → **CTA** follow/subscribe yang diucapkan persis di 5 dtk terakhir. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi bulat, dicatat di `FACTS.md`, **tanpa label di layar dan tanpa disclaimer lisan**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
 
 Untuk semua tujuan:
 
@@ -362,7 +363,7 @@ Untuk semua tujuan:
   - `KEMAMPUAN`: personal ("kamu bisa …"); "mulai detik ini" boleh, karena itu awal kemampuan;
   - `SEJARAH_ALTERNATIF`: masa lalu yang berbeda, **tanpa** lompat waktu;
   - `SKALA`: perbandingan ukuran;
-  - `HILANG_ADA`: sesuatu lenyap.
+  - `HILANG_ADA`: sesuatu lenyap; boleh lompat waktu ("besok pagi kamu bangun, dan tidak ada …").
 
   Hook contoh di `CONTOH.md` dan `hooks.json` hanya contoh struktur; frasanya tidak boleh disalin.
 - **Tanpa riset web:** agent dijalankan dengan `curl`, `wget`, `Invoke-WebRequest` dan sejenisnya diblokir (`agent.cjs`, `NO_WEB`); WebFetch dan WebSearch memang sudah diblokir untuk semua film. Riset diizinkan hanya lewat centang wizard atau `WHATIF_RESEARCH=1` di lingkungan Render Studio, dan aturan ini ikut saat **Lanjutkan agent**.
@@ -410,7 +411,7 @@ Untuk semua tujuan:
   | `ilustrasi` (Bagaimana Jika) | angka tanpa baris `FACTS.md`, atau label CONTOH di teks layar (`"screen"`) | – |
   | `fakta` (Bagaimana Jika) | > 2 fakta eksternal, fakta tanpa sumber, atau sumber bertanda belum dicek | – |
   | `penutup` (Bagaimana Jika) | tidak ada baris penutup | – (tidak ada disclaimer lisan yang dituntut: film berangka ilustrasi tanpa "contoh, bukan ramalan" = PASS; kejujuran angka dijaga di `FACTS.md`, jenis ilustrasi) |
-  | `framing` (Bagaimana Jika) | frasa lompat waktu ("besok pagi", "tiba-tiba") pada jenis selain `KEJUTAN`; hook tanpa frasa jenisnya **bila SCRIPT_STRICT** | hook tanpa frasa jenisnya (SCRIPT_STRICT=0); jenis skenario belum diisi; frasa framing juga ada di hook film what-if lain atau contoh ("hook monoton") |
+  | `framing` (Bagaimana Jika) | frasa lompat waktu ("besok pagi", "tiba-tiba") pada jenis selain `KEJUTAN` dan `HILANG_ADA`; hook tanpa frasa jenisnya **bila SCRIPT_STRICT** | hook tanpa frasa jenisnya (SCRIPT_STRICT=0); jenis skenario belum diisi; frasa framing juga ada di hook film what-if lain atau contoh ("hook monoton") |
   | `cta` (Bagaimana Jika) | CTA hilang, tidak diucapkan persis, atau bukan beat terakhir, **bila SCRIPT_STRICT** | sama, dengan SCRIPT_STRICT=0 |
   | `pov_kamu` (Bagaimana Jika) | – | "kamu" < 2 kali di narasi (beat cta tidak dihitung) |
   | `hook_imajinatif` (Bagaimana Jika) | – | hook tidak diawali bayangkan / coba / kalau kamu / andaikan, atau "bagaimana jika" yang menyebut "kamu" |

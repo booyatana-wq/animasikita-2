@@ -105,8 +105,8 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   if (genre === G.WHATIF) {
     L.push(`- Protagonist: the viewer, "kamu" (the narrator invites them in; never a story told about a third person).`);
     L.push(`- Supporting character: ${v.character ? '"' + v.character + '" (asked for in the wizard: use exactly this name, in at least one line, the same person all film long; the viewer stays the protagonist)' : 'none: do not invent a named third character ("Bu Tuti", "Pak Darto" or any other name); leave beats.json "character" empty'}`);
-    L.push(`- Personal object (the viewer's own, e.g. "HP-mu"; it comes back in the penutup): ${v.object ? '"' + v.object + '"' : 'not given: pick one concrete object and write it into beats.json "object"'}`);
-    L.push(`- Twist (the side that gains instead): ${v.twist ? '"' + v.twist + '"' : 'not given: pick the contrast yourself and write it into beats.json "twist"'}`);
+    L.push(`- Personal object (the viewer's own, tied to the topic, e.g. a sugar jar when the ants vanish, not the phone by default; it comes back in the penutup): ${v.object ? '"' + v.object + '"' : 'not given: pick one concrete object and write it into beats.json "object"'}`);
+    L.push(`- Twist (what gains or thrives instead: good news, or a new threat to us): ${v.twist ? '"' + v.twist + '"' : 'not given: pick the contrast yourself and write it into beats.json "twist"'}`);
     const sc = G.scenarioOf(v.scenario) || G.scenarioOf(G.scenarioFor(v.title));
     L.push(`- Kind of scenario (beats.json "scenario"): ${sc.id} (${sc.label}): ${sc.hint}. The hook's framing must fit it (below).`);
     L.push(`- CTA (the cta beat, the last line of the film, spoken word for word): "${v.cta || G.WHATIF_CTA}"`);

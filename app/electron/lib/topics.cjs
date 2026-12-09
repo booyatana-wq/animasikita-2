@@ -29,7 +29,7 @@ function topicPrompt({ title, dur, style, genre }) {
   L.push('');
   L.push(`Judul film: ${String(title).replace(/\s+/g, ' ').trim()}`);
   L.push(`Durasi: ${dur} detik (tier narasi ${t.name}: ${t.name === 'T1' ? 'narasi di setiap adegan' : t.name === 'T2' ? 'hampir semua adegan bernarasi' : 'boleh ada adegan visual tanpa narasi'}; total narasi sekitar ${chars} karakter, jadi ${points} poin isi saja).`);
-  L.push(`Gaya visual: ${style ? style.name : 'bebas'}${flat ? ' (KafeKita Flat: orang flat-vector di meja kafe, kamera di atas meja)' : doodle ? (dom.economy ? ' (Doodle Cerita: tokoh doodle berkepala bulat di desa 3D: warung, sawah, jalan kampung, rumah, gudang)' : ` (Doodle Cerita: tokoh doodle berkepala bulat dalam dunia 3D; latarnya mengikuti domain judul: ${dom.setting})`) : ''}.`);
+  L.push(`Gaya visual: ${style ? style.name : 'bebas'}${flat ? ' (KafeKita Flat: orang flat-vector di meja kafe, kamera di atas meja)' : doodle ? (dom.economy ? ' (Doodle Cerita: tokoh doodle berkepala bulat di desa 3D: warung, sawah, jalan kampung, rumah, gudang)' : ` (Doodle Cerita: tokoh doodle berkepala bulat dalam dunia 3D; latarnya mengikuti domain judul: ${dom.setting}; kata "doodle" hanya untuk gambar, jangan diucapkan di narasi)`) : ''}.`);
   L.push(`Tujuan konten: ${G.labelOf(g)}.`);
   L.push('');
   L.push(`Tahap 1, deteksi domain (dari judul): domain ${dom.label.toUpperCase()}${dom.hits.length ? ` (kata kunci: ${dom.hits.join(', ')})` : ''}.`);
@@ -44,7 +44,7 @@ function topicPrompt({ title, dur, style, genre }) {
     `nada santai (tanpa kata gaul berawalan "ng-" seperti "ngopi"), dan isi yang cukup padat untuk ${dur} detik, tidak lebih.`];
   parts.forEach((p, i) => L.push(`${i + 1}) ${p}`));
   for (const b of G.TOPIC_BANS) L.push(b);
-  if (g === G.WHATIF) L.push(`Bagaimana Jika adalah skenario hipotetis: jangan menulis laporan statistik dan jangan mengutip data yang tidak pasti. Penonton ("kamu") adalah tokohnya: jangan menulis tokoh ketiga bernama. Akhiri setiap opsi dengan "Objek: <objek personal penonton>; Twist: <pihak yang justru ${dom.economy ? 'untung' : 'diuntungkan'}>."`);
+  if (g === G.WHATIF) L.push(`Bagaimana Jika adalah skenario hipotetis: jangan menulis laporan statistik dan jangan mengutip data yang tidak pasti. Penonton ("kamu") adalah tokohnya: jangan menulis tokoh ketiga bernama. Akhiri setiap opsi dengan "Objek: <objek personal penonton>; Twist: <${dom.economy ? 'pihak yang justru untung' : 'yang justru berkembang atau diuntungkan'}>."`);
   L.push('');
   L.push('Format jawaban: hanya tiga baris bernomor, tanpa pengantar, tanpa penutup, tanpa judul, tanpa markdown:');
   L.push('1. <opsi pertama>');

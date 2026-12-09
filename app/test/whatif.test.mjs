@@ -73,8 +73,8 @@ describe('the kind of scenario', () => {
     const by = Object.fromEntries(list.map(x => [x.id, new RegExp(x.title, 'i')]));
     expect(G.SUGGEST.find(id => by[id].test('Bagaimana jika dinosaurus masih hidup'))).toBe('SEJARAH_ALTERNATIF');
   });
-  it('a time jump is allowed for KEJUTAN only', () => {
-    expect(G.SCENARIOS.filter(x => x.jump).map(x => x.id)).toEqual(['KEJUTAN']);
+  it('a time jump is allowed for KEJUTAN and HILANG_ADA only', () => {
+    expect(G.SCENARIOS.filter(x => x.jump).map(x => x.id)).toEqual(['KEJUTAN', 'HILANG_ADA']);
     for (const p of ['besok pagi', 'tiba tiba', 'mendadak']) expect(G.TIME_JUMP).toContain(p);
   });
   it('validate: an unknown kind is refused; an empty one comes from the title', () => {
@@ -350,10 +350,11 @@ describe('the hook: the signature stays, the framing follows the kind of scenari
     expect(lint('Bayangkan detik ini kamu bisa terbang.', 'KEMAMPUAN').status).toBe('FAIL');            // no "mulai": a jump
     expect(lint('Bayangkan mulai detik ini semut sebesar kucing.', 'SKALA').status).toBe('FAIL');     // only KEMAMPUAN has the onset
   });
-  it('a jump in time fails for every kind but KEJUTAN', () => {
+  it('a jump in time fails for every kind but KEJUTAN and HILANG_ADA', () => {
     expect(lint('Bagaimana jika tiba-tiba kamu bisa terbang?', 'KEMAMPUAN').status).toBe('FAIL');
     expect(lint('Bagaimana jika besok pagi semut sebesar kucing?', 'SKALA').status).toBe('FAIL');
-    expect(lint('Bagaimana jika mendadak bulan hilang?', 'HILANG_ADA').status).toBe('FAIL');
+    expect(lint('Bagaimana jika besok pagi dinosaurus masih hidup?', 'SEJARAH_ALTERNATIF').status).toBe('FAIL');
+    expect(lint('Bagaimana jika besok pagi kamu bangun, dan tidak ada satu pun semut di tanah?', 'HILANG_ADA').status).toBe('PASS');
     expect(lint('Bagaimana jika tiba-tiba harga beras naik dua kali?', 'KEJUTAN').status).toBe('PASS');
   });
   it('no kind in beats.json: WARN, whatever SCRIPT_STRICT says', () => {

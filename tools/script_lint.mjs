@@ -28,7 +28,7 @@
 //             FACTS.md (Jenis: ilustrasi), internal, and is never labelled on screen
 //   framing   the hook's framing fits the kind of scenario (beats.json "scenario": KEJUTAN, KEMAMPUAN, SEJARAH_ALTERNATIF, SKALA,
 //             HILANG_ADA; the kinds and their phrases are in app/electron/lib/genre.cjs). A jump in time ("besok pagi", "tiba-tiba")
-//             outside KEJUTAN: FAIL. No phrase of the kind: WARN, FAIL under SCRIPT_STRICT. The hook's framing phrase also in the hook of
+//             outside KEJUTAN and HILANG_ADA: FAIL. No phrase of the kind: WARN, FAIL under SCRIPT_STRICT. The hook's framing phrase also in the hook of
 //             another what-if film in films/ or of an example in docs/genre-bagaimana-jika/hooks.json: WARN ("hook monoton")
 //   cta       the exact CTA (beats.json "cta") is spoken in the cta beat, the last of the film: else WARN, FAIL under SCRIPT_STRICT
 // and five style checks of the viewer's point of view, WARN only (SCRIPT_STRICT does not make them FAIL, for now); the cta beat
@@ -315,7 +315,7 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
     else {
       const onset = p => sc.onset && (p.startsWith('mulai ') || pad.includes(` mulai ${p} `));   // KEMAMPUAN: "mulai detik ini kamu bisa …"
       if (!sc.jump) jumps = jumps.filter(p => !onset(p));
-      if (!sc.jump && jumps.length) hard.push(`frasa lompat waktu "${jumps.join('", "')}" pada jenis ${sc.id} (hanya KEJUTAN boleh lompat waktu)`);
+      if (!sc.jump && jumps.length) hard.push(`frasa lompat waktu "${jumps.join('", "')}" pada jenis ${sc.id} (lompat waktu hanya boleh untuk ${GL.SCENARIOS.filter(x => x.jump).map(x => x.id).join(' dan ')})`);
       fit = found(sc.marks);
       if (sc.year) fit.push(...(norm(hk).match(/\b1\d{3}\b/g) || []));
       if (sc.personal && !found(sc.personal).length) fit = [];

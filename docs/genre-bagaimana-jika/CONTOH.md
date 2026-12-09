@@ -49,11 +49,12 @@ Render Studio mendeteksi domain dari judul (`app/electron/lib/domain.cjs`) sebel
 
 | Domain | Kata kunci judul (contoh) | Setting yang disarankan | Objek yang cocok | Objek yang DILARANG |
 |---|---|---|---|---|
-| Astronomi/Alam | bulan, matahari, bintang, planet, bumi, tata surya, … | langit malam, luar angkasa, laut, gunung, observatorium | teleskop, bulan dan bintang, ombak dan garis pantai, peta langit, jam pasang surut | warung, petani, karung, papan harga, dolar |
-| Psikologi/Pikiran | pikiran, berpikir, otak, ingatan, memori, mimpi, … | kepala dan otak (penampang), ruang ingatan, percakapan, cermin | gelembung pikiran, laci-laci ingatan, cermin, foto lama, ekspresi wajah | warung, petani, karung, papan harga, dolar |
-| Biologi/Tubuh | sel, darah, organ, jantung, paru-paru, paru, … | di dalam tubuh (pembuluh darah, sel), rumah sakit, laboratorium | sel darah, organ, mikroskop, stetoskop, untai DNA | warung, petani, karung, papan harga, dolar |
-| Sejarah | sejarah, kerajaan, raja, ratu, sultan, majapahit, … | museum, istana kerajaan, peta kuno, peristiwa masa lalu | dokumen tua, peta, prasasti, mahkota, arsip | warung, petani, karung, papan harga, dolar |
-| Teknologi/AI | ai, kecerdasan buatan, robot, komputer, laptop, server, … | ruang server, layar komputer, pabrik robot, orbit satelit | robot, chip, kabel, layar penuh kode, satelit | warung, petani, karung, papan harga, dolar |
+| Astronomi/Alam | bulan, matahari, bintang, planet, bumi, tata surya, … | langit malam dari halaman atau jendela rumahmu, pantai, gunung, luar angkasa | teleskop, bulan dan bintang, ombak dan garis pantai, peta langit, jam pasang surut | warung, petani, karung, papan harga, dolar |
+| Ekologi/Hewan & Tumbuhan | hewan, binatang, semut, lebah, tawon, kupu-kupu, … | halaman rumahmu, kebun dan taman, tanah dan sarang, hutan, sungai | pot tanaman, daun dan bunga, barisan hewan kecil, sarang, biji dan tunas, burung di dahan | warung, petani, karung, papan harga, dolar |
+| Psikologi/Pikiran | pikiran, berpikir, otak, ingatan, memori, mimpi, … | percakapan sehari-hari di rumah, sekolah atau kantor, isi kepala (penampang otak), ruang ingatan, cermin | gelembung pikiran, laci-laci ingatan, cermin, foto lama, ekspresi wajah | warung, petani, karung, papan harga, dolar |
+| Biologi/Tubuh | sel, darah, organ, jantung, paru-paru, paru, … | tubuhmu sendiri sehari-hari (makan, minum, tidur, bergerak), dan di dalam tubuh (pembuluh darah, sel) | gelas air, piring, cermin kamar mandi, sel darah, organ | warung, petani, karung, papan harga, dolar |
+| Sejarah | sejarah, kerajaan, raja, ratu, sultan, majapahit, … | kota dan rumahmu hari ini bila sejarahnya berbeda, istana kerajaan, peta kuno, museum | dokumen tua, peta, prasasti, mahkota, arsip | warung, petani, karung, papan harga, dolar |
+| Teknologi/AI | ai, kecerdasan buatan, robot, komputer, laptop, server, … | kamar dan rumahmu, layar HP dan laptop, jalan kota, ruang server, orbit satelit | robot, chip, kabel, layar penuh kode, satelit | warung, petani, karung, papan harga, dolar |
 | Ekonomi | ekonomi, harga, uang, rupiah, dolar, dollar, … | warung, pasar, sawah, toko, dapur rumah tangga | papan harga, karung beras, uang, dompet, struk belanja | – (satu-satunya domain tempat adegan warung berlaku) |
 | Umum (tidak terdeteksi) | – | dunia yang paling dekat dengan judul | benda yang langsung berhubungan dengan judul | warung, petani, karung, papan harga, dolar |
 
@@ -74,12 +75,12 @@ Setiap hook dibuka dengan ajakan berimajinasi ("Bayangkan kamu …", "Coba bayan
 | `KEMAMPUAN` | kamu (atau kita) bisa sesuatu yang mustahil; framing personal, tanpa lompat waktu ("mulai detik ini" boleh: awal kemampuan) | **dilarang** (FAIL) |
 | `SEJARAH_ALTERNATIF` | masa lalu yang berbeda (kontrafaktual); dilarang frasa lompat waktu | **dilarang** (FAIL) |
 | `SKALA` | perbandingan ukuran ("sebesar …", "seribu kali lebih …") | **dilarang** (FAIL) |
-| `HILANG_ADA` | sesuatu lenyap (atau muncul) dari dunia: disappearance | **dilarang** (FAIL) |
+| `HILANG_ADA` | sesuatu lenyap (atau muncul) dari dunia: disappearance; boleh lompat waktu ("besok pagi kamu bangun, dan …") | boleh |
 
 Linter (cek `framing`):
 
 - Hook tanpa frasa yang cocok dengan jenisnya: WARN, atau FAIL bila SCRIPT_STRICT.
-- Frasa lompat waktu pada jenis selain `KEJUTAN`: FAIL. Pengecualian `KEMAMPUAN`: frasa waktu tepat setelah "mulai" ("mulai detik ini kamu bisa …") adalah awal kemampuan, bukan lompat waktu.
+- Frasa lompat waktu pada jenis selain `KEJUTAN` dan `HILANG_ADA`: FAIL. Pengecualian `KEMAMPUAN`: frasa waktu tepat setelah "mulai" ("mulai detik ini kamu bisa …") adalah awal kemampuan, bukan lompat waktu.
 - Frasa framing yang juga muncul di hook film what-if lain atau di contoh: WARN "hook monoton".
 
 Empat hook contoh (`hooks.json`), masing-masing lulus cek `framing` untuk jenisnya. **Strukturnya** yang dicontoh, bukan kata-katanya:
@@ -97,6 +98,7 @@ Uji bukti (di `app/test/whatif.test.mjs`), keduanya dengan jenis `SEJARAH_ALTERN
 |---|---|---|
 | Bagaimana jika besok pagi dinosaurus hidup? | **FAIL** | "besok pagi" adalah lompat waktu, yang dilarang untuk sejarah alternatif; framingnya juga tidak kontrafaktual |
 | Bagaimana jika dinosaurus tidak pernah punah? | **PASS** | kontrafaktual masa lalu ("tidak pernah"), tanpa lompat waktu |
+| Bagaimana jika besok pagi kamu bangun, dan tidak ada satu pun semut di tanah? | **PASS** | hilang/ada ("tidak ada"); hilangnya sesuatu boleh lompat waktu ("besok pagi") |
 
 ## Naskah owner (1390 karakter; anggaran 60 dtk: 855)
 
@@ -110,7 +112,7 @@ Uji bukti (di `app/test/whatif.test.mjs`), keduanya dengan jenis `SEJARAH_ALTERN
 | penutup | 46.2–55 dtk | hangat | 125 | Karena ternyata, yang berubah bukan cuma angka di layar HP-mu. Tapi isi dompet dan harga di piringmu. |
 | cta | 55–60 dtk | mengajak | 71 | Menurut kamu, Indonesia siap nggak kalau ini terjadi? Komen di bawah, dan jangan lupa follow. |
 
-- **Jenis skenario:** `KEJUTAN`, perubahan mendadak di dunia sekarang ("besok pagi", lompat waktu yang hanya boleh untuk jenis ini).
+- **Jenis skenario:** `KEJUTAN`, perubahan mendadak di dunia sekarang ("besok pagi", lompat waktu yang boleh untuk jenis ini dan untuk `HILANG_ADA`).
 - **Hook:** "Bagaimana jika besok pagi kamu bangun tidur …?": ajakan berimajinasi yang langsung menjadikanmu tokohnya.
 - **Tokoh:** kamu. "Kamu" ada di setiap baris skenario. **Bu Tuti** (v7, v8) adalah karakter pendukung yang diminta lewat field Karakter (`beats.json` "character": "Bu Tuti"); cukup satu baris yang menyebut namanya.
 - **Momen indrawi:** "kamu mulai merasakan sesuatu yang aneh" (v3).
@@ -286,7 +288,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "kamu (penonton) sebagai tokoh di dunianya, dengan satu objek personal dan satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "kamu (penonton) sebagai tokoh di dunia sehari-harinya, dengan satu objek personal yang terhubung dengan topik dan satu momen indrawi (\"kamu lihat …\"); dibuka dengan sisi yang terasa enak dulu (\"Awalnya kamu mungkin lega …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.8
@@ -299,7 +301,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "eskalasi",
    "fn": "eskalasi",
    "label": "Eskalasi",
-   "hint": "montage 3 dampak yang makin luas, masing-masing benda atau aksi (montage label harga naik)",
+   "hint": "belokan (\"Tapi tunggu dulu …\"), lalu montage 3 dampak yang makin luas, masing-masing benda atau aksi (topik harga: montage label harga naik)",
    "t": [
     14.8,
     25.6
@@ -312,7 +314,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "twist",
    "fn": "twist",
    "label": "Twist",
-   "hint": "pihak yang justru untung, sebagai kontras dramatis (\"Eh, tunggu …\", \"Tapi …\"), bukan fakta tambahan (split-screen kontras)",
+   "hint": "yang justru untung atau berkembang (kabar baik atau ancaman baru), sebagai kontras dramatis (\"Tapi anehnya …\", \"Tapi …\"), bukan fakta tambahan (split-screen kontras)",
    "t": [
     25.6,
     36.4

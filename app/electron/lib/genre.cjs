@@ -37,7 +37,7 @@ const SCENARIOS = [
   { id: 'SKALA', label: 'Skala', hint: 'perbandingan ukuran ("sebesar …", "seribu kali lebih …")', jump: false,
     title: /(?:sebesar|sekecil|seukuran|setinggi|sepanjang|seberat|selebar|seluas|raksasa|kali lipat|kali lebih|menyusut|membesar|mengecil)/i,
     marks: ['sebesar', 'sekecil', 'seukuran', 'setinggi', 'sependek', 'sepanjang', 'seberat', 'seringan', 'selebar', 'seluas', 'raksasa', 'mini', 'kali lipat', 'kali lebih', 'menyusut', 'membesar', 'mengecil'] },
-  { id: 'HILANG_ADA', label: 'Hilang / ada', hint: 'sesuatu lenyap (atau muncul) dari dunia: disappearance', jump: false,
+  { id: 'HILANG_ADA', label: 'Hilang / ada', hint: 'sesuatu lenyap (atau muncul) dari dunia: disappearance; boleh lompat waktu ("besok pagi kamu bangun, dan …")', jump: true,
     title: /(?:tidak ada|tak ada|hilang|lenyap|menghilang|berhenti|\bmati\b|tanpa|habis|dihapus|tidak minum|tidak makan|tidak tidur)/i,
     marks: ['tidak ada', 'tak ada', 'hilang', 'lenyap', 'menghilang', 'berhenti', 'mati', 'tanpa', 'habis', 'dihapus', 'sirna', 'tidak minum', 'tidak makan', 'tidak tidur'] },
 ];
@@ -99,13 +99,13 @@ const TOPIC_PARTS = {
   ],
   'bagaimana-jika': [
     'hook: ajakan berimajinasi yang menjadikan penonton tokohnya, diawali "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" atau "Andaikan …" (atau "Bagaimana jika kamu …?"), ditulis persis seperti yang akan diucapkan (paling lama 5 detik);',
-    'skenario: penonton ("kamu") adalah tokoh utamanya, di dunianya sendiri, dengan satu objek personal miliknya (mis. HP-mu) yang nanti kembali di penutup; tanpa tokoh ketiga bernama (mis. "Bu Tuti") kecuali diminta;',
-    'eskalasi: montage 3 dampak yang makin luas, masing-masing terlihat sebagai {OBJ};',
+    'skenario: penonton ("kamu") adalah tokoh utamanya, di dunia sehari-harinya sendiri (rumah, halaman, jalan; bukan profesi seperti peneliti atau dokter, kecuali judulnya meminta), dengan satu objek personal yang terhubung langsung dengan topiknya (mis. toples gula bila semut hilang, payung bila hujan berhenti; jangan otomatis HP) yang nanti kembali di penutup; dibuka dengan sisi yang terasa enak atau melegakan dulu ("Awalnya kamu mungkin lega …"); tanpa tokoh ketiga bernama (mis. "Bu Tuti") kecuali diminta;',
+    'eskalasi: dibuka dengan belokan ("Tapi tunggu dulu …"), lalu montage 3 dampak yang makin luas dan makin lama (mis. "beberapa minggu kemudian"), masing-masing terlihat sebagai {OBJ};',
     'twist: {TWIST}, ditulis sebagai kontras ("Tapi …"), bukan fakta tambahan;',
     'insight: satu kalimat yang bisa dikutip, paling banyak 14 kata;',
-    'penutup: objek personal tadi kembali, dan satu pertanyaan langsung ke penonton ("kamu ada di pihak mana?"), di penutup atau di CTA; lalu ajakan follow/subscribe (CTA) sebagai baris terakhir;',
-    'nada santai, dramatis, sedikit imajinatif (sains populer yang bercerita): narator bicara ke "kamu", dengan momen indrawi ("kamu lihat", "kamu rasakan") dan satu belokan dramatis ("Eh, tunggu …");',
-    'pertanyaan pembuka mengikuti jenis skenario: KEJUTAN boleh lompat waktu ("besok pagi"), KEMAMPUAN personal ("kamu bisa …"; "mulai detik ini" boleh), SEJARAH_ALTERNATIF masa lalu yang berbeda (tanpa "besok"), SKALA perbandingan ukuran, HILANG_ADA sesuatu lenyap;',
+    'penutup: objek personal tadi kembali dengan arti baru, dan satu pertanyaan langsung ke penonton yang tumbuh dari ceritanya sendiri (mis. "apa hal pertama yang bakal kamu lakukan …?"; jangan satu templat yang sama untuk ketiga opsi), di penutup atau di CTA; lalu ajakan follow/subscribe (CTA) sebagai baris terakhir;',
+    'nada santai, dramatis, sedikit imajinatif (sains populer yang bercerita): narator bicara ke "kamu", dengan momen indrawi ("kamu lihat", "kamu rasakan") dan satu belokan dramatis di awal eskalasi ("Tapi tunggu dulu …", "Eh, tunggu …");',
+    'pertanyaan pembuka mengikuti jenis skenario: KEJUTAN boleh lompat waktu ("besok pagi"), KEMAMPUAN personal ("kamu bisa …"; "mulai detik ini" boleh), SEJARAH_ALTERNATIF masa lalu yang berbeda (tanpa "besok"), SKALA perbandingan ukuran, HILANG_ADA sesuatu lenyap (boleh lompat waktu: "besok pagi kamu bangun, dan … tidak ada");',
     'angka hanya ilustrasi bulat (dicatat di FACTS.md, tanpa label di layar); paling banyak 2 fakta eksternal, masing-masing dengan sumber; jangan mengarang data dan jangan jadi laporan statistik;',
   ],
 };
@@ -118,9 +118,9 @@ function objectRule(style, domain) {
     : `benda nyata atau aksi tokoh di dunia judul ini (aturan anti-abstrak Doodle Cerita, mis. ${domain.objects}; bukan teks atau diagram melayang)`;
   return `benda nyata atau aksi yang terlihat di layar (aturan anti-abstrak${econ ? '' : `, mis. ${domain.objects}`}: bukan konsep abstrak atau daftar teks melayang)`;
 }
-// the twist of a what-if: who gains. In the economy that is money; elsewhere it is whoever (or whatever) is better off
+// the twist of a what-if: who gains. In the economy that is money; elsewhere it is whatever thrives instead, good news or a new threat
 function twistRule(domain) {
-  return !domain || domain.economy ? 'pihak yang JUSTRU untung' : 'pihak atau sisi yang JUSTRU diuntungkan (lebih baik, lebih bebas, lebih aman; bukan soal uang)';
+  return !domain || domain.economy ? 'pihak yang JUSTRU untung' : 'yang JUSTRU berkembang atau diuntungkan, entah kabar baik atau ancaman baru bagi kita (bukan soal uang)';
 }
 function topicRubric(genre, style, domain) {
   const g = isGenre(genre) ? genre : defaultGenre(style), obj = objectRule(style, domain);
@@ -158,11 +158,11 @@ const SCRIPT_RUBRIC = {
     'Point of view: the narrator invites the viewer in as the protagonist ("kamu"), never tells about a third person. Say "kamu" in at least two lines. No named third character ("Bu Tuti", "Pak Darto" or any other name) unless the wizard gave one (beats.json "character"); then that name is said or shown in at least one line and stays the same person all film long.',
     'Tone: relaxed, dramatic, a little imaginative, like a popular-science story told in Indonesian: at least one sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and one dramatic turn ("Eh, tunggu", "Tapi coba tebak", "Anehnya").',
     'Hook (0–5 s, about 75 characters): an invitation to imagine in the first line, starting "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …" or "Bagaimana jika kamu …?"; not a statement and not a statistic. The framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
-    'Scenario: you (the viewer) in your own world, with one personal object of yours (e.g. your phone) that comes back in the closing.',
-    'Escalation: a montage of three consequences, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
-    'Twist: the side that gains instead, told as a contrast ("Tapi …", "Justru …"; the split-screen helper, makeSplit), never one more fact or number.',
+    'Scenario: you (the viewer) in your own everyday world (home, yard, street; not a profession such as a researcher or a doctor unless the title asks), with one personal object tied to the topic (a sugar jar when the ants vanish; not your phone by default) that comes back in the closing. Open on the side that feels good first ("Awalnya kamu mungkin lega …").',
+    'Escalation: opened by a turn ("Tapi tunggu dulu …"), then a montage of three consequences, wider and later ("beberapa minggu kemudian"), each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
+    'Twist: what gains or thrives instead, good news or a new threat to us, told as a contrast ("Tapi anehnya …", "Justru …"; the split-screen helper, makeSplit), never one more fact or number.',
     'Insight: one quotable sentence of at most 14 words; mark its line "quote": true.',
-    'Closing (penutup): the personal object comes back, and the film asks the viewer one direct question (a "?"), in the penutup or in the CTA. No spoken disclaimer and no label on screen: an illustrative number stays honest in FACTS.md (Jenis: ilustrasi).',
+    'Closing (penutup): the personal object comes back with a new meaning, and the film asks the viewer one direct question (a "?") that grows from this story, not a template, in the penutup or in the CTA. No spoken disclaimer and no label on screen: an illustrative number stays honest in FACTS.md (Jenis: ilustrasi).',
     'CTA (the last beat, the last 5 s): the call to follow, spoken word for word as beats.json "cta" says, over the end card.',
     'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → warm (closing) → inviting (CTA), as in beats.json "emo".',
     'Numbers are illustrations, not research: every illustrative number has a FACTS.md row of type "ilustrasi" (an internal record); nothing on screen labels it CONTOH. At most 2 external facts (type "fakta"), each with its source.',
