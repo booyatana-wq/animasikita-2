@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Script lint (brief level 2): checks a film's script, films/<film>/lines.json, against its rubric before any voice is made.
-//   node tools/script_lint.mjs films/<film> [--json]      exit 1 on FAIL (SCRIPT_STRICT=0: report only, exit 0)
+//   node tools/script_lint.mjs films/<film> [--json] [--genre <id>]   exit 1 on FAIL (SCRIPT_STRICT=0: report only, exit 0)
+//   --genre: lint as that genre whatever beats.json says (the beat sheet for the film's duration comes from app/electron/lib/beats.cjs)
 // Reads lines.json, beats.json (the beat sheet Render Studio writes for a new film; optional), FACTS.md and, when there is one, the
 // voice timeline (vo_el/ or vo/ timeline.json) for the real start of the first line. Checks:
 //   beats     every required beat has a line (lines tagged "beat"), the beats in order, no unknown beat        (needs beats.json)
@@ -11,10 +12,22 @@
 //   cta       marketing: the exact CTA is spoken, in the cta lines                                       (beats.json "cta")
 //   length    each beat's text fits its time at about 15 characters per second (WARN when > 130 %)
 //   takeaway  edukasi: the takeaway is one short sentence (<= 14 words, WARN)
+// Bagaimana Jika (genre "bagaimana-jika") adds, reading the voice text and each line's "screen" (words shown on screen):
+//   tanya     the hook is a "Bagaimana jika …?" / "Bayangkan …" question, said within 4 s                            (WARN)
+//   tokoh     one named character ("Bu Tuti"; beats.json "character", else found) in at least two lines (none: FAIL, once: WARN)
+//   objek     the personal object (beats.json "object") in the scenario and again in the penutup        (absent: FAIL, no return: WARN)
+//   twist     a twist line exists (FAIL), reads as a contrast ("tapi", "justru", WARN) and adds no external fact (FAIL)
+//   insight   the quote line ("quote": true, else the shortest insight line) has at most 14 words                       (WARN)
+//   ilustrasi every spoken number has a FACTS.md row; an "ilustrasi" number's line carries the CONTOH label ("contoh")   (FAIL)
+//   fakta     at most 2 external facts ("fakta" rows), each with a source that is not marked unchecked                   (FAIL)
+//   penutup   the penutup says or shows "contoh, bukan ramalan"                                                          (WARN)
+// FACTS.md rows are read from its tables: the "Angka" cell (else the first) holds the numbers, "Jenis" says ilustrasi or fakta (a
+// table without that column: a row that says ilustrasi, pengandaian or contoh is an illustration, any other row an external fact).
 // It adds to narration_coverage.py, readcheck and the ASR check; it replaces none. No dependencies, nothing written.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 export const FILLER = ['di era modern ini', 'di zaman sekarang ini', 'tahukah kamu', 'tahukah anda', 'semoga bermanfaat', 'yuk simak', 'mari kita simak',
   'jangan lupa like', 'jangan lupa subscribe', 'pada kesempatan kali ini', 'tanpa basa-basi', 'seperti yang kita ketahui', 'sebagaimana kita tahu'];
@@ -39,7 +52,12 @@ export function wordNumbers(s) {
   end();
   return out;
 }
-const LIMITS = { hook: 3, overLength: 1.3, takeawayWords: 14 };
+const LIMITS = { hook: 3, overLength: 1.3, takeawayWords: 14, whatifHook: 4, hookSlack: .5, cps: 15, maxFacts: 2 };
+export const WHATIF = 'bagaimana-jika';
+const HOOK_Q = /^(?:(?:bagaimana|gimana|apa jadinya|apa yang terjadi) (?:jika|kalau|bila|seandainya)|bayangkan|seandainya|andaikan|andai)\b/;
+export const CONTRAST = ['tapi', 'tetapi', 'namun', 'justru', 'malah', 'sebaliknya', 'ternyata', 'di sisi lain', 'padahal', 'bukan', 'melainkan'];
+const HONORIFIC = /\b(?:Bu|Ibu|Pak|Bapak|Mbak|Mas|Kak|Om|Tante|Mak|Nek|Kek|Bang|Teh|Cak|Ning|Dik|Mbok|Si)\s+[A-Z][a-z]+/g;
+const UNCHECKED = /perlu dicek|belum (?:ter)?verifikasi|belum dicek|periksa sekali|tidak bisa diambil|tidak terverifikasi/i;
 
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[“”"'‘’«»]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
@@ -55,17 +73,47 @@ function timelineStart(dir) {
     if (!fs.existsSync(f)) continue;
     const m = fs.statSync(f).mtimeMs, t = readJson(f);
     const t0 = t && Array.isArray(t.lines) && t.lines.length ? Math.min(...t.lines.map(l => +l.t0).filter(Number.isFinite)) : null;
-    if (t0 != null && (!best || m > best.m)) best = { m, t0, vo };
+    if (t0 != null && (!best || m > best.m)) best = { m, t0, vo, lines: t.lines };
   }
   return best;
 }
 
-export function lintScript(dir) {
+// the numbers a text says: digits (canonical) and numbers in words (their values, as strings)
+const numbersIn = s => [...new Set([...digits(s).map(canon), ...wordNumbers(s).map(x => String(x.value))])];
+// FACTS.md's table rows: { text, angka, jenis: 'ilustrasi' | 'fakta', sumber, nums: Set, unchecked }
+export function factRows(md) {
+  const rows = []; let head = null;
+  for (const line of String(md || '').split(/\r?\n/)) {
+    if (!/^\s*\|/.test(line)) { head = null; continue; }
+    const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+    if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue;
+    if (!head) { head = cells.map(norm); continue; }
+    const col = k => head.findIndex(h => h.startsWith(k)), get = k => (col(k) >= 0 ? cells[col(k)] || '' : '');
+    const angka = col('angka') >= 0 ? get('angka') : cells[0], text = cells.join(' | '), jc = norm(get('jenis'));
+    const jenis = jc ? (jc.startsWith('ilustrasi') || jc.startsWith('contoh') ? 'ilustrasi' : 'fakta') : (/ilustrasi|pengandaian|\bcontoh\b/i.test(text) ? 'ilustrasi' : 'fakta');
+    const sumber = col('sumber') >= 0 ? get('sumber') : text;
+    rows.push({ text, angka, jenis, sumber, nums: new Set(numbersIn(angka)), unchecked: UNCHECKED.test(text) });
+  }
+  return rows;
+}
+const words = s => norm(s).split(' ').filter(Boolean);
+const has = (hay, needle) => ` ${norm(hay)}`.includes(` ${norm(needle)}`);   // at a word start: "kedelai" finds "kedelainya"
+
+
+// the beat sheet of a genre for a duration, from Render Studio's own module (only for --genre)
+function sheetFor(genre, dur) {
+  const req = createRequire(import.meta.url), f = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app', 'electron', 'lib', 'beats.cjs');
+  if (!fs.existsSync(f)) throw new Error(`--genre needs ${f}`);
+  return req(f).beatSheet(genre, dur);
+}
+
+export function lintScript(dir, opts = {}) {
   const checks = [], add = (id, status, detail) => checks.push({ id, status, detail });
   const lines = readJson(path.join(dir, 'lines.json'));
   if (!Array.isArray(lines) || !lines.length) return { status: 'NONE', checks: [{ id: 'lines', status: 'NONE', detail: 'tidak ada lines.json' }], lines: 0, genre: null };
   const text = l => String(l.text ?? l.zh ?? '');
-  const sheet = readJson(path.join(dir, 'beats.json'));
+  let sheet = readJson(path.join(dir, 'beats.json'));
+  if (opts.genre && opts.genre !== sheet?.genre) sheet = { ...(sheet || {}), genre: opts.genre, beats: sheetFor(opts.genre, sheet?.dur || 60), relinted: sheet?.genre || 'tanpa beats.json' };
   const beats = sheet && Array.isArray(sheet.beats) ? sheet.beats : null, genre = sheet?.genre || null;
   const facts = (() => { try { return fs.readFileSync(path.join(dir, 'FACTS.md'), 'utf8'); } catch { return null; } })();
   if (lines.some(l => !text(l).trim())) add('lines', 'FAIL', `baris tanpa teks: ${lines.filter(l => !text(l).trim()).map(l => l.id).join(', ')}`);
@@ -125,18 +173,92 @@ export function lintScript(dir) {
     if (tk) add('takeaway', n <= LIMITS.takeawayWords ? 'PASS' : 'WARN', `${n} kata (paling banyak ${LIMITS.takeawayWords})`);
   }
 
+  if (genre === WHATIF) whatif({ lines, text, sheet, facts, tl, add });
+
   const status = checks.some(c => c.status === 'FAIL') ? 'FAIL' : checks.some(c => c.status === 'WARN') ? 'WARN' : 'PASS';
-  return { status, genre, lines: lines.length, checks };
+  return { status, genre, lines: lines.length, checks, ...(sheet?.relinted ? { relinted: sheet.relinted } : {}) };
+}
+
+// Bagaimana Jika: imagination over statistics. Voice text and on-screen words ("screen") both count as what the audience gets.
+function whatif({ lines, text, sheet, facts, tl, add }) {
+  const seen = l => [text(l), ...(Array.isArray(l.screen) ? l.screen : l.screen ? [l.screen] : [])].join(' · ');
+  const of = id => lines.filter(l => l.beat === id), list = a => a.map(l => l.id).join('+');
+  const rows = factRows(facts);
+  const rowsFor = n => rows.filter(r => r.nums.has(n));
+
+  // tanya: the hook asks the what-if question, within 4 s
+  const h = of('hook')[0] || lines[0], q = norm(text(h));
+  const ask = HOOK_Q.test(q) && (/^(bayangkan|seandainya|andaikan|andai)\b/.test(q) || /\?/.test(text(h)));
+  const tlh = tl && Array.isArray(tl.lines) ? tl.lines.filter(x => of('hook').some(l => l.id === x.id)) : [];
+  const hookEnd = tlh.length ? Math.max(...tlh.map(x => +x.t1)) : of('hook').map(text).join(' ').length / LIMITS.cps;
+  const long = hookEnd > LIMITS.whatifHook + LIMITS.hookSlack, how = tlh.length ? 'timeline' : `perkiraan ${LIMITS.cps} karakter/dtk`;
+  add('tanya', ask && !long ? 'PASS' : 'WARN', [ask ? `${h.id}: pertanyaan "${text(h).split(/[,?]/)[0].trim()}…"` : `${h.id}: hook bukan pertanyaan "bagaimana jika …?" / "bayangkan …"`,
+    `${long ? 'terlalu lama: ' : ''}${hookEnd.toFixed(1)} dtk (${how}; batas ${LIMITS.whatifHook} dtk)`].join('; '));
+
+  // tokoh: the named character, in at least two lines
+  let name = String(sheet.character || '').trim();
+  if (!name) { const c = new Map(); for (const l of lines) for (const m of new Set(seen(l).match(HONORIFIC) || [])) c.set(m, (c.get(m) || 0) + 1); name = [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || ''; }
+  const named = name ? lines.filter(l => has(seen(l), name)) : [];
+  if (!name || !named.length) add('tokoh', 'FAIL', name ? `"${name}" (beats.json) tidak disebut di baris mana pun` : 'tidak ada karakter bernama (mis. "Bu Tuti") di suara atau di layar');
+  else add('tokoh', named.length >= 2 ? 'PASS' : 'WARN', `"${name}" di ${named.length} baris (${list(named)}; paling sedikit 2)`);
+
+  // objek: the personal object, set up early and back in the penutup
+  const obj = String(sheet.object || '').trim(), end = of('penutup');
+  if (!obj) add('objek', 'WARN', 'objek personal belum diisi di beats.json ("object")');
+  else {
+    const where = lines.filter(l => has(seen(l), obj)), early = where.filter(l => !end.includes(l)), back = where.filter(l => end.includes(l));
+    if (!where.length) add('objek', 'FAIL', `"${obj}" tidak muncul di naskah`);
+    else add('objek', early.length && back.length ? 'PASS' : 'WARN', early.length && back.length ? `"${obj}" di ${list(early)}, kembali di penutup ${list(back)}` : `"${obj}" ${back.length ? 'baru muncul di penutup' : `tidak kembali di penutup (ada di ${list(early)})`}`);
+  }
+
+  // twist: there, a contrast, not one more fact
+  const tw = of('twist'), twt = norm(tw.map(text).join(' '));
+  if (!tw.length) add('twist', 'FAIL', 'twist hilang: tidak ada baris beat "twist" (pihak yang justru untung, sebagai kontras)');
+  else {
+    const facty = [...new Set(tw.flatMap(l => numbersIn(text(l))).filter(n => rowsFor(n).some(r => r.jenis === 'fakta')))];
+    const contrast = CONTRAST.filter(w => ` ${twt} `.includes(` ${w} `));
+    if (facty.length) add('twist', 'FAIL', `twist berisi fakta tambahan (${facty.join(', ')}), bukan kontras`);
+    else add('twist', contrast.length ? 'PASS' : 'WARN', contrast.length ? `kontras di ${list(tw)} ("${contrast[0]}")` : `${list(tw)} tanpa kata kontras ("tapi", "justru", "malah", …)`);
+  }
+
+  // insight: the quotable line
+  const ins = of('insight');
+  if (!ins.length) add('insight', 'FAIL', 'tidak ada baris insight');
+  else {
+    const qt = ins.find(l => l.quote) || [...ins].sort((a, b) => words(text(a)).length - words(text(b)).length)[0], n = words(text(qt)).length;
+    add('insight', n <= LIMITS.takeawayWords ? 'PASS' : 'WARN', `${qt.id}${qt.quote ? ' (quote)' : ''}: ${n} kata (paling banyak ${LIMITS.takeawayWords})`);
+  }
+
+  // ilustrasi: every number has its row; an illustrative number's line shows CONTOH
+  const bad = [], illus = [];
+  for (const l of lines) for (const n of numbersIn(text(l))) {
+    const rs = rowsFor(n);
+    if (!rs.length) bad.push(`${l.id}: ${n} tanpa entri FACTS.md`);
+    else if (rs.every(r => r.jenis === 'ilustrasi')) { if (l.contoh || /contoh/i.test(seen(l).replace(text(l), ''))) illus.push(`${l.id}: ${n}`); else bad.push(`${l.id}: ${n} (ilustrasi) tanpa label CONTOH di layar`); }
+  }
+  if (facts == null && lines.some(l => numbersIn(text(l)).length)) add('ilustrasi', 'FAIL', 'tidak ada FACTS.md untuk angka di naskah');
+  else add('ilustrasi', bad.length ? 'FAIL' : 'PASS', bad.length ? bad.join('; ') : illus.length ? `${illus.length} angka ilustrasi, semua berlabel CONTOH (${illus.join(', ')})` : 'tidak ada angka ilustrasi');
+
+  // fakta: at most two external facts, each sourced and checked
+  const fk = rows.filter(r => r.jenis === 'fakta'), short = r => r.angka.replace(/\s+/g, ' ').slice(0, 40);
+  const noSrc = fk.filter(r => !r.sumber.trim() || /^[-–—]$/.test(r.sumber.trim())), unc = fk.filter(r => r.unchecked);
+  const why = [fk.length > LIMITS.maxFacts && `${fk.length} fakta eksternal (paling banyak ${LIMITS.maxFacts}: ${fk.map(short).join('; ')})`,
+    noSrc.length && `tanpa sumber: ${noSrc.map(short).join('; ')}`, unc.length && `sumber belum terverifikasi: ${unc.map(short).join('; ')}`].filter(Boolean);
+  add('fakta', why.length ? 'FAIL' : 'PASS', why.length ? why.join('; ') : `${fk.length} fakta eksternal, bersumber`);
+
+  // penutup: an example, not a forecast
+  if (!end.length) add('penutup', 'FAIL', 'tidak ada baris beat "penutup"');
+  else { const e = norm(end.map(seen).join(' ')), ok = e.includes('contoh') && e.includes('ramalan'); add('penutup', ok ? 'PASS' : 'WARN', ok ? `"contoh, bukan ramalan" di ${list(end)}` : `${list(end)} tanpa "contoh, bukan ramalan" (diucapkan atau di "screen")`); }
 }
 
 // CLI
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const dir = process.argv[2], json = process.argv.includes('--json');
-  if (!dir || !fs.existsSync(dir)) { console.error('usage: node tools/script_lint.mjs films/<film> [--json]'); process.exit(2); }
-  const r = lintScript(dir), strict = process.env.SCRIPT_STRICT !== '0';
+  const dir = process.argv[2], json = process.argv.includes('--json'), gi = process.argv.indexOf('--genre'), genre = gi > 0 ? process.argv[gi + 1] : null;
+  if (!dir || !fs.existsSync(dir) || (gi > 0 && !genre)) { console.error('usage: node tools/script_lint.mjs films/<film> [--json] [--genre <id>]'); process.exit(2); }
+  const r = lintScript(dir, { genre }), strict = process.env.SCRIPT_STRICT !== '0';
   if (json) console.log(JSON.stringify(r));
   else {
-    console.log(`SCRIPT ${r.status} · ${r.lines} baris${r.genre ? ' · ' + r.genre : ''} · ${path.basename(path.resolve(dir))}`);
+    console.log(`SCRIPT ${r.status} · ${r.lines} baris${r.genre ? ' · ' + r.genre : ''}${r.relinted ? ` (diperiksa sebagai ${r.genre}; beats.json: ${r.relinted})` : ''} · ${path.basename(path.resolve(dir))}`);
     for (const c of r.checks) console.log(`  ${c.status.padEnd(4)} ${c.id.padEnd(8)} ${c.detail}`);
     if (r.status === 'FAIL') console.log(strict ? 'script lint: FAIL (SCRIPT_STRICT=0 to report only)' : 'script lint: FAIL reported, going on (SCRIPT_STRICT=0)');
   }

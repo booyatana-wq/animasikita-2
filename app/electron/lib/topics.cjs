@@ -29,6 +29,7 @@ function topicPrompt({ title, dur, style, genre }) {
     `nada santai (tanpa kata gaul berawalan "ng-" seperti "ngopi"), dan isi yang cukup padat untuk ${dur} detik, tidak lebih.`];
   parts.forEach((p, i) => L.push(`${i + 1}) ${p}`));
   for (const b of G.TOPIC_BANS) L.push(b);
+  if (g === G.WHATIF) L.push('Bagaimana Jika adalah skenario hipotetis: jangan menulis laporan statistik dan jangan mengutip data yang tidak pasti. Akhiri setiap opsi dengan "Tokoh: <nama>; Objek: <objek personal>; Twist: <pihak yang justru untung>."');
   L.push('');
   L.push('Format jawaban: hanya tiga baris bernomor, tanpa pengantar, tanpa penutup, tanpa judul, tanpa markdown:');
   L.push('1. <opsi pertama>');

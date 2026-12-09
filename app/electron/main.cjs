@@ -122,7 +122,7 @@ ipcMain.handle('settings:get', () => ({ ...settings(), version: app.getVersion()
 ipcMain.handle('agent:auth', () => { const cli = cliPath(); const a = authStatus(cli); return { cli: !!a.cli, loggedIn: a.loggedIn, subscription: a.subscription, ok: a.ok, version: a.cli ? version(cli) : null }; });
 
 // —— New Film wizard ——
-ipcMain.handle('styles:list', () => { const styles = ROOT ? discoverStyles(ROOT) : []; return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES }; });
+ipcMain.handle('styles:list', () => { const styles = ROOT ? discoverStyles(ROOT) : []; return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES, whatifRe: G.WHATIF_TITLE.source }; });
 const branchTaken = s => git('rev-parse', '--verify', '--quiet', `refs/heads/feat/film-${s}`) !== null;
 ipcMain.handle('wizard:slug', (_e, title) => (ROOT ? uniqueSlug(ROOT, slugify(title), branchTaken) : slugify(title)));
 ipcMain.handle('agent:create', (e, form) => {
@@ -141,8 +141,9 @@ ipcMain.handle('agent:create', (e, form) => {
     fs.writeFileSync(path.join(fd, 'beats.json'), JSON.stringify(beatsFile(v), null, 1) + '\n');
   } catch (err) { return { ok: false, error: `beats.json tidak bisa ditulis: ${err.message}` }; }
   setPreset(slug, v.preset);
-  setSession(slug, { id: null, done: false, model: v.model });                // the model, so a resume keeps it
-  return runAgent(e, slug, agentArgs({ model: v.model }), brief, `$ claude -p --model ${v.model} (brief ${brief.length} karakter) · films/${slug}/ · branch feat/film-${slug} dari ${base}`, false);
+  const noWeb = v.genre === G.WHATIF && !v.research;                          // Bagaimana Jika: no web research unless the owner allows it
+  setSession(slug, { id: null, done: false, model: v.model, noWeb });         // the model and the web rule, so a resume keeps them
+  return runAgent(e, slug, agentArgs({ model: v.model, noWeb }), brief, `$ claude -p --model ${v.model} (brief ${brief.length} karakter) · films/${slug}/ · branch feat/film-${slug} dari ${base}${v.genre === G.WHATIF ? (noWeb ? ' · tanpa riset web' : ' · riset web diizinkan (WHATIF_RESEARCH)') : ''}`, false);
 });
 // continue a run that stopped (Pro quota, timeout, Stop) in the same Claude session: the agent keeps its context and the film folder
 ipcMain.handle('agent:resume', (e, slug) => {
@@ -155,7 +156,7 @@ ipcMain.handle('agent:resume', (e, slug) => {
   if (!cli || !fs.existsSync(cli)) return { ok: false, error: 'Claude Code CLI tidak ditemukan: isi path-nya di Settings' };
   const auth = authStatus(cli);
   if (!auth.ok) return { ok: false, error: 'CLI belum login dengan langganan Pro' };
-  return runAgent(e, slug, agentArgs({ resume: sess, model }), RESUME_PROMPT, `$ claude -p${model ? ' --model ' + model : ''} --resume ${sess.slice(0, 8)}… · films/${slug}/ (lanjutan)`, true);
+  return runAgent(e, slug, agentArgs({ resume: sess, model, noWeb: !!rec.noWeb }), RESUME_PROMPT, `$ claude -p${model ? ' --model ' + model : ''} --resume ${sess.slice(0, 8)}… · films/${slug}/ (lanjutan)`, true);
 });
 const RESUME_PROMPT = 'Render Studio: the previous run of this session stopped (usage limit, timeout or Stop). Continue the same film from where you left off: check what already exists in the film folder, do not redo finished steps, follow the same brief and rules, and end with the STUDIO_RESULT line.';
 // agent sessions by film (<userData>/agent-sessions.json: { slug: { id, done, at } }), so a stopped run can be resumed, also after a restart

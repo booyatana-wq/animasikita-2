@@ -30,8 +30,9 @@ function tier(dur) {
   return { name: 'T3', min: 60, rule: 'visual-only scenes allowed for pace, coverage >= 60 %, total silence <= 25 %' };
 }
 
-// check and normalise the form; throws Error with a message the UI can show
-function validate(form, styles) {
+// check and normalise the form; throws Error with a message the UI can show. env: WHATIF_RESEARCH=1 lets a Bagaimana Jika film's
+// agent research the web (the form's own switch does the same); without it a what-if film is written without any web research
+function validate(form, styles, env = process.env) {
   const f = form || {};
   const title = String(f.title || '').trim(), topic = String(f.topic || '').trim();
   if (title.length < 2 || title.length > 120) throw new Error('Judul 2–120 karakter.');
@@ -50,7 +51,10 @@ function validate(form, styles) {
   const genre = f.genre == null || f.genre === '' ? G.defaultGenre(style) : String(f.genre);
   if (!G.isGenre(genre)) throw new Error('Tujuan konten tidak dikenal.');
   const mk = genre === 'marketing' ? B.marketingFacts({ ...f, topic }) : { product: '', cta: '' };   // throws on a too long field
-  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model, genre, product: mk.product, cta: mk.cta };
+  const wi = genre === G.WHATIF ? B.whatifFacts(f) : { character: '', object: '', twist: '', research: false };
+  const research = genre === G.WHATIF && (wi.research || (env && env.WHATIF_RESEARCH === '1'));
+  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model, genre, product: mk.product, cta: mk.cta,
+    character: wi.character, object: wi.object, twist: wi.twist, research };
 }
 
 // the prompt for `claude -p` (read from stdin). Everything the agent needs to work alone; the owner reviews afterwards.
@@ -93,9 +97,26 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     L.push(`- Product name (spoken in the product beat, exactly): ${v.product ? '"' + v.product + '"' : 'not given: take it from the title or topic, never invent a brand, and write it into beats.json "product"'}`);
     L.push(`- Exact CTA (spoken in the cta beat, word for word): ${v.cta ? '"' + v.cta + '"' : 'not given: take the quoted CTA from the topic and write it into beats.json "cta"'}`);
   }
+  if (genre === G.WHATIF) {
+    L.push(`- Character (named, the same person all film long): ${v.character ? '"' + v.character + '" (use exactly this name)' : 'not given: invent one (an honorific and a name, e.g. "Bu Tuti") and write it into beats.json "character"'}`);
+    L.push(`- Personal object (the character's own; it comes back in the penutup): ${v.object ? '"' + v.object + '"' : 'not given: pick one concrete object and write it into beats.json "object"'}`);
+    L.push(`- Twist (the side that gains instead): ${v.twist ? '"' + v.twist + '"' : 'not given: pick the contrast yourself and write it into beats.json "twist"'}`);
+  }
   L.push('- Every entry of lines.json carries "beat": the id of the beat it fills (one beat may take two lines; keep the beats in order). The first line is the hook.');
-  L.push(`- Before any voice: node tools/script_lint.mjs films/${slug} must not FAIL (beats filled and in order, hook, every digit number in FACTS.md, no filler${genre === 'marketing' ? ', product name and exact CTA spoken' : ''}). Fix lines.json until it passes; then write the "Baris → fungsi" table.`);
+  L.push(`- Before any voice: node tools/script_lint.mjs films/${slug} must not FAIL (beats filled and in order, hook, every digit number in FACTS.md, no filler${genre === 'marketing' ? ', product name and exact CTA spoken' : ''}${genre === G.WHATIF ? ', the what-if checks below' : ''}). Fix lines.json until it passes; then write the "Baris → fungsi" table.`);
   L.push(`- build.sh runs the same check first: node tools/script_lint.mjs films/${slug} (exit 1 on FAIL unless SCRIPT_STRICT=0). Render Studio also runs it before every build.`);
+  if (genre === G.WHATIF) {
+    L.push('');
+    L.push('## Bagaimana Jika: imagination, not a statistics report');
+    L.push('- Golden example: docs/genre-bagaimana-jika/CONTOH.md (with lines.json, beats.json and FACTS.md beside it). Read it before writing lines.json: copy its shape (a question, a named character with an object, three consequences, the contrast, one quotable line, the object again), never its story or numbers unless the topic is the same.');
+    if (v.research) L.push('- Web research: allowed by the owner (WHATIF_RESEARCH=1), only for at most 2 specific external facts the topic asks for; at most 5 minutes. A number you cannot verify is dropped or becomes an illustration labelled CONTOH.');
+    else L.push('- No web research: this is a hypothetical scenario. Do not fetch web pages in any way (curl, wget and the web tools are blocked for this run). Use round illustrative numbers, typed "ilustrasi" in FACTS.md and labelled CONTOH on screen; an external fact is allowed only when you already know its source (at most 2).');
+    L.push('- FACTS.md: one table | Angka | Jenis | Dipakai di | Sumber | Label layar |, Jenis = ilustrasi or fakta. Every spoken or shown number has a row; a fakta row names its source and is never "perlu dicek" (drop the fact instead); at most 2 fakta rows; ilustrasi rows say how the number was chosen and carry Label layar CONTOH.');
+    L.push('- lines.json fields: "contoh": true on every line that says an illustrative number (the film shows CONTOH with it); "screen": ["…"] for words shown on screen during the line that the lint must see (the character\'s name on a sign, "CONTOH, BUKAN RAMALAN"); "quote": true on the insight line.');
+    L.push('- The script lint adds what-if checks: tanya (the hook is a "Bagaimana jika …?" / "Bayangkan …" question within 4 s), tokoh (one named character in at least two lines), objek (the personal object in the scenario and again in the penutup), twist (present, a contrast, no new fact), insight (the quote line <= 14 words), ilustrasi (every number has its FACTS.md row and an illustrative number is labelled CONTOH), fakta (<= 2 external facts, each with a source), penutup ("contoh, bukan ramalan" spoken or shown).');
+    if (st.slug === 'doodle-cerita') L.push('- Engine helpers for this genre: styles/doodle-cerita/engine/whatif.js (copy it into src/ with the rest): makePriceMontage (eskalasi: price tags flip from the old to the new price, one after another, each stamped CONTOH), makeSplit (twist: one set split down the middle, the side that loses and the side that gains), contohSign / contohStamp (a sign or a canvas with the CONTOH stamp); and makeSubs(VO, END, { contoh: [line ids] }) shows CONTOH with those lines\' subtitles.');
+    else L.push('- This style has no what-if helpers: draw a CONTOH label next to every illustrative number on screen yourself (a stamp or a tag in the style\'s own look).');
+  }
   L.push('');
   L.push('## Style and engine');
   if (st.hasEngine) L.push(`- Copy the engine from styles/${st.slug}/engine/ into films/${slug}/ (the .js files into src/, index.html into the film folder; see its README.md). Do not edit styles/ or core/.`);
@@ -112,7 +133,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   if ((st.needs || []).includes('image-generation')) L.push('- This style needs an image generator: run python core/image/gen_image.py --check first; if it fails, stop and report "STUDIO_RESULT: {\\"ok\\": false, \\"reason\\": \\"no image generator\\"}". Never draw the characters in code instead.');
   L.push('');
   L.push('## Workflow');
-  L.push('1. Run sh plugin/skills/lemo-opuscar/scripts/setup.sh once (report only). Write TREATMENT.md (three candidate structures and the choice) and FACTS.md (every spoken or shown number with its source).');
+  L.push(`1. Run sh plugin/skills/lemo-opuscar/scripts/setup.sh once (report only). Write TREATMENT.md (three candidate structures and the choice) and FACTS.md (${genre === G.WHATIF ? 'every spoken or shown number, typed ilustrasi or fakta, as above' : 'every spoken or shown number with its source'}).`);
   L.push(`   TREATMENT.md's first line must be: # TREATMENT: "${v.title.replace(/"/g, "'")}" (${st.name}, ${v.dur} s, ...)   (Render Studio reads the title from it).`);
   L.push('2. Look frames: render style frames with core/render/still.mjs, check them against STYLE.md (faces never hidden, text readable), fix.');
   L.push('   Write lines.json, then the "Baris → fungsi" table in TREATMENT.md (script rubric above); fix the script until every required part has its line.');

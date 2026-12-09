@@ -268,7 +268,7 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
   - topik, diketik sendiri atau dipilih dari **Buatkan 3 topik** (lihat di bawah);
   - durasi 30/40/45/50/60/120/180 dtk; tier narasi mengikuti durasi: ≤ 60 dtk T1, ≤ 120 dtk T2, lebih panjang T3;
   - gaya: style pribadi (`styles/*/my-style.json`) di atas, bawaan **KafeKita Flat**, lalu 99 style library (`styles/*/style.json`);
-  - **tujuan konten** (sesudah GAYA): **Marketing & Promosi**, **Edukasi & Fakta** atau **Storytelling & Hiburan**. Bawaannya mengikuti gaya: KafeKita Flat → Marketing, Doodle Cerita → Edukasi, gaya lain → `default_for` di `my-style.json`, selain itu Edukasi. Pilihan terakhir per gaya disimpan di `settings.json` (`genreByStyle`). Lihat **Tujuan konten** di bawah;
+  - **tujuan konten** (sesudah GAYA): **Marketing & Promosi**, **Edukasi & Fakta**, **Storytelling & Hiburan** atau **Bagaimana Jika**. Judul berbentuk "Bagaimana jika …", "Apa jadinya jika …" atau "Bayangkan …" memunculkan tombol **Pakai tujuan Bagaimana Jika**. Bawaannya mengikuti gaya: KafeKita Flat → Marketing, Doodle Cerita → Edukasi, gaya lain → `default_for` di `my-style.json`, selain itu Edukasi. Pilihan terakhir per gaya disimpan di `settings.json` (`genreByStyle`). Lihat **Tujuan konten** di bawah;
   - voice ID (bawaan Genesius) dan speed;
   - **model** agent, diteruskan sebagai `claude -p --model …` (juga saat **Lanjutkan agent**). Pilihan terakhir disimpan di `settings.json` (`agentModel`):
     - **Sonnet (hemat, direkomendasikan)**, `claude-sonnet-5-5`, bawaan;
@@ -319,6 +319,7 @@ Dropdown **TUJUAN** menentukan isi wajib, dua kali: di prompt **Buatkan 3 topik*
 | **Marketing & Promosi** | masalah nyata → produk sebagai solusi (**nama produk wajib**, tidak mengarang merek) → 2 fitur/bukti konkret, masing-masing berupa benda/aksi → **CTA persis** |
 | **Edukasi & Fakta** | **hook ≤ 3 dtk** (fakta mengejutkan atau pertanyaan) → **2–3 fakta terverifikasi** (angka + sumber kredibel; "perlu dicek" bila ragu) → mekanisme sebab-akibat lewat **analogi benda** → **satu takeaway** yang mudah diingat → penutup yang mengikat fakta, bukan basa-basi |
 | **Storytelling & Hiburan** | tokoh (nama, satu sifat) + tujuan → konflik → twist/resolusi → emosi naik-turun → pesan tersirat → penutup yang memuaskan |
+| **Bagaimana Jika** | **pertanyaan imajinatif ≤ 4 dtk** ("Bagaimana jika …?" / "Bayangkan …") → skenario dengan **tokoh bernama** dan **objek personal** → eskalasi: montage **3 dampak** → **twist**: pihak yang justru untung, sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **"contoh, bukan ramalan"**. Angka = ilustrasi berlabel **CONTOH**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
 
 Untuk semua tujuan:
 
@@ -330,6 +331,18 @@ Untuk semua tujuan:
 - sebelum membuat suara, agent menulis tabel **"Baris → fungsi"** di `TREATMENT.md`: satu baris per kalimat di `lines.json` dengan fungsinya (hook / fakta / mekanisme / takeaway / penutup, problem / produk / bukti / CTA, atau beat cerita) dan apa yang ditambahkannya. Ini self-check terhadap rubrik; naskah diperbaiki dulu, baru suara dibuat.
 
 **Rubrik ini melengkapi, bukan menggantikan, pemeriksa yang sudah ada.** Coverage narasi (`narration_coverage.py`, tier T1/T2/T3), `readcheck.mjs` dan ASR (`asr_check.py`) tetap wajib lulus. Rubrik menjaga *isi* naskah; pemeriksa menjaga *waktu, keterbacaan dan ucapan*.
+
+**Bagaimana Jika** (genre `bagaimana-jika`) adalah skenario hipotetis, bukan laporan statistik. Contoh emasnya, yang juga jadi rujukan agent di brief, ada di [`docs/genre-bagaimana-jika/CONTOH.md`](docs/genre-bagaimana-jika/CONTOH.md) bersama `lines.json`, `beats.json` dan `FACTS.md`-nya.
+
+- **Wizard:** field opsional **Karakter**, **Objek personal** dan **Twist**; kalau dikosongkan, agent yang memilih dan menulisnya ke `beats.json`. Centang **Izinkan riset web** mati secara bawaan.
+- **Tanpa riset web:** agent dijalankan dengan `curl`, `wget`, `Invoke-WebRequest` dan sejenisnya diblokir (`agent.cjs`, `NO_WEB`); WebFetch dan WebSearch memang sudah diblokir untuk semua film. Riset diizinkan hanya lewat centang wizard atau `WHATIF_RESEARCH=1` di lingkungan Render Studio, dan aturan ini ikut saat **Lanjutkan agent**.
+- **FACTS.md** memakai kolom **Jenis**: `ilustrasi` (diberi label layar CONTOH) atau `fakta` (wajib bersumber, paling banyak 2).
+- **lines.json** punya field tambahan: `"contoh": true` untuk baris yang mengucapkan angka ilustrasi, `"screen"` untuk teks di layar yang dibaca linter (nama tokoh di papan, "CONTOH, BUKAN RAMALAN"), dan `"quote": true` untuk kalimat insight.
+- **Engine Doodle Cerita** (`styles/doodle-cerita/engine/whatif.js`, file baru; modul lama tidak berubah):
+  - `makePriceMontage`: montage label harga naik, setiap kartu berstempel CONTOH;
+  - `makeSplit`: split-screen kontras, YANG RUGI dan YANG UNTUNG;
+  - `contohSign` dan `contohStamp`: papan atau kanvas berstempel CONTOH;
+  - `makeSubs(..., { contoh: [id] })` di `captions.js`: stempel CONTOH di atas subtitle baris itu.
 
 **Brief level 2: beat sheet dan linter naskah.** Rubrik di atas kini juga diperiksa mesin.
 
@@ -343,6 +356,7 @@ Untuk semua tujuan:
   | Marketing | hook (masalah) → problem → product → proof1 → proof2 → cta |
   | Edukasi | hook → fact1 → fact2 → fact3 (≥ 45 dtk) → mechanism → takeaway → close |
   | Storytelling | hook (tokoh + tujuan) → setup (senang) → conflict (cemas) → twist (kaget) → resolution (lega) → ending (hangat) |
+  | Bagaimana Jika | hook (pertanyaan, penasaran, selalu 0–4 dtk) → skenario (akrab) → eskalasi (cemas) → twist (kaget) → insight (paham) → penutup (hangat). 60 dtk: 0–4, 4–14, 14–26, 26–38, 38–50, 50–60; 30 dtk: bentuk yang sama, lebih pendek |
 
 - **Produk dan CTA:** untuk Marketing, wizard punya field **Produk** dan **CTA**. Bila kosong, Render Studio mengambilnya dari topik (`Nama produk: …` dan CTA di antara tanda kutip). Keduanya masuk ke brief dan `beats.json`.
 - **Linter** `tools/script_lint.mjs`:
@@ -359,6 +373,16 @@ Untuk semua tujuan:
   | `cta` (Marketing) | CTA persis tidak ada di baris beat `cta` (boleh terbagi dua baris) | CTA belum diisi |
   | `length` | – | teks satu beat > 130 % anggarannya |
   | `takeaway` (Edukasi) | – | takeaway > 14 kata |
+  | `tanya` (Bagaimana Jika) | – | hook bukan pertanyaan "bagaimana jika …?" / "bayangkan …", atau hook > 4 dtk (timeline, atau 15 karakter/dtk; toleransi 0,5 dtk) |
+  | `tokoh` (Bagaimana Jika) | tidak ada karakter bernama | karakter hanya muncul di 1 baris (suara dan `"screen"` dihitung) |
+  | `objek` (Bagaimana Jika) | objek personal tidak muncul sama sekali | objek belum diisi di `beats.json`, atau tidak kembali di penutup |
+  | `twist` (Bagaimana Jika) | twist hilang, atau berisi fakta eksternal tambahan | tanpa kata kontras ("tapi", "justru", "malah", …) |
+  | `insight` (Bagaimana Jika) | tidak ada baris insight | baris `"quote"` > 14 kata |
+  | `ilustrasi` (Bagaimana Jika) | angka tanpa baris `FACTS.md`, atau angka ilustrasi tanpa label CONTOH (`"contoh": true`) | – |
+  | `fakta` (Bagaimana Jika) | > 2 fakta eksternal, fakta tanpa sumber, atau sumber bertanda belum dicek | – |
+  | `penutup` (Bagaimana Jika) | tidak ada baris penutup | tanpa "contoh, bukan ramalan" (diucapkan atau di `"screen"`) |
+
+  `--genre <id>` memeriksa film sebagai genre lain, apa pun isi `beats.json`-nya. Contoh: `node tools/script_lint.mjs films/bagaimana-jika-1-dollar-menjadi-20-000-rupiah --genre bagaimana-jika` memeriksa film dollar lama terhadap rubrik Bagaimana Jika.
 
 - **Gerbang build:**
   - **Run build** menjalankan linter dulu. Bila FAIL, build tidak dijalankan dan alasannya tampil di log.
@@ -372,7 +396,8 @@ Untuk semua tujuan:
 - **Tes:**
   - `app/test/beats.test.mjs`: beat sheet, produk/CTA, brief.
   - `app/test/script-lint.test.mjs`: setiap cek, CLI, dan semua film di repo.
-  - `npm run e2e:wizard`: `beats.json` ditulis, isi brief, field Produk/CTA, gerbang SCRIPT_STRICT nyala/mati, dan laporan per cek.
+  - `app/test/whatif.test.mjs`: beat sheet Bagaimana Jika (30/60 dtk), brief dan argumen agent tanpa riset web, setiap cek what-if, contoh emas lulus, film dollar lama tertangkap (`--genre bagaimana-jika`), dan pembacaan tabel `FACTS.md`.
+  - `npm run e2e:wizard`: `beats.json` ditulis, isi brief, field Produk/CTA, gerbang SCRIPT_STRICT nyala/mati, dan laporan per cek. Untuk Bagaimana Jika: tombol saran dari judul, field Karakter/Objek/Twist, `beats.json` what-if, brief dengan contoh emas, agent tanpa riset web, naskah contoh emas PASS, dan naskah film dollar FAIL yang menahan build.
 
 **Dependensi:**
 

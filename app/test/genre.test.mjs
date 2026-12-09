@@ -14,8 +14,8 @@ const flat = { slug: 'kafekita-flat', name: 'KafeKita Flat' }, doodle = { slug: 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
 describe('TUJUAN KONTEN: genres and defaults per style', () => {
-  it('offers three genres in order', () => {
-    expect(G.GENRES.map(g => g.label)).toEqual(['Marketing & Promosi', 'Edukasi & Fakta', 'Storytelling & Hiburan']);
+  it('offers four genres in order', () => {
+    expect(G.GENRES.map(g => g.label)).toEqual(['Marketing & Promosi', 'Edukasi & Fakta', 'Storytelling & Hiburan', 'Bagaimana Jika']);
   });
   it('defaults: KafeKita Flat → marketing, Doodle Cerita → edukasi, a style\'s default_for, else edukasi', () => {
     expect(G.defaultGenre(flat)).toBe('marketing');

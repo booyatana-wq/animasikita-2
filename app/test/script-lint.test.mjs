@@ -133,12 +133,12 @@ describe('script lint', () => {
   });
 });
 
-describe('the repo\'s films (made before level 2) never FAIL', () => {
+describe('the repo\'s films never FAIL as made (without beats.json, made before level 2, the beat check skips)', () => {
   const films = fs.existsSync(path.join(ROOT, 'films')) ? fs.readdirSync(path.join(ROOT, 'films')).filter(f => fs.existsSync(path.join(ROOT, 'films', f, 'lines.json'))) : [];
   it.each(films.length ? films : ['(none)'])('%s', f => {
     if (f === '(none)') return;
-    const r = lintScript(path.join(ROOT, 'films', f));
+    const dir = path.join(ROOT, 'films', f), r = lintScript(dir);
     expect(r.status, JSON.stringify(r.checks)).not.toBe('FAIL');
-    expect(check(r, 'beats').status).toBe('SKIP');
+    expect(check(r, 'beats').status).toBe(fs.existsSync(path.join(dir, 'beats.json')) ? 'PASS' : 'SKIP');
   });
 });

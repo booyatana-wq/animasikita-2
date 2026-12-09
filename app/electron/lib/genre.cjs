@@ -1,4 +1,4 @@
-// "Tujuan konten" (the film's genre): the three purposes the wizard offers, the default per style, and the two rubrics that follow
+// "Tujuan konten" (the film's genre): the four purposes the wizard offers, the default per style, and the two rubrics that follow
 // from it: what a topic option must contain (Bahasa Indonesia, for the "Buatkan 3 topik" prompt) and what the film agent's script
 // must contain (English, for the brief). The rubrics add to the existing checks (coverage, readcheck, ASR); they replace none. Pure.
 
@@ -6,10 +6,15 @@ const GENRES = [
   { id: 'marketing', label: 'Marketing & Promosi' },
   { id: 'edukasi', label: 'Edukasi & Fakta' },
   { id: 'cerita', label: 'Storytelling & Hiburan' },
+  { id: 'bagaimana-jika', label: 'Bagaimana Jika' },
 ];
+const WHATIF = 'bagaimana-jika';
 const IDS = GENRES.map(g => g.id);
 const isGenre = g => IDS.includes(g);
 const labelOf = id => (GENRES.find(g => g.id === id) || {}).label || id;
+// a title asked as a what-if ("Bagaimana jika …", "Apa jadinya kalau …", "Bayangkan …"): the wizard offers the Bagaimana Jika genre
+const WHATIF_TITLE = /^\s*(?:(?:bagaimana|gimana|apa jadinya|apa yang terjadi)\s+(?:jika|kalau|bila|seandainya)|bayangkan|seandainya|andaikan|andai)\b/i;
+const looksWhatIf = title => WHATIF_TITLE.test(String(title || ''));
 
 // the default for a style: the two personal styles by name, then what a style's own metadata says it is for, else education
 const BY_STYLE = { 'kafekita-flat': 'marketing', 'doodle-cerita': 'edukasi' };
@@ -51,6 +56,15 @@ const TOPIC_PARTS = {
     'pesan tersirat (ditunjukkan lewat kejadian, tidak dikhotbahkan);',
     'penutup yang memuaskan, dengan momen yang terlihat sebagai {OBJ};',
   ],
+  'bagaimana-jika': [
+    'hook: satu pertanyaan imajinatif, "Bagaimana jika …?" atau "Bayangkan …", ditulis persis seperti yang akan diucapkan (paling lama 4 detik);',
+    'skenario: satu tokoh bernama (mis. "Bu Tuti", pemilik warung) di dunianya, dengan satu objek personal miliknya yang nanti kembali di penutup;',
+    'eskalasi: montage 3 dampak yang makin luas, masing-masing terlihat sebagai {OBJ};',
+    'twist: pihak yang JUSTRU untung, ditulis sebagai kontras ("Tapi …"), bukan fakta tambahan;',
+    'insight: satu kalimat yang bisa dikutip, paling banyak 14 kata;',
+    'penutup: objek personal tadi kembali, dengan pernyataan bahwa ini contoh, bukan ramalan;',
+    'angka hanya ilustrasi bulat yang berlabel CONTOH; paling banyak 2 fakta eksternal, masing-masing dengan sumber; jangan mengarang data dan jangan jadi laporan statistik;',
+  ],
 };
 // the style's rule for concrete objects (anti-abstract): where things happen and what they are made of
 function objectRule(style) {
@@ -91,10 +105,20 @@ const SCRIPT_RUBRIC = {
     'An implied message, shown by what happens, never preached.',
     'A satisfying ending, landing on a visible moment.',
   ],
+  'bagaimana-jika': [
+    'Hook (0–4 s): an imaginative question in the first line, starting "Bagaimana jika …?" or "Bayangkan …". Imagination, not a statistic.',
+    'Scenario: one named character (e.g. "Bu Tuti", who runs a warung) in their world, with one personal object of theirs. The name is said or shown (lines.json "screen") in at least two lines, and the character stays the same person (same look, same name) all film long.',
+    'Escalation: a montage of three consequences, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
+    'Twist: the side that gains instead, told as a contrast ("Tapi …", "Justru …"; the split-screen helper, makeSplit), never one more fact or number.',
+    'Insight: one quotable sentence of at most 14 words; mark its line "quote": true.',
+    'Closing: the personal object comes back, and the film says it is an example, not a forecast ("contoh, bukan ramalan", spoken or shown; put shown text in the line\'s "screen").',
+    'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → warm (closing), as in beats.json "emo".',
+    'Numbers are illustrations, not research: every illustrative number has a FACTS.md row of type "ilustrasi" and carries the CONTOH label on screen ("contoh": true on its line in lines.json; the engine\'s helpers stamp it). At most 2 external facts (type "fakta"), each with its source.',
+  ],
 };
 function scriptRubric(genre) {
   const g = isGenre(genre) ? genre : 'edukasi';
-  const fn = { marketing: 'problem / product / proof / cta', edukasi: 'hook / fact / mechanism / takeaway / close', cerita: 'hook / beat (setup, conflict, twist, resolution)' }[g];
+  const fn = { marketing: 'problem / product / proof / cta', edukasi: 'hook / fact / mechanism / takeaway / close', cerita: 'hook / beat (setup, conflict, twist, resolution)', [WHATIF]: 'hook / skenario / eskalasi / twist / insight / penutup' }[g];
   return {
     required: SCRIPT_RUBRIC[g],
     rules: [
@@ -107,4 +131,4 @@ function scriptRubric(genre) {
   };
 }
 
-module.exports = { GENRES, IDS, isGenre, labelOf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };
+module.exports = { GENRES, IDS, WHATIF, WHATIF_TITLE, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };

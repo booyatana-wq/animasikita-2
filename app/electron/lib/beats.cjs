@@ -41,6 +41,19 @@ const SHEETS = {
       { id: 'ending', fn: 'beat', w: .24, emo: 'hangat', label: 'Penutup', hint: 'penutup yang memuaskan, mendarat di momen yang terlihat' },
     ],
   },
+  // Bagaimana Jika: imagination first. The hook is a question of at most 4 s whatever the length; after it, 60 s reads
+  // 4–14 skenario, 14–26 eskalasi, 26–38 twist, 38–50 insight, 50–60 penutup (the shares below), 30 s the same shape shorter.
+  'bagaimana-jika': {
+    hookEnd: 4,
+    hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: pertanyaan imajinatif', hint: '"Bagaimana jika …?" atau "Bayangkan …", diucapkan di baris pertama, paling lama 4 detik' },
+    beats: [
+      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'tokoh bernama di dunianya, dengan satu objek personal; angka ilustrasi berlabel CONTOH' },
+      { id: 'eskalasi', fn: 'eskalasi', w: 12, emo: 'cemas', label: 'Eskalasi', hint: 'montage 3 dampak yang makin luas, masing-masing benda atau aksi (montage label harga naik)' },
+      { id: 'twist', fn: 'twist', w: 12, emo: 'kaget', label: 'Twist', hint: 'pihak yang justru untung, sebagai kontras ("Tapi …"), bukan fakta tambahan (split-screen kontras)' },
+      { id: 'insight', fn: 'insight', w: 12, emo: 'paham', label: 'Insight', hint: 'satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
+      { id: 'penutup', fn: 'penutup', w: 10, emo: 'hangat', label: 'Penutup', hint: 'objek personal kembali + "contoh, bukan ramalan" (diucapkan atau tampil)' },
+    ],
+  },
 };
 
 const r1 = x => Math.round(x * 10) / 10;
@@ -49,9 +62,10 @@ const r1 = x => Math.round(x * 10) / 10;
 function beatSheet(genre, dur) {
   const g = G.isGenre(genre) ? genre : 'edukasi', sh = SHEETS[g], D = Number(dur);
   if (!(D >= 10 && D <= 600)) throw new Error('duration out of range');
-  const hookEnd = r1(Math.max(HOOK + .6, .12 * D));
+  const hookEnd = sh.hookEnd || r1(Math.max(HOOK + .6, .12 * D));
   const rest = sh.beats.filter(b => !b.min || D >= b.min), wsum = rest.reduce((s, b) => s + b.w, 0);
   const out = [{ id: 'hook', fn: sh.hook.fn, label: sh.hook.label, hint: sh.hook.hint, t: [0, hookEnd], max_chars: Math.round(hookEnd * CPS * FILL), required: true }];
+  if (sh.hook.emo) out[0].emo = sh.hook.emo;
   let t = hookEnd;
   rest.forEach((b, i) => {
     const end = i === rest.length - 1 ? D : r1(t + (D - hookEnd) * b.w / wsum);
@@ -73,12 +87,20 @@ function marketingFacts(form = {}) {
   return { product, cta };
 }
 
+// Bagaimana Jika only: the character, the personal object and the twist from the form (all optional: the agent picks them, and
+// writes them into beats.json, when they are empty); research: whether the agent may look up facts on the web (default no)
+function whatifFacts(form = {}) {
+  const one = (k, max, name) => { const v = String(form[k] || '').replace(/\s+/g, ' ').trim(); if (v.length > max) throw new Error(`${name} paling banyak ${max} karakter.`); return v; };
+  return { character: one('character', 40, 'Karakter'), object: one('object', 40, 'Objek personal'), twist: one('twist', 200, 'Twist'), research: form.research === true || form.research === 'true' };
+}
+
 // the file Render Studio writes into the new film's folder
 function beatsFile(v) {
   const genre = G.isGenre(v.genre) ? v.genre : 'edukasi';
   const f = { version: 1, genre, dur: v.dur, cps: CPS, hook_by: HOOK, beats: beatSheet(genre, v.dur) };
   if (genre === 'marketing') { f.product = v.product || ''; f.cta = v.cta || ''; }
+  if (genre === G.WHATIF) { f.character = v.character || ''; f.object = v.object || ''; f.twist = v.twist || ''; f.research = !!v.research; }
   return f;
 }
 
-module.exports = { beatSheet, beatsFile, marketingFacts, SHEETS, CPS, HOOK };
+module.exports = { beatSheet, beatsFile, marketingFacts, whatifFacts, SHEETS, CPS, HOOK };

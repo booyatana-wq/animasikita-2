@@ -145,3 +145,8 @@ textarea { flex: 1; min-width: 300px; resize: vertical; line-height: 1.4; }
   border-top-color: var(--accent); animation: spin .7s linear infinite; background: rgba(255, 253, 249, .6); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .about { display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
+/* Bagaimana Jika: the title suggestion and the optional fields */
+.genre-suggest { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); }
+.whatif { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px dashed var(--accent); border-radius: 10px; background: #fffaf2; }
+.whatif .row3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.whatif .check { display: flex; align-items: flex-start; gap: 8px; color: var(--mute); }

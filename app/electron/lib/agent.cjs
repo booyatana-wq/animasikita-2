@@ -56,12 +56,15 @@ function version(cli, base = process.env) {
   return (r.stdout || '').trim().split(/\r?\n/)[0] || null;
 }
 
+// fetching the web from the shell (the web tools are off for every run): blocked as well when a run must not research (noWeb,
+// a Bagaimana Jika film without WHATIF_RESEARCH): the hypothetical film is written from imagination and labelled illustrations
+const NO_WEB = 'Bash(curl:*) Bash(curl) Bash(wget:*) Bash(wget) Bash(Invoke-WebRequest:*) Bash(Invoke-RestMethod:*) Bash(iwr:*) Bash(irm:*)';
 // the CLI arguments for one headless run (the brief goes in on stdin)
-function agentArgs({ model, resume } = {}) {
+function agentArgs({ model, resume, noWeb = false } = {}) {
   const a = ['-p', '--output-format', 'stream-json', '--verbose',
     '--permission-mode', 'acceptEdits',
     '--allowedTools', 'Bash Read Write Edit Glob Grep TodoWrite',
-    '--disallowedTools', 'Bash(git push:*) Bash(git push) WebFetch WebSearch'];
+    '--disallowedTools', `Bash(git push:*) Bash(git push) WebFetch WebSearch${noWeb ? ' ' + NO_WEB : ''}`];
   if (model) a.push('--model', model);
   if (resume) a.push('--resume', resume);
   return a;
@@ -110,4 +113,4 @@ function sessionId(line) {
 // the subscription's usage limit, as the CLI reports it ("You've hit your 5-hour limit · resets 1:10am ..."), or null
 const usageLimit = text => (String(text || '').match(/hit your [^\n]*limit[^\n]*/i) || [null])[0];
 
-module.exports = { sessionId, usageLimit, findClaude, command, agentEnv, parseAuth, authStatus, version, agentArgs, makeFormatter, isScript };
+module.exports = { NO_WEB, sessionId, usageLimit, findClaude, command, agentEnv, parseAuth, authStatus, version, agentArgs, makeFormatter, isScript };

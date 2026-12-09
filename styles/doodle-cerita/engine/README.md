@@ -9,7 +9,8 @@ They import `three` (the page's import map) and `/core/lib.js` (the library root
 | `scenes.js` | new for this style | the village kit: `makeWarung`, `makeSawah`, `makeRumah`, `makeJalan` (road, cooperative barn, market stall) and the props (`makeSack`, `makeNotes`, `makeScale`, `makePriceBoard`, `makeTag`, `makeTruck`, `makePalm`, `makeWall`, `makeRiceBag`, `makeJerrycan`, `makeSlip`, `makeSpanduk`); `PAL`, `mat`, `box`, `rb`, `signCanvas`, `board`, `planeCorners` |
 | `world.js` | KafeKita Flat `world.js`, reworked | `makeWorld()` → renderer, scene, camera, sun, `SUNDIR`, `tex`, sky dome with clouds; `ground(world, size, base)`, `sandTile`, `rbox`, `pill`; `SKY` |
 | `camera.js` | KafeKita Flat `camera.js`, reworked for cuts | `makeRig(ctx, camera, SHOTS, SHAKES, { voff = 140 })` → `{ apply(t, jx, jy) → { tg, d }, target(t), shotAt(t), shots }` |
-| `captions.js` | KafeKita Flat `captions.js` + karaoke | `makeSubs(VO, END, { mode = 'karaoke' \| 'plate', hold = 'next', band = SUBTITLE_BAND, h = 1920 })`, `chunks(text, maxC = 24, maxW = 4)`; `SUBTITLE_BAND = 0.79` (centre of the subtitle block, fraction of the frame height; both modes) |
+| `whatif.js` | new, for the Bagaimana Jika genre | `contohStamp`, `contohSign` (the CONTOH stamp), `makePriceMontage` (escalation: price tags flip to the new price one after another), `makeSplit` (twist: the losing and the gaining side of one set) |
+| `captions.js` | KafeKita Flat `captions.js` + karaoke | `makeSubs(VO, END, { mode = 'karaoke' \| 'plate', hold = 'next', band = SUBTITLE_BAND, h = 1920, contoh = [] })`, `chunks(text, maxC = 24, maxW = 4)`; `SUBTITLE_BAND = 0.79` (centre of the subtitle block, fraction of the frame height; both modes) |
 | `post.js` | KafeKita Flat (unchanged) | `makePost(renderer, scene, camera, w, h)`: sub-frame accumulation, depth of field, bloom, grade |
 | `anim.js` | KafeKita Flat (unchanged) | easing re-exports, `V`, `arc`, `hops`, `squash`, `pop`, `beatBounce`, `yawTo`; `BEAT`/`BAR` (120 BPM) |
 | `cards.js` | KafeKita Flat (unchanged; `world.js` and `scenes.js` need it) | `COL`, font stacks (`SANS` = Manrope as `MN`, `MONO` = DM Mono as `DM`), canvas helpers (`canvas`, `rr`, `txt`, `tag`, `grain`, `tick`, `cross`) |
@@ -38,6 +39,15 @@ They import `three` (the page's import map) and `/core/lib.js` (the library root
 - `'karaoke'` (default): each line in `VO` (`{ id, t0, t1, zh, words }`, `zh` is the displayed text whatever the language) is cut by `chunks()`; the current chunk shows in `#kara`, the current word gets class `on`. `words[i]` is the start of displayed word i on the film clock (from `tools/timeline.py`); without it the words are spread evenly.
 - `'plate'`: KafeKita's dark plate, one cue per line in `#sub .zh`, held until the next line.
 - `?nosub` hides the subtitles (for the poster still).
+
+## whatif.js (Bagaimana Jika)
+
+A what-if film is imagination, not a statistics report: its numbers are round illustrations, and every one of them is labelled CONTOH on screen (`docs/genre-bagaimana-jika/CONTOH.md`, the script lint's `ilustrasi` check).
+
+- `contohStamp(ctx2d, cx, cy, h, { text, col, tilt })` draws the stamp on any canvas; `contohSign(lines, signOpts, stamp = true)` is `signCanvas` with the stamp in its top-right corner.
+- `makePriceMontage([{ name, from, to, fromNote?, toNote? }], { spacing = 1.02, contoh = true })`: a row of price tags on stakes. `userData.set(t, t0, { step = 1, popD = .35, flipD = .45 })`: tag i pops up at `t0 + i·step` and its new-price card flips down over the old one. Every card is stamped CONTOH unless `contoh: false` (only for a sourced fact). `userData.tags[i].head / .card` are world-corner getters for `ctx.read`; `userData.A.cam` frames the whole row.
+- `makeSplit({ left: { title, col }, right: { title, col }, w = 6, d = 3.2, contoh = false })`: one set split down the middle by a white divider, each half tinted, a head sign at the back of each (`YANG RUGI` red, `YANG UNTUNG` green by default). `userData.set(u)` 0..1 reveals it; place the people of each side at `userData.A.left` / `.right`; `userData.heads` for `ctx.read`.
+- Subtitles: `makeSubs(VO, END, { contoh: ['v1', 'v3'] })` (or `contoh: true` on a VO entry) shows a CONTOH stamp just above the subtitle while those lines are on. Without such lines nothing is added to the page.
 
 ## camera.js and the cut list
 
