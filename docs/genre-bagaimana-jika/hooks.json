@@ -1,0 +1,22 @@
+[
+ {
+  "id": "dolar",
+  "scenario": "KEJUTAN",
+  "text": "Bagaimana jika besok pagi, satu dolar jadi dua puluh ribu rupiah?"
+ },
+ {
+  "id": "terbang",
+  "scenario": "KEMAMPUAN",
+  "text": "Bagaimana jika kamu bisa terbang seperti burung?"
+ },
+ {
+  "id": "dinosaurus",
+  "scenario": "SEJARAH_ALTERNATIF",
+  "text": "Bagaimana jika asteroid itu meleset, dan dinosaurus masih ada?"
+ },
+ {
+  "id": "semut",
+  "scenario": "SKALA",
+  "text": "Bagaimana jika semut sebesar kucing?"
+ }
+]

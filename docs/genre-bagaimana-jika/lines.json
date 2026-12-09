@@ -1,13 +1,81 @@
 [
- {"id":"v1","beat":"hook","text":"Bagaimana jika besok pagi, satu dolar jadi dua puluh ribu rupiah?","contoh":true,"screen":["US$1 = Rp20.000"]},
- {"id":"v2","beat":"skenario","text":"Bu Tuti buka warung. Kemarin, seratus ribu cukup buat belanja kedelai seminggu.","contoh":true,"screen":["WARUNG BU TUTI"]},
- {"id":"v3","beat":"skenario","text":"Hari ini, uang yang sama cuma dapat lima karung. Bukan tujuh.","contoh":true},
- {"id":"v4","beat":"eskalasi","text":"Dan bukan cuma kedelai. Bensin naik. Obat naik. Sparepart motor naik."},
- {"id":"v5","beat":"eskalasi","text":"Semua yang datang dari luar negeri, harganya ikut naik."},
- {"id":"v6","beat":"twist","text":"Tapi ada yang tersenyum. Petani kopi yang jual ke luar negeri."},
- {"id":"v7","beat":"twist","text":"Tiap dolar yang masuk, sekarang jadi lebih banyak rupiah."},
- {"id":"v8","beat":"insight","text":"Jadi dolar naik bukan cuma angka di layar."},
- {"id":"v9","beat":"insight","text":"Yang rugi: yang beli barang impor. Yang untung: yang jual ke luar negeri.","quote":true},
- {"id":"v10","beat":"penutup","text":"Dan yang paling terasa? Tempe di piringmu.","screen":["WARUNG BU TUTI"]},
- {"id":"v11","beat":"penutup","text":"Karena kedelainya impor, kurs bisa terasa sampai ke meja makan.","screen":["CONTOH, BUKAN RAMALAN"]}
+ {
+  "id": "v1",
+  "beat": "hook",
+  "text": "Bagaimana jika besok pagi, satu dolar jadi dua puluh ribu rupiah?",
+  "contoh": true,
+  "screen": [
+   "US$1 = Rp20.000"
+  ]
+ },
+ {
+  "id": "v2",
+  "beat": "skenario",
+  "text": "Bu Tuti buka warung. Kemarin, seratus ribu cukup buat belanja kedelai seminggu.",
+  "contoh": true,
+  "screen": [
+   "WARUNG BU TUTI"
+  ]
+ },
+ {
+  "id": "v3",
+  "beat": "skenario",
+  "text": "Hari ini, uang yang sama cuma dapat lima karung. Bukan tujuh.",
+  "contoh": true
+ },
+ {
+  "id": "v4",
+  "beat": "eskalasi",
+  "text": "Dan bukan cuma kedelai. Bensin naik. Obat naik. Sparepart motor naik."
+ },
+ {
+  "id": "v5",
+  "beat": "eskalasi",
+  "text": "Semua yang datang dari luar negeri, harganya ikut naik."
+ },
+ {
+  "id": "v6",
+  "beat": "twist",
+  "text": "Tapi ada yang tersenyum. Petani kopi yang jual ke luar negeri."
+ },
+ {
+  "id": "v7",
+  "beat": "twist",
+  "text": "Tiap dolar yang masuk, sekarang jadi lebih banyak rupiah."
+ },
+ {
+  "id": "v8",
+  "beat": "insight",
+  "text": "Jadi dolar naik bukan cuma angka di layar."
+ },
+ {
+  "id": "v9",
+  "beat": "insight",
+  "text": "Yang rugi: yang beli barang impor. Yang untung: yang jual ke luar negeri.",
+  "quote": true
+ },
+ {
+  "id": "v10",
+  "beat": "penutup",
+  "text": "Dan yang paling terasa? Tempe di piringmu.",
+  "screen": [
+   "WARUNG BU TUTI"
+  ]
+ },
+ {
+  "id": "v11",
+  "beat": "penutup",
+  "text": "Karena kedelainya impor, kurs bisa terasa sampai ke meja makan.",
+  "screen": [
+   "CONTOH, BUKAN RAMALAN"
+  ]
+ },
+ {
+  "id": "v12",
+  "beat": "cta",
+  "text": "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.",
+  "screen": [
+   "AnimasiKita · FOLLOW · SUBSCRIBE"
+  ]
+ }
 ]

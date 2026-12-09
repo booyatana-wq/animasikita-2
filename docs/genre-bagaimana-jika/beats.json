@@ -38,9 +38,9 @@
    "hint": "montage 3 dampak yang makin luas, masing-masing benda atau aksi (montage label harga naik)",
    "t": [
     14,
-    26
+    25
    ],
-   "max_chars": 171,
+   "max_chars": 157,
    "required": true,
    "emo": "cemas"
   },
@@ -50,10 +50,10 @@
    "label": "Twist",
    "hint": "pihak yang justru untung, sebagai kontras (\"Tapi …\"), bukan fakta tambahan (split-screen kontras)",
    "t": [
-    26,
-    38
+    25,
+    36
    ],
-   "max_chars": 171,
+   "max_chars": 157,
    "required": true,
    "emo": "kaget"
   },
@@ -63,29 +63,45 @@
    "label": "Insight",
    "hint": "satu kalimat yang bisa dikutip, paling banyak 14 kata (\"quote\": true)",
    "t": [
-    38,
-    50
+    36,
+    46
    ],
-   "max_chars": 171,
+   "max_chars": 143,
    "required": true,
    "emo": "paham"
   },
   {
    "id": "penutup",
    "fn": "penutup",
-   "label": "Penutup",
+   "label": "Penutup: objek",
    "hint": "objek personal kembali + \"contoh, bukan ramalan\" (diucapkan atau tampil)",
    "t": [
-    50,
-    60
+    46,
+    55
    ],
-   "max_chars": 143,
+   "max_chars": 128,
    "required": true,
    "emo": "hangat"
+  },
+  {
+   "id": "cta",
+   "fn": "cta",
+   "label": "CTA",
+   "hint": "ajakan follow/subscribe, diucapkan persis seperti beats.json \"cta\", di atas end card (makeEndCard)",
+   "t": [
+    55,
+    60
+   ],
+   "max_chars": 71,
+   "required": true,
+   "emo": "mengajak"
   }
  ],
+ "scenario": "KEJUTAN",
  "character": "Bu Tuti",
  "object": "kedelai",
  "twist": "petani kopi yang menjual ke luar negeri justru untung",
+ "cta": "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.",
+ "channel": "AnimasiKita",
  "research": false
 }

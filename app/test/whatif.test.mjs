@@ -15,34 +15,70 @@ const { discoverStyles } = require('../electron/lib/styles.cjs');
 const { agentArgs, NO_WEB } = require('../electron/lib/agent.cjs');
 const { topicPrompt } = require('../electron/lib/topics.cjs');
 const ROOT = path.resolve(import.meta.dirname, '..', '..'), TOOL = path.join(ROOT, 'tools', 'script_lint.mjs'), GOLD = path.join(ROOT, 'docs', 'genre-bagaimana-jika');
-const { lintScript, factRows } = await import(pathToFileURL(TOOL).href);
+const { lintScript, factRows, whatifHooks } = await import(pathToFileURL(TOOL).href);
 const W = 'bagaimana-jika';
 const check = (r, id) => r.checks.find(c => c.id === id);
 const statuses = r => Object.fromEntries(r.checks.map(c => [c.id, c.status]));
 
 describe('the beat sheet', () => {
-  it('60 s: hook 0–4 (a question), skenario 4–14, eskalasi 14–26, twist 26–38, insight 38–50, penutup 50–60, an emotion each', () => {
+  it('60 s: hook 0–4, skenario 4–14, eskalasi 14–25, twist 25–36, insight 36–46 (±150), penutup 46–55 (±130), cta 55–60 (±70), an emotion each', () => {
     const s = B.beatSheet(W, 60);
-    expect(s.map(b => [b.id, ...b.t])).toEqual([['hook', 0, 4], ['skenario', 4, 14], ['eskalasi', 14, 26], ['twist', 26, 38], ['insight', 38, 50], ['penutup', 50, 60]]);
-    expect(s.map(b => b.emo)).toEqual(['penasaran', 'akrab', 'cemas', 'kaget', 'paham', 'hangat']);
+    expect(s.map(b => [b.id, ...b.t])).toEqual([['hook', 0, 4], ['skenario', 4, 14], ['eskalasi', 14, 25], ['twist', 25, 36], ['insight', 36, 46], ['penutup', 46, 55], ['cta', 55, 60]]);
+    expect(s.map(b => b.emo)).toEqual(['penasaran', 'akrab', 'cemas', 'kaget', 'paham', 'hangat', 'mengajak']);
     expect(s.every(b => b.required && b.max_chars === Math.round((b.t[1] - b.t[0]) * 15 * .95))).toBe(true);
+    expect(Object.fromEntries(s.map(b => [b.id, b.max_chars]))).toMatchObject({ insight: 143, penutup: 128, cta: 71 });
+    expect(s.reduce((a, b) => a + b.max_chars, 0)).toBe(856);                                // within the 900 of a 60 s film
   });
-  it('30 s: the same six beats, the hook still 0–4, ending at 30', () => {
+  it('30 s: the same seven beats, the hook still 0–4, the CTA still the last 5 s, ending at 30', () => {
     const s = B.beatSheet(W, 30);
-    expect(s.map(b => b.id)).toEqual(['hook', 'skenario', 'eskalasi', 'twist', 'insight', 'penutup']);
+    expect(s.map(b => b.id)).toEqual(['hook', 'skenario', 'eskalasi', 'twist', 'insight', 'penutup', 'cta']);
     expect(s[0].t).toEqual([0, 4]);
-    expect(s[s.length - 1].t[1]).toBe(30);
+    expect(s[s.length - 1].t).toEqual([25, 30]);
     for (let i = 1; i < s.length; i++) expect(s[i].t[0]).toBe(s[i - 1].t[1]);
   });
   it('the other genres keep their sheets (hook window from the duration, no hook emotion)', () => {
     expect(B.beatSheet('edukasi', 60)[0]).toEqual(expect.objectContaining({ t: [0, 7.2] }));
     expect(B.beatSheet('cerita', 30)[0].emo).toBeUndefined();
   });
-  it('beats.json carries the character, the object, the twist and the research switch, for this genre only', () => {
-    const f = B.beatsFile({ genre: W, dur: 60, character: 'Bu Tuti', object: 'kedelai', twist: 'petani kopi', research: false });
-    expect(f).toMatchObject({ genre: W, dur: 60, character: 'Bu Tuti', object: 'kedelai', twist: 'petani kopi', research: false });
+  it('beats.json carries the scenario, the character, the object, the twist, the CTA, the channel and the research switch, for this genre only', () => {
+    const f = B.beatsFile({ genre: W, dur: 60, scenario: 'SKALA', character: 'Bu Tuti', object: 'kedelai', twist: 'petani kopi', research: false });
+    expect(f).toMatchObject({ genre: W, dur: 60, scenario: 'SKALA', character: 'Bu Tuti', object: 'kedelai', twist: 'petani kopi', cta: G.WHATIF_CTA, channel: '', research: false });
+    expect(B.beatsFile({ genre: W, dur: 30, title: 'Bagaimana jika dinosaurus masih hidup' }).scenario).toBe('SEJARAH_ALTERNATIF');   // from the title
+    expect(B.beatsFile({ genre: W, dur: 30, cta: 'Follow untuk bagian dua!', channel: 'Kanal' })).toMatchObject({ cta: 'Follow untuk bagian dua!', channel: 'Kanal' });
+    expect(B.beatsFile({ genre: 'edukasi', dur: 60, character: 'x', scenario: 'SKALA' })).not.toHaveProperty('scenario');
     expect(B.beatsFile({ genre: 'edukasi', dur: 60, character: 'x' }).character).toBeUndefined();
-    expect(JSON.parse(fs.readFileSync(path.join(GOLD, 'beats.json'), 'utf8'))).toEqual(B.beatsFile({ genre: W, dur: 60, character: 'Bu Tuti', object: 'kedelai', twist: 'petani kopi yang menjual ke luar negeri justru untung', research: false }));
+    expect(JSON.parse(fs.readFileSync(path.join(GOLD, 'beats.json'), 'utf8'))).toEqual(B.beatsFile({ genre: W, dur: 60, scenario: 'KEJUTAN', character: 'Bu Tuti', object: 'kedelai', twist: 'petani kopi yang menjual ke luar negeri justru untung', channel: 'AnimasiKita', research: false }));
+  });
+  it('the CTA is spoken as written: the default sentence, or the form\'s own (at most 120 characters)', () => {
+    expect(G.WHATIF_CTA).toBe('Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.');
+    expect(B.whatifFacts({}).cta).toBe(G.WHATIF_CTA);
+    expect(B.whatifFacts({ cta: '  Follow   ya! ' }).cta).toBe('Follow ya!');
+    expect(() => B.whatifFacts({ cta: 'x'.repeat(121) })).toThrow(/CTA paling banyak 120/);
+    expect(() => B.whatifFacts({ channel: 'x'.repeat(41) })).toThrow(/Nama channel paling banyak 40/);
+  });
+});
+
+describe('the kind of scenario', () => {
+  it('five kinds; the title suggests one (the most specific first), else KEJUTAN', () => {
+    expect(G.SCENARIO_IDS).toEqual(['KEJUTAN', 'KEMAMPUAN', 'SEJARAH_ALTERNATIF', 'SKALA', 'HILANG_ADA']);
+    const want = { 'Bagaimana jika 1 dollar menjadi 20.000 rupiah': 'KEJUTAN', 'Bagaimana jika dinosaurus masih hidup': 'SEJARAH_ALTERNATIF', 'Bagaimana jika dinosaurus tidak pernah punah': 'SEJARAH_ALTERNATIF',
+      'Bagaimana jika manusia bisa terbang': 'KEMAMPUAN', 'Bagaimana jika semut sebesar kucing': 'SKALA', 'Apa jadinya jika bulan tidak ada': 'HILANG_ADA', 'Bayangkan internet mati sehari': 'HILANG_ADA', 'Bagaimana jika X': 'KEJUTAN' };
+    for (const [t, k] of Object.entries(want)) expect(G.scenarioFor(t), t).toBe(k);
+  });
+  it('the renderer gets each kind with its title rule as source text, and the suggestion order', () => {
+    const list = G.scenarioList();
+    expect(list.map(x => x.id)).toEqual(G.SCENARIO_IDS);
+    const by = Object.fromEntries(list.map(x => [x.id, new RegExp(x.title, 'i')]));
+    expect(G.SUGGEST.find(id => by[id].test('Bagaimana jika dinosaurus masih hidup'))).toBe('SEJARAH_ALTERNATIF');
+  });
+  it('a time jump is allowed for KEJUTAN only', () => {
+    expect(G.SCENARIOS.filter(x => x.jump).map(x => x.id)).toEqual(['KEJUTAN']);
+    for (const p of ['besok pagi', 'tiba tiba', 'mendadak']) expect(G.TIME_JUMP).toContain(p);
+  });
+  it('validate: an unknown kind is refused; an empty one comes from the title', () => {
+    expect(() => B.whatifFacts({ scenario: 'MIMPI' })).toThrow(/Jenis skenario harus salah satu dari KEJUTAN/);
+    expect(B.whatifFacts({ scenario: 'skala' }).scenario).toBe('SKALA');
+    expect(B.whatifFacts({ title: 'Bagaimana jika semut sebesar kucing' }).scenario).toBe('SKALA');
   });
 });
 
@@ -70,13 +106,19 @@ describe('the genre, the wizard and the brief', () => {
     expect(validate({ ...form, genre: 'edukasi', character: 'Bu Tuti' }, styles, { WHATIF_RESEARCH: '1' })).toMatchObject({ character: '', research: false });
     expect(() => validate({ ...form, character: 'x'.repeat(41) }, styles, {})).toThrow(/Karakter paling banyak 40/);
     expect(() => validate({ ...form, twist: 'x'.repeat(201) }, styles, {})).toThrow(/Twist paling banyak 200/);
+    expect(validate(form, styles, {})).toMatchObject({ scenario: 'KEJUTAN', cta: G.WHATIF_CTA, channel: '' });
+    expect(validate({ ...form, title: 'Bagaimana jika dinosaurus masih hidup' }, styles, {}).scenario).toBe('SEJARAH_ALTERNATIF');
+    expect(validate({ ...form, scenario: 'SKALA', channel: 'AnimasiKita' }, styles, {})).toMatchObject({ scenario: 'SKALA', channel: 'AnimasiKita' });
+    expect(validate({ ...form, genre: 'marketing', cta: 'Pesan sekarang!' }, styles, {}).cta).toBe('Pesan sekarang!');   // marketing's own CTA is untouched
   });
   it('the brief: the rubric, the golden example, no web research, FACTS.md types, the lines.json fields, the engine helpers', () => {
     const b = buildBrief(validate(form, styles, {}), 'bagaimana-jika-satu-dolar');
     for (const x of ['Content purpose (TUJUAN KONTEN): Bagaimana Jika', '## Script rubric: Bagaimana Jika', 'imaginative question', 'never one more fact', 'at most 14 words',
       '- Character (named, the same person all film long): "Bu Tuti"', '"kedelai"', 'petani kopi eksportir', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', 'curl, wget',
       '| Angka | Jenis | Dipakai di | Sumber | Label layar |', '"contoh": true', '"screen"', '"quote": true', 'styles/doodle-cerita/engine/whatif.js', 'makePriceMontage', 'makeSplit', '{ contoh: [line ids] }',
-      'hook / skenario / eskalasi / twist / insight / penutup', '- twist (twist, 26–38 s, <= 171 chars, emotion kaget)']) expect(b, x).toContain(x);
+      'hook / skenario / eskalasi / twist / insight / penutup / cta', '- twist (twist, 25–36 s, <= 157 chars, emotion kaget)', '- cta (cta, 55–60 s, <= 71 chars, emotion mengajak)',
+      '- Kind of scenario (beats.json "scenario"): KEJUTAN (Kejutan)', `spoken word for word): "${G.WHATIF_CTA}"`, 'the end card shows the follow and subscribe icons only',
+      'SEJARAH_ALTERNATIF: a different past', 'never a jump in time', 'never copy their phrases', 'hook monoton', 'makeEndCard', 'cta (the exact CTA spoken in the last beat)']) expect(b, x).toContain(x);
     expect(b).not.toContain('Web research: allowed');
     const r = buildBrief(validate({ ...form, research: true }, styles, {}), 'x');
     expect(r).toContain('Web research: allowed by the owner (WHATIF_RESEARCH=1)');
@@ -125,9 +167,10 @@ describe('the what-if lint', () => {
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   it('the golden example (docs/genre-bagaimana-jika) passes every check', () => {
-    const r = lintScript(GOLD);
+    const r = lintScript(GOLD, { others: [] });
     expect(r.status, JSON.stringify(r.checks)).toBe('PASS');
-    expect(r.checks.map(c => c.id)).toEqual(['beats', 'hook', 'numbers', 'filler', 'length', 'tanya', 'tokoh', 'objek', 'twist', 'insight', 'ilustrasi', 'fakta', 'penutup']);
+    expect(r.checks.map(c => c.id)).toEqual(['beats', 'hook', 'numbers', 'filler', 'length', 'tanya', 'tokoh', 'objek', 'twist', 'insight', 'ilustrasi', 'fakta', 'penutup', 'framing', 'cta']);
+    expect(lintScript(GOLD).status).not.toBe('FAIL');                                            // with the repo's own what-if films too
     expect(check(r, 'tokoh').detail).toMatch(/"Bu Tuti" di 2 baris/);
     expect(check(r, 'ilustrasi').detail).toMatch(/4 angka ilustrasi, semua berlabel CONTOH/);
   });
@@ -205,6 +248,125 @@ describe('the what-if lint', () => {
   });
 });
 
+describe('the hook: the signature stays, the framing follows the kind of scenario', () => {
+  let dir;
+  // the golden script with another hook and kind; strict as given; others: the hooks of other what-if films (default none)
+  const lint = (hook, scenario, { strict = true, others = [] } = {}) => {
+    for (const f of ['lines.json', 'beats.json', 'FACTS.md']) fs.copyFileSync(path.join(GOLD, f), path.join(dir, f));
+    const L = JSON.parse(fs.readFileSync(path.join(dir, 'lines.json'), 'utf8')); L[0] = { id: 'v1', beat: 'hook', text: hook };
+    fs.writeFileSync(path.join(dir, 'lines.json'), JSON.stringify(L));
+    const b = JSON.parse(fs.readFileSync(path.join(dir, 'beats.json'), 'utf8'));
+    if (scenario) b.scenario = scenario; else delete b.scenario;
+    fs.writeFileSync(path.join(dir, 'beats.json'), JSON.stringify(b));
+    return check(lintScript(dir, { strict, others }), 'framing');
+  };
+  beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'framing-')); });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('proof: "Bagaimana jika besok pagi dinosaurus hidup" as SEJARAH_ALTERNATIF fails (a jump in time), strict or not', () => {
+    for (const strict of [true, false]) {
+      const c = lint('Bagaimana jika besok pagi dinosaurus hidup?', 'SEJARAH_ALTERNATIF', { strict });
+      expect(c.status).toBe('FAIL');
+      expect(c.detail).toMatch(/frasa lompat waktu "besok pagi" pada jenis SEJARAH_ALTERNATIF/);
+      expect(c.detail).toMatch(/framing tidak cocok jenis SEJARAH_ALTERNATIF/);
+    }
+  });
+  it('proof: "Bagaimana jika dinosaurus tidak pernah punah" as SEJARAH_ALTERNATIF passes', () => {
+    expect(lint('Bagaimana jika dinosaurus tidak pernah punah?', 'SEJARAH_ALTERNATIF')).toMatchObject({ status: 'PASS', detail: 'SEJARAH_ALTERNATIF: "tidak pernah"' });
+  });
+  it('the four example hooks (hooks.json) each fit their kind', () => {
+    const H = JSON.parse(fs.readFileSync(path.join(GOLD, 'hooks.json'), 'utf8'));
+    expect(H.map(h => `${h.id}:${h.scenario}`)).toEqual(['dolar:KEJUTAN', 'terbang:KEMAMPUAN', 'dinosaurus:SEJARAH_ALTERNATIF', 'semut:SKALA']);
+    for (const h of H) expect(lint(h.text, h.scenario).status, h.id).toBe('PASS');
+  });
+  it('framing that does not fit the kind: WARN, FAIL under SCRIPT_STRICT', () => {
+    expect(lint('Bagaimana jika semut bernyanyi?', 'SKALA', { strict: false })).toMatchObject({ status: 'WARN', detail: expect.stringMatching(/framing tidak cocok jenis SKALA/) });
+    expect(lint('Bagaimana jika semut bernyanyi?', 'SKALA', { strict: true }).status).toBe('FAIL');
+    // KEMAMPUAN needs the personal framing as well as the ability
+    expect(lint('Bagaimana jika manusia bisa terbang?', 'KEMAMPUAN', { strict: false }).status).toBe('WARN');
+    expect(lint('Bagaimana jika kita bisa terbang?', 'KEMAMPUAN').status).toBe('PASS');
+    // SEJARAH_ALTERNATIF: a year counts as the past
+    expect(lint('Bagaimana jika Majapahit masih berdiri sejak 1293?', 'SEJARAH_ALTERNATIF').status).toBe('PASS');
+  });
+  it('a jump in time fails for every kind but KEJUTAN', () => {
+    expect(lint('Bagaimana jika tiba-tiba kamu bisa terbang?', 'KEMAMPUAN').status).toBe('FAIL');
+    expect(lint('Bagaimana jika besok pagi semut sebesar kucing?', 'SKALA').status).toBe('FAIL');
+    expect(lint('Bagaimana jika mendadak bulan hilang?', 'HILANG_ADA').status).toBe('FAIL');
+    expect(lint('Bagaimana jika tiba-tiba harga beras naik dua kali?', 'KEJUTAN').status).toBe('PASS');
+  });
+  it('no kind in beats.json: WARN, whatever SCRIPT_STRICT says', () => {
+    expect(lint('Bagaimana jika semut sebesar kucing?', null)).toMatchObject({ status: 'WARN', detail: expect.stringMatching(/jenis skenario belum diisi/) });
+  });
+  it('hook monoton: the framing phrase is already in another what-if film\'s hook or an example (WARN); generic words do not count', () => {
+    const others = [{ name: 'films/semut-raksasa', text: 'Bagaimana jika gajah sebesar gunung?' }];
+    expect(lint('Bagaimana jika semut sebesar kucing?', 'SKALA', { others })).toMatchObject({ status: 'WARN', detail: 'hook monoton: "sebesar" juga di films/semut-raksasa' });
+    expect(lint('Bagaimana jika semut seringan bulu?', 'SKALA', { others }).status).toBe('PASS');
+    expect(lint('Bagaimana jika kita bisa terbang?', 'KEMAMPUAN', { others: [{ name: 'contoh terbang', text: 'Bagaimana jika kamu bisa terbang seperti burung?' }] }).status).toBe('PASS');   // "bisa" is generic
+  });
+  it('the repo\'s other what-if hooks: films/ (by beats.json genre or a what-if folder name) and the examples, never the film itself', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-'));
+    const film = (name, L, b) => { const d = path.join(root, 'films', name); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'lines.json'), JSON.stringify(L)); if (b) fs.writeFileSync(path.join(d, 'beats.json'), JSON.stringify(b)); return d; };
+    film('apa-jadinya-jika-bulan-tidak-ada', [{ id: 'v1', text: 'Apa jadinya kalau Bulan tidak ada?' }]);
+    film('kisah-semut', [{ id: 'v1', beat: 'hook', text: 'Bagaimana jika semut sebesar kucing?' }], { genre: W });
+    film('cara-menyimpan-kopi', [{ id: 'v1', text: 'Kopimu tidak ada aromanya?' }]);
+    const self = film('bagaimana-jika-hujan-tidak-ada', [{ id: 'v1', text: 'Bagaimana jika hujan tidak ada?' }]);
+    fs.mkdirSync(path.join(root, 'docs', 'genre-bagaimana-jika'), { recursive: true });
+    fs.copyFileSync(path.join(GOLD, 'hooks.json'), path.join(root, 'docs', 'genre-bagaimana-jika', 'hooks.json'));
+    const names = whatifHooks(root, self).map(h => h.name).sort();
+    expect(names).toEqual(['contoh dinosaurus', 'contoh dolar', 'contoh semut', 'contoh terbang', 'films/apa-jadinya-jika-bulan-tidak-ada', 'films/kisah-semut']);
+    for (const f of ['beats.json', 'FACTS.md']) fs.copyFileSync(path.join(GOLD, f), path.join(self, f));
+    const L = JSON.parse(fs.readFileSync(path.join(GOLD, 'lines.json'), 'utf8')); L[0] = { id: 'v1', beat: 'hook', text: 'Bagaimana jika hujan tidak ada?' };
+    fs.writeFileSync(path.join(self, 'lines.json'), JSON.stringify(L));
+    const b = JSON.parse(fs.readFileSync(path.join(self, 'beats.json'), 'utf8')); b.scenario = 'HILANG_ADA'; fs.writeFileSync(path.join(self, 'beats.json'), JSON.stringify(b));
+    expect(check(lintScript(self, { root }), 'framing')).toMatchObject({ status: 'WARN', detail: 'hook monoton: "tidak ada" juga di films/apa-jadinya-jika-bulan-tidak-ada' });
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe('the CTA (every what-if film ends with it)', () => {
+  let dir;
+  const setup = (patch = L => L) => {
+    for (const f of ['lines.json', 'beats.json', 'FACTS.md']) fs.copyFileSync(path.join(GOLD, f), path.join(dir, f));
+    fs.writeFileSync(path.join(dir, 'lines.json'), JSON.stringify(patch(JSON.parse(fs.readFileSync(path.join(GOLD, 'lines.json'), 'utf8')))));
+  };
+  const cta = (strict = true) => check(lintScript(dir, { strict, others: [] }), 'cta');
+  beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cta-')); });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('spoken word for word in the last beat: PASS', () => {
+    setup();
+    expect(cta()).toMatchObject({ status: 'PASS', detail: 'CTA persis diucapkan di v12 (beat terakhir)' });
+  });
+  it('missing: FAIL under SCRIPT_STRICT (and the cta beat is missing), WARN without', () => {
+    setup(L => L.filter(l => l.beat !== 'cta'));
+    expect(cta(true)).toMatchObject({ status: 'FAIL', detail: expect.stringMatching(/^CTA hilang/) });
+    expect(cta(false).status).toBe('WARN');
+    expect(check(lintScript(dir, { strict: false, others: [] }), 'beats').detail).toMatch(/beat tanpa baris: cta/);
+  });
+  it('only on screen, or said in other words: not spoken', () => {
+    setup(L => L.map(l => (l.beat === 'cta' ? { ...l, text: 'Sampai jumpa!', screen: [G.WHATIF_CTA] } : l)));
+    expect(cta()).toMatchObject({ status: 'FAIL', detail: 'CTA hanya tampil di layar, tidak diucapkan (v12)' });
+    setup(L => L.map(l => (l.beat === 'cta' ? { ...l, text: 'Jangan lupa follow, ya.' } : l)));
+    expect(cta().detail).toMatch(/CTA persis tidak diucapkan di v12/);
+  });
+  it('not the last line of the film: FAIL', () => {
+    setup(L => [...L, { id: 'v13', beat: 'penutup', text: 'Sampai jumpa.' }]);
+    expect(cta().detail).toMatch(/CTA bukan beat terakhir \(baris terakhir v13 → penutup\)/);
+  });
+  it('the form\'s own CTA (beats.json "cta") is the one checked', () => {
+    setup(L => L.map(l => (l.beat === 'cta' ? { ...l, text: 'Follow untuk bagian dua!' } : l)));
+    const b = JSON.parse(fs.readFileSync(path.join(dir, 'beats.json'), 'utf8')); b.cta = 'Follow untuk bagian dua!'; fs.writeFileSync(path.join(dir, 'beats.json'), JSON.stringify(b));
+    expect(cta().status).toBe('PASS');
+  });
+  it('the CLI: SCRIPT_STRICT=0 turns the missing CTA into a WARN and exits 0', () => {
+    setup(L => L.map(l => (l.beat === 'cta' ? { ...l, beat: 'penutup' } : l)));
+    const run = env => spawnSync(process.execPath, [TOOL, dir], { encoding: 'utf8', env: { ...process.env, ...env } });
+    const on = run({}), off = run({ SCRIPT_STRICT: '0' });
+    expect(on.status).toBe(1); expect(on.stdout).toMatch(/FAIL cta {6}CTA hilang/);
+    expect(off.status).toBe(0); expect(off.stdout).toMatch(/WARN cta {6}CTA hilang/);
+  });
+});
+
 // the first what-if film, as committed (46cfb5f): made as Edukasi it passes; read as Bagaimana Jika it fails for the four weaknesses
 const DOLLAR = 'films/bagaimana-jika-1-dollar-menjadi-20-000-rupiah', show = f => spawnSync('git', ['show', `46cfb5f:${DOLLAR}/${f}`], { cwd: ROOT, encoding: 'utf8' });
 const hasDollar = show('lines.json').status === 0;
@@ -218,7 +380,8 @@ describe.skipIf(!hasDollar)('the dollar film (46cfb5f) is the test case', () => 
   it('as Bagaimana Jika (--genre): FAIL, with the reasons for statistics, research, twist, character and the unlabelled illustration', () => {
     const r = lintScript(dir, { genre: W });
     expect(r).toMatchObject({ status: 'FAIL', genre: W, relinted: 'edukasi' });
-    expect(statuses(r)).toMatchObject({ beats: 'FAIL', tanya: 'WARN', tokoh: 'FAIL', objek: 'WARN', twist: 'FAIL', insight: 'FAIL', ilustrasi: 'FAIL', fakta: 'FAIL', penutup: 'FAIL' });
+    expect(statuses(r)).toMatchObject({ beats: 'FAIL', tanya: 'WARN', tokoh: 'FAIL', objek: 'WARN', twist: 'FAIL', insight: 'FAIL', ilustrasi: 'FAIL', fakta: 'FAIL', penutup: 'FAIL', cta: 'FAIL' });
+    expect(check(r, 'framing').detail).toMatch(/jenis skenario belum diisi/);
     expect(check(r, 'beats').detail).toMatch(/beat tanpa baris: skenario, eskalasi, twist, insight, penutup/);
     expect(check(r, 'tanya').detail).toMatch(/v1: hook bukan pertanyaan/);
     expect(check(r, 'ilustrasi').detail).toMatch(/v1: 20000 \(ilustrasi\) tanpa label CONTOH/);
@@ -238,7 +401,9 @@ describe('the Doodle Cerita helpers (styles/ keeps its folders; the old modules 
   const E = path.join(ROOT, 'styles', 'doodle-cerita', 'engine');
   it('whatif.js exports the stamp, the montage and the split; captions.js takes the contoh lines', () => {
     const w = fs.readFileSync(path.join(E, 'whatif.js'), 'utf8');
-    for (const fn of ['contohStamp', 'contohSign', 'makePriceMontage', 'makeSplit']) expect(w).toMatch(new RegExp(`export function ${fn}\\b`));
+    for (const fn of ['contohStamp', 'contohSign', 'makePriceMontage', 'makeSplit', 'makeEndCard']) expect(w).toMatch(new RegExp(`export function ${fn}\\b`));
+    expect(w).toMatch(/makeEndCard\(\{ channel = '', follow = 'FOLLOW', subscribe = 'SUBSCRIBE'/);
+    expect(w).toMatch(/target: V3\(0, 1\.4, 0\), cam: V3\(0, 1\.55, 5\)/);                     // the camera that keeps it above the subtitles
     expect(fs.readFileSync(path.join(E, 'captions.js'), 'utf8')).toMatch(/contoh = \[\] \} = \{\}\) \{/);
   });
   it('no other engine module changed (the asset catalog builds from them)', () => {

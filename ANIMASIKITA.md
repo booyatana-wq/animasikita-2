@@ -319,7 +319,7 @@ Dropdown **TUJUAN** menentukan isi wajib, dua kali: di prompt **Buatkan 3 topik*
 | **Marketing & Promosi** | masalah nyata → produk sebagai solusi (**nama produk wajib**, tidak mengarang merek) → 2 fitur/bukti konkret, masing-masing berupa benda/aksi → **CTA persis** |
 | **Edukasi & Fakta** | **hook ≤ 3 dtk** (fakta mengejutkan atau pertanyaan) → **2–3 fakta terverifikasi** (angka + sumber kredibel; "perlu dicek" bila ragu) → mekanisme sebab-akibat lewat **analogi benda** → **satu takeaway** yang mudah diingat → penutup yang mengikat fakta, bukan basa-basi |
 | **Storytelling & Hiburan** | tokoh (nama, satu sifat) + tujuan → konflik → twist/resolusi → emosi naik-turun → pesan tersirat → penutup yang memuaskan |
-| **Bagaimana Jika** | **pertanyaan imajinatif ≤ 4 dtk** ("Bagaimana jika …?" / "Bayangkan …") → skenario dengan **tokoh bernama** dan **objek personal** → eskalasi: montage **3 dampak** → **twist**: pihak yang justru untung, sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **"contoh, bukan ramalan"**. Angka = ilustrasi berlabel **CONTOH**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
+| **Bagaimana Jika** | **pertanyaan imajinatif ≤ 4 dtk** ("Bagaimana jika …?" / "Bayangkan …") → skenario dengan **tokoh bernama** dan **objek personal** → eskalasi: montage **3 dampak** → **twist**: pihak yang justru untung, sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **"contoh, bukan ramalan"** → **CTA** follow/subscribe yang diucapkan persis di 5 dtk terakhir. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi berlabel **CONTOH**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
 
 Untuk semua tujuan:
 
@@ -334,7 +334,19 @@ Untuk semua tujuan:
 
 **Bagaimana Jika** (genre `bagaimana-jika`) adalah skenario hipotetis, bukan laporan statistik. Contoh emasnya, yang juga jadi rujukan agent di brief, ada di [`docs/genre-bagaimana-jika/CONTOH.md`](docs/genre-bagaimana-jika/CONTOH.md) bersama `lines.json`, `beats.json` dan `FACTS.md`-nya.
 
-- **Wizard:** field opsional **Karakter**, **Objek personal** dan **Twist**; kalau dikosongkan, agent yang memilih dan menulisnya ke `beats.json`. Centang **Izinkan riset web** mati secara bawaan.
+- **Wizard:**
+  - **Jenis skenario**: `KEJUTAN`, `KEMAMPUAN`, `SEJARAH_ALTERNATIF`, `SKALA` atau `HILANG_ADA`, disarankan dari judul (mis. "masih hidup" → `SEJARAH_ALTERNATIF`; `genre.cjs`, `scenarioFor`);
+  - field opsional **Karakter**, **Objek personal** dan **Twist**; kalau dikosongkan, agent yang memilih dan menulisnya ke `beats.json`;
+  - **CTA** (bawaan "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.") dan **Nama channel** untuk end card (opsional);
+  - centang **Izinkan riset web**, mati secara bawaan.
+- **Hook: signature tetap, framing per jenis.** Pertanyaannya selalu "Bagaimana jika …?" atau "Bayangkan …", tetapi pembingkaiannya mengikuti jenis skenario:
+  - `KEJUTAN`: boleh lompat waktu ("besok pagi", "tiba-tiba");
+  - `KEMAMPUAN`: personal ("kamu bisa …");
+  - `SEJARAH_ALTERNATIF`: masa lalu yang berbeda, **tanpa** lompat waktu;
+  - `SKALA`: perbandingan ukuran;
+  - `HILANG_ADA`: sesuatu lenyap.
+
+  Hook contoh di `CONTOH.md` dan `hooks.json` hanya contoh struktur; frasanya tidak boleh disalin.
 - **Tanpa riset web:** agent dijalankan dengan `curl`, `wget`, `Invoke-WebRequest` dan sejenisnya diblokir (`agent.cjs`, `NO_WEB`); WebFetch dan WebSearch memang sudah diblokir untuk semua film. Riset diizinkan hanya lewat centang wizard atau `WHATIF_RESEARCH=1` di lingkungan Render Studio, dan aturan ini ikut saat **Lanjutkan agent**.
 - **FACTS.md** memakai kolom **Jenis**: `ilustrasi` (diberi label layar CONTOH) atau `fakta` (wajib bersumber, paling banyak 2).
 - **lines.json** punya field tambahan: `"contoh": true` untuk baris yang mengucapkan angka ilustrasi, `"screen"` untuk teks di layar yang dibaca linter (nama tokoh di papan, "CONTOH, BUKAN RAMALAN"), dan `"quote": true` untuk kalimat insight.
@@ -342,6 +354,7 @@ Untuk semua tujuan:
   - `makePriceMontage`: montage label harga naik, setiap kartu berstempel CONTOH;
   - `makeSplit`: split-screen kontras, YANG RUGI dan YANG UNTUNG;
   - `contohSign` dan `contohStamp`: papan atau kanvas berstempel CONTOH;
+  - `makeEndCard`: end card CTA (nama channel, tombol follow dan subscribe) di atas pita subtitle;
   - `makeSubs(..., { contoh: [id] })` di `captions.js`: stempel CONTOH di atas subtitle baris itu.
 
 **Brief level 2: beat sheet dan linter naskah.** Rubrik di atas kini juga diperiksa mesin.
@@ -356,7 +369,7 @@ Untuk semua tujuan:
   | Marketing | hook (masalah) → problem → product → proof1 → proof2 → cta |
   | Edukasi | hook → fact1 → fact2 → fact3 (≥ 45 dtk) → mechanism → takeaway → close |
   | Storytelling | hook (tokoh + tujuan) → setup (senang) → conflict (cemas) → twist (kaget) → resolution (lega) → ending (hangat) |
-  | Bagaimana Jika | hook (pertanyaan, penasaran, selalu 0–4 dtk) → skenario (akrab) → eskalasi (cemas) → twist (kaget) → insight (paham) → penutup (hangat). 60 dtk: 0–4, 4–14, 14–26, 26–38, 38–50, 50–60; 30 dtk: bentuk yang sama, lebih pendek |
+  | Bagaimana Jika | hook (pertanyaan, penasaran, selalu 0–4 dtk) → skenario (akrab) → eskalasi (cemas) → twist (kaget) → insight (paham) → penutup: objek (hangat) → cta (mengajak, selalu 5 dtk terakhir). 60 dtk: 0–4, 4–14, 14–25, 25–36, 36–46, 46–55, 55–60 (856 karakter); 30 dtk: bentuk yang sama, lebih pendek |
 
 - **Produk dan CTA:** untuk Marketing, wizard punya field **Produk** dan **CTA**. Bila kosong, Render Studio mengambilnya dari topik (`Nama produk: …` dan CTA di antara tanda kutip). Keduanya masuk ke brief dan `beats.json`.
 - **Linter** `tools/script_lint.mjs`:
@@ -381,6 +394,10 @@ Untuk semua tujuan:
   | `ilustrasi` (Bagaimana Jika) | angka tanpa baris `FACTS.md`, atau angka ilustrasi tanpa label CONTOH (`"contoh": true`) | – |
   | `fakta` (Bagaimana Jika) | > 2 fakta eksternal, fakta tanpa sumber, atau sumber bertanda belum dicek | – |
   | `penutup` (Bagaimana Jika) | tidak ada baris penutup | tanpa "contoh, bukan ramalan" (diucapkan atau di `"screen"`) |
+  | `framing` (Bagaimana Jika) | frasa lompat waktu ("besok pagi", "tiba-tiba") pada jenis selain `KEJUTAN`; hook tanpa frasa jenisnya **bila SCRIPT_STRICT** | hook tanpa frasa jenisnya (SCRIPT_STRICT=0); jenis skenario belum diisi; frasa framing juga ada di hook film what-if lain atau contoh ("hook monoton") |
+  | `cta` (Bagaimana Jika) | CTA hilang, tidak diucapkan persis, atau bukan beat terakhir, **bila SCRIPT_STRICT** | sama, dengan SCRIPT_STRICT=0 |
+
+  Cek `framing` dan `cta` bergantung pada SCRIPT_STRICT: FAIL bila nyala (bawaan), WARN bila `SCRIPT_STRICT=0`. Render Studio meneruskan centang SCRIPT_STRICT ke linter sebelum build.
 
   `--genre <id>` memeriksa film sebagai genre lain, apa pun isi `beats.json`-nya. Contoh: `node tools/script_lint.mjs films/bagaimana-jika-1-dollar-menjadi-20-000-rupiah --genre bagaimana-jika` memeriksa film dollar lama terhadap rubrik Bagaimana Jika.
 

@@ -85,7 +85,7 @@ const GENRE_HINT = {
   marketing: 'masalah nyata → produk (nama wajib) → 2 bukti konkret → CTA persis',
   edukasi: 'hook ≤ 3 dtk → 2–3 fakta + sumber → mekanisme lewat benda → takeaway → penutup',
   cerita: 'tokoh + tujuan → konflik → twist/resolusi · emosi naik-turun · pesan tersirat',
-  'bagaimana-jika': 'pertanyaan "bagaimana jika" ≤ 4 dtk → tokoh bernama + objek → 3 dampak → twist (yang justru untung) → insight ≤ 14 kata → objek kembali + "contoh, bukan ramalan" · angka ilustrasi berlabel CONTOH · tanpa riset web',
+  'bagaimana-jika': 'pertanyaan "bagaimana jika" ≤ 4 dtk → tokoh bernama + objek → 3 dampak → twist (yang justru untung) → insight ≤ 14 kata → objek kembali + "contoh, bukan ramalan" → CTA follow/subscribe · angka ilustrasi berlabel CONTOH · tanpa riset web',
 };
 const WHATIF = 'bagaimana-jika';
 const DUR_LABEL = d => (d >= 120 ? `${d / 60} menit` : `${d} dtk`);
@@ -93,7 +93,7 @@ const tierOf = d => (d <= 60 ? 'T1' : d <= 120 ? 'T2' : 'T3');
 
 function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop, onOpenFilm }) {
   const [meta, setMeta] = useState(null);
-  const [f, setF] = useState({ title: '', topic: '', product: '', cta: '', character: '', object: '', twist: '', research: false, dur: 30, style: '', genre: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft', model: defaults.agentModel || 'claude-sonnet-5-5' });
+  const [f, setF] = useState({ title: '', topic: '', product: '', cta: '', character: '', object: '', twist: '', scenario: '', channel: '', research: false, dur: 30, style: '', genre: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft', model: defaults.agentModel || 'claude-sonnet-5-5' });
   const gbs = useRef(defaults.genreByStyle || {});                    // TUJUAN KONTEN last chosen per style (settings.json)
   const genreOf = (m, slug) => { const g = gbs.current[slug]; return m?.genres?.some(x => x.id === g) ? g : (m?.styles.find(s => s.slug === slug)?.genre || 'edukasi'); };
   const [slug, setSlug] = useState(''), [err, setErr] = useState(''), [pending, setPending] = useState([]);
@@ -109,6 +109,13 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   const setGenre = e => pickGenre(e.target.value);
   // a title asked as a what-if ("Bagaimana jika …"): offer the Bagaimana Jika genre (the rule comes from genre.cjs, via styles:list)
   const whatIfTitle = !!meta?.whatifRe && new RegExp(meta.whatifRe, 'i').test(f.title) && f.genre !== WHATIF && meta.genres.some(g => g.id === WHATIF);
+  // Bagaimana Jika: the kind of scenario the title suggests (genre.cjs scenarioFor, via styles:list); the form's own choice wins
+  const scenarioSuggest = (() => {
+    if (!meta?.scenarios) return 'KEJUTAN';
+    const by = Object.fromEntries(meta.scenarios.map(x => [x.id, x]));
+    return (meta.suggestOrder || []).find(id => by[id] && new RegExp(by[id].title, 'i').test(f.title)) || 'KEJUTAN';
+  })();
+  const scenario = f.scenario || scenarioSuggest, scenarioInfo = meta?.scenarios?.find(x => x.id === scenario);
   useEffect(() => { if (!running) api.pendingAgents().then(setPending); }, [running, exit]);
   const resume = async s => { setErr(''); const r = await onResume(s); if (!r.ok) setErr(r.error); };
   useEffect(() => { const t = setTimeout(() => { if (f.title.trim()) api.slug(f.title).then(setSlug); else setSlug(''); }, 200); return () => clearTimeout(t); }, [f.title]);
@@ -116,7 +123,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const mine = meta ? meta.styles.filter(s => s.personal) : [], lib = meta ? meta.styles.filter(s => !s.personal) : [];
   const style = meta?.styles.find(s => s.slug === f.style);
-  const create = async () => { setErr(''); const r = await onCreate({ ...f, dur: Number(f.dur), speed: Number(f.speed) }); if (!r.ok) setErr(r.error); };
+  const create = async () => { setErr(''); const r = await onCreate({ ...f, ...(f.genre === WHATIF ? { scenario } : {}), dur: Number(f.dur), speed: Number(f.speed) }); if (!r.ok) setErr(r.error); };
   const locked = !!running;
   // "Buatkan 3 topik": options from a cheap sonnet call; picking one fills TOPIK
   const [tp, setTp] = useState({ busy: false, options: [], error: '', sel: null, seconds: null });
@@ -165,11 +172,20 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
         {whatIfTitle && <div className="genre-suggest small" data-testid="w-genre-suggest">Judul ini berbentuk "bagaimana jika".
           <button className="small" onClick={() => pickGenre(WHATIF)} disabled={locked} data-testid="w-genre-suggest-use">Pakai tujuan Bagaimana Jika</button></div>}
         {f.genre === WHATIF && <div className="whatif" data-testid="w-whatif">
+          <label className="field"><span className="k">Jenis skenario</span>
+            <select value={scenario} onChange={set('scenario')} disabled={locked} data-testid="w-scenario" aria-label="Jenis skenario">
+              {(meta?.scenarios || []).map(x => <option key={x.id} value={x.id}>{x.id}</option>)}</select>
+            <span className="muted small" data-testid="w-scenario-hint">{scenarioInfo ? `${scenarioInfo.hint}${!f.scenario ? ' · disarankan dari judul' : ''}` : ''}</span></label>
           <div className="row3">
             <label className="field"><span className="k">Karakter</span><input value={f.character} onChange={set('character')} disabled={locked} maxLength={40} placeholder="mis. Bu Tuti (kosong: agent memilih)" data-testid="w-character" /></label>
             <label className="field"><span className="k">Objek personal</span><input value={f.object} onChange={set('object')} disabled={locked} maxLength={40} placeholder="mis. kedelai (kembali di penutup)" data-testid="w-object" /></label>
           </div>
           <label className="field"><span className="k">Twist</span><input value={f.twist} onChange={set('twist')} disabled={locked} maxLength={200} placeholder="pihak yang justru untung, mis. petani kopi yang menjual ke luar negeri" data-testid="w-twist" /></label>
+          <label className="field"><span className="k">CTA</span><input value={f.cta} onChange={set('cta')} disabled={locked} maxLength={120} placeholder={meta?.whatifCta || ''} data-testid="w-whatif-cta" /></label>
+          <span className="muted small" data-testid="w-cta-hint">CTA diucapkan persis di 5 detik terakhir, di atas end card{f.cta.trim() ? '' : ' (kosong: kalimat bawaan di kolom CTA)'}.</span>
+          <div className="row3">
+            <label className="field"><span className="k">Nama channel</span><input value={f.channel} onChange={set('channel')} disabled={locked} maxLength={40} placeholder="opsional, tampil di end card" data-testid="w-channel" /></label>
+          </div>
           <label className="check small"><input type="checkbox" checked={f.research} onChange={e => setF(x => ({ ...x, research: e.target.checked }))} disabled={locked} data-testid="w-research" />
             Izinkan riset web untuk fakta spesifik (WHATIF_RESEARCH). Bawaan: mati, skenario ditulis tanpa riset, angka ilustrasi berlabel CONTOH.</label>
         </div>}

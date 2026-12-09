@@ -51,10 +51,10 @@ function validate(form, styles, env = process.env) {
   const genre = f.genre == null || f.genre === '' ? G.defaultGenre(style) : String(f.genre);
   if (!G.isGenre(genre)) throw new Error('Tujuan konten tidak dikenal.');
   const mk = genre === 'marketing' ? B.marketingFacts({ ...f, topic }) : { product: '', cta: '' };   // throws on a too long field
-  const wi = genre === G.WHATIF ? B.whatifFacts(f) : { character: '', object: '', twist: '', research: false };
+  const wi = genre === G.WHATIF ? B.whatifFacts({ ...f, title }) : { character: '', object: '', twist: '', research: false, scenario: '', cta: '', channel: '' };
   const research = genre === G.WHATIF && (wi.research || (env && env.WHATIF_RESEARCH === '1'));
-  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model, genre, product: mk.product, cta: mk.cta,
-    character: wi.character, object: wi.object, twist: wi.twist, research };
+  return { title, topic, dur, style, voiceId, speed: Math.round(speed * 100) / 100, preset, model, genre, product: mk.product, cta: genre === G.WHATIF ? wi.cta : mk.cta,
+    character: wi.character, object: wi.object, twist: wi.twist, research, scenario: wi.scenario, channel: wi.channel };
 }
 
 // the prompt for `claude -p` (read from stdin). Everything the agent needs to work alone; the owner reviews afterwards.
@@ -101,6 +101,10 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     L.push(`- Character (named, the same person all film long): ${v.character ? '"' + v.character + '" (use exactly this name)' : 'not given: invent one (an honorific and a name, e.g. "Bu Tuti") and write it into beats.json "character"'}`);
     L.push(`- Personal object (the character's own; it comes back in the penutup): ${v.object ? '"' + v.object + '"' : 'not given: pick one concrete object and write it into beats.json "object"'}`);
     L.push(`- Twist (the side that gains instead): ${v.twist ? '"' + v.twist + '"' : 'not given: pick the contrast yourself and write it into beats.json "twist"'}`);
+    const sc = G.scenarioOf(v.scenario) || G.scenarioOf(G.scenarioFor(v.title));
+    L.push(`- Kind of scenario (beats.json "scenario"): ${sc.id} (${sc.label}): ${sc.hint}. The hook's framing must fit it (below).`);
+    L.push(`- CTA (the cta beat, the last line of the film, spoken word for word): "${v.cta || G.WHATIF_CTA}"`);
+    L.push(`- Channel name on the end card: ${v.channel ? '"' + v.channel + '"' : 'none given: the end card shows the follow and subscribe icons only'}`);
   }
   L.push('- Every entry of lines.json carries "beat": the id of the beat it fills (one beat may take two lines; keep the beats in order). The first line is the hook.');
   L.push(`- Before any voice: node tools/script_lint.mjs films/${slug} must not FAIL (beats filled and in order, hook, every digit number in FACTS.md, no filler${genre === 'marketing' ? ', product name and exact CTA spoken' : ''}${genre === G.WHATIF ? ', the what-if checks below' : ''}). Fix lines.json until it passes; then write the "Baris → fungsi" table.`);
@@ -112,10 +116,17 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     if (v.research) L.push('- Web research: allowed by the owner (WHATIF_RESEARCH=1), only for at most 2 specific external facts the topic asks for; at most 5 minutes. A number you cannot verify is dropped or becomes an illustration labelled CONTOH.');
     else L.push('- No web research: this is a hypothetical scenario. Do not fetch web pages in any way (curl, wget and the web tools are blocked for this run). Use round illustrative numbers, typed "ilustrasi" in FACTS.md and labelled CONTOH on screen; an external fact is allowed only when you already know its source (at most 2).');
     L.push('- FACTS.md: one table | Angka | Jenis | Dipakai di | Sumber | Label layar |, Jenis = ilustrasi or fakta. Every spoken or shown number has a row; a fakta row names its source and is never "perlu dicek" (drop the fact instead); at most 2 fakta rows; ilustrasi rows say how the number was chosen and carry Label layar CONTOH.');
+    L.push('- The hook: the signature stays ("Bagaimana jika …?" / "Bayangkan …"), the framing follows the kind of scenario, in your own words:');
+    L.push('  - KEJUTAN: a sudden change in today\'s world; a jump in time is allowed ("besok pagi", "tiba-tiba").');
+    L.push('  - KEMAMPUAN: personal ("kamu bisa …", "kita mampu …"), no jump in time.');
+    L.push('  - SEJARAH_ALTERNATIF: a different past (counterfactual: "tidak pernah punah", "meleset", "masih ada"); never a jump in time ("besok pagi", "tiba-tiba" fail the lint).');
+    L.push('  - SKALA: a comparison of size ("sebesar …", "seribu kali lebih …"), no jump in time.');
+    L.push('  - HILANG_ADA: something disappears from the world ("tidak ada", "lenyap", "berhenti"), no jump in time.');
+    L.push('  The example hooks in CONTOH.md show the structure only: never copy their phrases. The lint warns ("hook monoton") when the hook\'s framing phrase is already in another what-if film or example.');
     L.push('- lines.json fields: "contoh": true on every line that says an illustrative number (the film shows CONTOH with it); "screen": ["…"] for words shown on screen during the line that the lint must see (the character\'s name on a sign, "CONTOH, BUKAN RAMALAN"); "quote": true on the insight line.');
-    L.push('- The script lint adds what-if checks: tanya (the hook is a "Bagaimana jika …?" / "Bayangkan …" question within 4 s), tokoh (one named character in at least two lines), objek (the personal object in the scenario and again in the penutup), twist (present, a contrast, no new fact), insight (the quote line <= 14 words), ilustrasi (every number has its FACTS.md row and an illustrative number is labelled CONTOH), fakta (<= 2 external facts, each with a source), penutup ("contoh, bukan ramalan" spoken or shown).');
-    if (st.slug === 'doodle-cerita') L.push('- Engine helpers for this genre: styles/doodle-cerita/engine/whatif.js (copy it into src/ with the rest): makePriceMontage (eskalasi: price tags flip from the old to the new price, one after another, each stamped CONTOH), makeSplit (twist: one set split down the middle, the side that loses and the side that gains), contohSign / contohStamp (a sign or a canvas with the CONTOH stamp); and makeSubs(VO, END, { contoh: [line ids] }) shows CONTOH with those lines\' subtitles.');
-    else L.push('- This style has no what-if helpers: draw a CONTOH label next to every illustrative number on screen yourself (a stamp or a tag in the style\'s own look).');
+    L.push('- The script lint adds what-if checks: tanya (the hook is a "Bagaimana jika …?" / "Bayangkan …" question within 4 s), tokoh (one named character in at least two lines), objek (the personal object in the scenario and again in the penutup), twist (present, a contrast, no new fact), insight (the quote line <= 14 words), ilustrasi (every number has its FACTS.md row and an illustrative number is labelled CONTOH), fakta (<= 2 external facts, each with a source), penutup ("contoh, bukan ramalan" spoken or shown), framing (the hook fits the kind of scenario; a jump in time outside KEJUTAN fails; a framing phrase shared with another what-if film warns), cta (the exact CTA spoken in the last beat). Framing that does not fit and a missing CTA fail under SCRIPT_STRICT.');
+    if (st.slug === 'doodle-cerita') L.push('- Engine helpers for this genre: styles/doodle-cerita/engine/whatif.js (copy it into src/ with the rest): makePriceMontage (eskalasi: price tags flip from the old to the new price, one after another, each stamped CONTOH), makeSplit (twist: one set split down the middle, the side that loses and the side that gains), contohSign / contohStamp (a sign or a canvas with the CONTOH stamp), makeEndCard (the cta beat: the channel name with the follow and subscribe icons, kept above the subtitle band); and makeSubs(VO, END, { contoh: [line ids] }) shows CONTOH with those lines\' subtitles.');
+    else L.push('- This style has no what-if helpers: draw a CONTOH label next to every illustrative number on screen yourself (a stamp or a tag in the style\'s own look), and an end card for the CTA (the channel name, follow and subscribe icons) above the subtitles.');
   }
   L.push('');
   L.push('## Style and engine');

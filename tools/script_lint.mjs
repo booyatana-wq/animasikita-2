@@ -21,6 +21,13 @@
 //   ilustrasi every spoken number has a FACTS.md row; an "ilustrasi" number's line carries the CONTOH label ("contoh")   (FAIL)
 //   fakta     at most 2 external facts ("fakta" rows), each with a source that is not marked unchecked                   (FAIL)
 //   penutup   the penutup says or shows "contoh, bukan ramalan"                                                          (WARN)
+//   framing   the hook's framing fits the kind of scenario (beats.json "scenario": KEJUTAN, KEMAMPUAN, SEJARAH_ALTERNATIF, SKALA,
+//             HILANG_ADA; the kinds and their phrases are in app/electron/lib/genre.cjs). A jump in time ("besok pagi", "tiba-tiba")
+//             outside KEJUTAN: FAIL. No phrase of the kind: WARN, FAIL under SCRIPT_STRICT. The hook's framing phrase also in the hook of
+//             another what-if film in films/ or of an example in docs/genre-bagaimana-jika/hooks.json: WARN ("hook monoton")
+//   cta       the exact CTA (beats.json "cta") is spoken in the cta beat, the last of the film: else WARN, FAIL under SCRIPT_STRICT
+// opts.strict (default: SCRIPT_STRICT is not 0) decides those WARN-or-FAIL checks; opts.root is the repository root the hooks of the
+// other what-if films are read from (default: the one this file is in); opts.others ([{ name, text }]) replaces those hooks.
 // FACTS.md rows are read from its tables: the "Angka" cell (else the first) holds the numbers, "Jenis" says ilustrasi or fakta (a
 // table without that column: a row that says ilustrasi, pengandaian or contoh is an illustration, any other row an external fact).
 // It adds to narration_coverage.py, readcheck and the ASR check; it replaces none. No dependencies, nothing written.
@@ -101,10 +108,28 @@ const has = (hay, needle) => ` ${norm(hay)}`.includes(` ${norm(needle)}`);   // 
 
 
 // the beat sheet of a genre for a duration, from Render Studio's own module (only for --genre)
+const HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), req = createRequire(import.meta.url);
 function sheetFor(genre, dur) {
-  const req = createRequire(import.meta.url), f = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app', 'electron', 'lib', 'beats.cjs');
+  const f = path.join(HERE, 'app', 'electron', 'lib', 'beats.cjs');
   if (!fs.existsSync(f)) throw new Error(`--genre needs ${f}`);
   return req(f).beatSheet(genre, dur);
+}
+// the genre rules (the kinds of what-if scenario, their framing phrases, the default CTA): Render Studio's own module, else null
+function genreLib() { const f = path.join(HERE, 'app', 'electron', 'lib', 'genre.cjs'); try { return fs.existsSync(f) ? req(f) : null; } catch { return null; } }
+const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+const hookText = (L, text) => { const h = L.filter(l => l.beat === 'hook'); return (h.length ? h : L.slice(0, 1)).map(text).join(' '); };
+// the hooks of the other what-if films (films/*: beats.json genre bagaimana-jika, or a what-if folder name) and of the examples
+export function whatifHooks(root, self, GL = genreLib(), text = l => String(l.text ?? l.zh ?? '')) {
+  const out = [], fd = path.join(root, 'films');
+  if (!GL) return out;
+  for (const name of fs.existsSync(fd) ? fs.readdirSync(fd) : []) {
+    const d = path.join(fd, name), L = readJson(path.join(d, 'lines.json'));
+    if (same(d, self) || !Array.isArray(L) || !L.length) continue;
+    if (readJson(path.join(d, 'beats.json'))?.genre === WHATIF || GL.looksWhatIf(name.replace(/-/g, ' '))) out.push({ name: `films/${name}`, text: hookText(L, text) });
+  }
+  const docs = path.join(root, 'docs', 'genre-bagaimana-jika'), ex = readJson(path.join(docs, 'hooks.json'));
+  if (!same(docs, self) && Array.isArray(ex)) for (const h of ex) out.push({ name: `contoh ${h.id}`, text: String(h.text || '') });
+  return out;
 }
 
 export function lintScript(dir, opts = {}) {
@@ -173,14 +198,15 @@ export function lintScript(dir, opts = {}) {
     if (tk) add('takeaway', n <= LIMITS.takeawayWords ? 'PASS' : 'WARN', `${n} kata (paling banyak ${LIMITS.takeawayWords})`);
   }
 
-  if (genre === WHATIF) whatif({ lines, text, sheet, facts, tl, add });
+  const strict = opts.strict ?? process.env.SCRIPT_STRICT !== '0';
+  if (genre === WHATIF) whatif({ lines, text, sheet, facts, tl, add, strict, dir, root: opts.root || HERE, opts });
 
   const status = checks.some(c => c.status === 'FAIL') ? 'FAIL' : checks.some(c => c.status === 'WARN') ? 'WARN' : 'PASS';
   return { status, genre, lines: lines.length, checks, ...(sheet?.relinted ? { relinted: sheet.relinted } : {}) };
 }
 
 // Bagaimana Jika: imagination over statistics. Voice text and on-screen words ("screen") both count as what the audience gets.
-function whatif({ lines, text, sheet, facts, tl, add }) {
+function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts }) {
   const seen = l => [text(l), ...(Array.isArray(l.screen) ? l.screen : l.screen ? [l.screen] : [])].join(' · ');
   const of = id => lines.filter(l => l.beat === id), list = a => a.map(l => l.id).join('+');
   const rows = factRows(facts);
@@ -249,13 +275,47 @@ function whatif({ lines, text, sheet, facts, tl, add }) {
   // penutup: an example, not a forecast
   if (!end.length) add('penutup', 'FAIL', 'tidak ada baris beat "penutup"');
   else { const e = norm(end.map(seen).join(' ')), ok = e.includes('contoh') && e.includes('ramalan'); add('penutup', ok ? 'PASS' : 'WARN', ok ? `"contoh, bukan ramalan" di ${list(end)}` : `${list(end)} tanpa "contoh, bukan ramalan" (diucapkan atau di "screen")`); }
+
+  const soft = strict ? 'FAIL' : 'WARN', GL = genreLib();
+  // framing: the signature stays, the framing follows the kind of scenario
+  if (!GL) add('framing', 'SKIP', 'app/electron/lib/genre.cjs tidak ada: jenis skenario tidak bisa diperiksa');
+  else {
+    const hk = hookText(lines, text), pad = ` ${norm(hk)} `;
+    const found = ps => { const f = [...new Set(ps)].filter(p => pad.includes(` ${p} `)); return f.filter(p => !f.some(q => q !== p && ` ${q} `.includes(` ${p} `))); };
+    const sc = GL.scenarioOf(String(sheet.scenario || '').toUpperCase()), jumps = found(GL.TIME_JUMP), hard = [], weak = [];
+    let fit = [];
+    if (!sc) weak.push(`jenis skenario belum diisi di beats.json ("scenario": ${GL.SCENARIO_IDS.join(' | ')})`);
+    else {
+      if (!sc.jump && jumps.length) hard.push(`frasa lompat waktu "${jumps.join('", "')}" pada jenis ${sc.id} (hanya KEJUTAN boleh lompat waktu)`);
+      fit = found(sc.marks);
+      if (sc.year) fit.push(...(norm(hk).match(/\b1\d{3}\b/g) || []));
+      if (sc.personal && !found(sc.personal).length) fit = [];
+      if (!fit.length) weak.push(`framing tidak cocok jenis ${sc.id}: ${sc.hint}`);
+    }
+    // hook monoton: a framing phrase of this hook in the hook of another what-if film or example
+    const others = opts.others || whatifHooks(root, dir, GL, text);
+    const mine = found([...GL.TIME_JUMP, ...GL.SCENARIOS.flatMap(x => x.marks)]).filter(p => !GL.GENERIC.includes(p));
+    const dup = mine.map(p => ({ p, in: others.filter(o => ` ${norm(o.text)} `.includes(` ${p} `)).map(o => o.name) })).filter(x => x.in.length);
+    const mono = dup.map(x => `hook monoton: "${x.p}" juga di ${x.in.join(', ')}`);
+    const st = hard.length ? 'FAIL' : weak.length && sc ? soft : weak.length || mono.length ? 'WARN' : 'PASS';
+    add('framing', st, st === 'PASS' ? `${sc.id}: "${fit[0]}"${jumps.length ? ` (lompat waktu "${jumps[0]}" boleh)` : ''}` : [...hard, ...weak, ...mono].join('; '));
+  }
+
+  // cta: the exact call to follow, spoken, in the last beat
+  const want = String(sheet.cta || GL?.WHATIF_CTA || '').trim(), cl = of('cta'), last = lines[lines.length - 1];
+  const ids = Array.isArray(sheet.beats) ? sheet.beats.map(b => b.id) : [], spoken = cl.filter(l => norm(text(l)).includes(norm(want)));
+  let miss = '';
+  if (!cl.length) miss = `CTA hilang: tidak ada baris beat "cta" di akhir film ("${want}")`;
+  else if (!spoken.length) miss = cl.some(l => norm(seen(l)).includes(norm(want))) ? `CTA hanya tampil di layar, tidak diucapkan (${list(cl)})` : `CTA persis tidak diucapkan di ${list(cl)}: "${want}"`;
+  else if (last.beat !== 'cta' || (ids.length && ids[ids.length - 1] !== 'cta')) miss = `CTA bukan beat terakhir (baris terakhir ${last.id}${last.beat ? ' → ' + last.beat : ''})`;
+  add('cta', miss ? soft : 'PASS', miss || `CTA persis diucapkan di ${list(spoken)} (beat terakhir)`);
 }
 
 // CLI
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2], json = process.argv.includes('--json'), gi = process.argv.indexOf('--genre'), genre = gi > 0 ? process.argv[gi + 1] : null;
   if (!dir || !fs.existsSync(dir) || (gi > 0 && !genre)) { console.error('usage: node tools/script_lint.mjs films/<film> [--json] [--genre <id>]'); process.exit(2); }
-  const r = lintScript(dir, { genre }), strict = process.env.SCRIPT_STRICT !== '0';
+  const strict = process.env.SCRIPT_STRICT !== '0', r = lintScript(dir, { genre, strict });
   if (json) console.log(JSON.stringify(r));
   else {
     console.log(`SCRIPT ${r.status} · ${r.lines} baris${r.genre ? ' · ' + r.genre : ''}${r.relinted ? ` (diperiksa sebagai ${r.genre}; beats.json: ${r.relinted})` : ''} · ${path.basename(path.resolve(dir))}`);

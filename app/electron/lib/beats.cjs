@@ -41,17 +41,19 @@ const SHEETS = {
       { id: 'ending', fn: 'beat', w: .24, emo: 'hangat', label: 'Penutup', hint: 'penutup yang memuaskan, mendarat di momen yang terlihat' },
     ],
   },
-  // Bagaimana Jika: imagination first. The hook is a question of at most 4 s whatever the length; after it, 60 s reads
-  // 4–14 skenario, 14–26 eskalasi, 26–38 twist, 38–50 insight, 50–60 penutup (the shares below), 30 s the same shape shorter.
+  // Bagaimana Jika: imagination first. The hook is a question of at most 4 s and the CTA the last 5 s, whatever the length; between
+  // them, 60 s reads 4–14 skenario, 14–25 eskalasi, 25–36 twist, 36–46 insight, 46–55 penutup (the object; the shares below),
+  // 55–60 cta: 856 characters in all. 30 s keeps the same shape, shorter.
   'bagaimana-jika': {
     hookEnd: 4,
+    tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'ajakan follow/subscribe, diucapkan persis seperti beats.json "cta", di atas end card (makeEndCard)' },
     hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: pertanyaan imajinatif', hint: '"Bagaimana jika …?" atau "Bayangkan …", diucapkan di baris pertama, paling lama 4 detik' },
     beats: [
       { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'tokoh bernama di dunianya, dengan satu objek personal; angka ilustrasi berlabel CONTOH' },
-      { id: 'eskalasi', fn: 'eskalasi', w: 12, emo: 'cemas', label: 'Eskalasi', hint: 'montage 3 dampak yang makin luas, masing-masing benda atau aksi (montage label harga naik)' },
-      { id: 'twist', fn: 'twist', w: 12, emo: 'kaget', label: 'Twist', hint: 'pihak yang justru untung, sebagai kontras ("Tapi …"), bukan fakta tambahan (split-screen kontras)' },
-      { id: 'insight', fn: 'insight', w: 12, emo: 'paham', label: 'Insight', hint: 'satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
-      { id: 'penutup', fn: 'penutup', w: 10, emo: 'hangat', label: 'Penutup', hint: 'objek personal kembali + "contoh, bukan ramalan" (diucapkan atau tampil)' },
+      { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'montage 3 dampak yang makin luas, masing-masing benda atau aksi (montage label harga naik)' },
+      { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: 'pihak yang justru untung, sebagai kontras ("Tapi …"), bukan fakta tambahan (split-screen kontras)' },
+      { id: 'insight', fn: 'insight', w: 10, emo: 'paham', label: 'Insight', hint: 'satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
+      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: objek', hint: 'objek personal kembali + "contoh, bukan ramalan" (diucapkan atau tampil)' },
     ],
   },
 };
@@ -66,13 +68,15 @@ function beatSheet(genre, dur) {
   const rest = sh.beats.filter(b => !b.min || D >= b.min), wsum = rest.reduce((s, b) => s + b.w, 0);
   const out = [{ id: 'hook', fn: sh.hook.fn, label: sh.hook.label, hint: sh.hook.hint, t: [0, hookEnd], max_chars: Math.round(hookEnd * CPS * FILL), required: true }];
   if (sh.hook.emo) out[0].emo = sh.hook.emo;
+  const tail = sh.tail || null, bodyEnd = tail ? D - tail.dur : D;           // a fixed last beat (Bagaimana Jika: the CTA)
   let t = hookEnd;
   rest.forEach((b, i) => {
-    const end = i === rest.length - 1 ? D : r1(t + (D - hookEnd) * b.w / wsum);
+    const end = i === rest.length - 1 ? bodyEnd : r1(t + (bodyEnd - hookEnd) * b.w / wsum);
     const x = { id: b.id, fn: b.fn, label: b.label, hint: b.hint, t: [r1(t), r1(end)], max_chars: Math.round((end - t) * CPS * FILL), required: true };
     if (b.emo) x.emo = b.emo;
     out.push(x); t = end;
   });
+  if (tail) out.push({ id: tail.id, fn: tail.fn, label: tail.label, hint: tail.hint, t: [r1(bodyEnd), D], max_chars: Math.round(tail.dur * CPS * FILL), required: true, emo: tail.emo });
   return out;
 }
 
@@ -88,10 +92,15 @@ function marketingFacts(form = {}) {
 }
 
 // Bagaimana Jika only: the character, the personal object and the twist from the form (all optional: the agent picks them, and
-// writes them into beats.json, when they are empty); research: whether the agent may look up facts on the web (default no)
+// writes them into beats.json, when they are empty); research: whether the agent may look up facts on the web (default no);
+// scenario: the kind of scenario (the form's choice, else what the title suggests); cta: the spoken call to follow (default
+// G.WHATIF_CTA); channel: the channel name on the end card (optional)
 function whatifFacts(form = {}) {
   const one = (k, max, name) => { const v = String(form[k] || '').replace(/\s+/g, ' ').trim(); if (v.length > max) throw new Error(`${name} paling banyak ${max} karakter.`); return v; };
-  return { character: one('character', 40, 'Karakter'), object: one('object', 40, 'Objek personal'), twist: one('twist', 200, 'Twist'), research: form.research === true || form.research === 'true' };
+  const sc = String(form.scenario || '').trim().toUpperCase();
+  if (sc && !G.isScenario(sc)) throw new Error(`Jenis skenario harus salah satu dari ${G.SCENARIO_IDS.join(' / ')}.`);
+  return { character: one('character', 40, 'Karakter'), object: one('object', 40, 'Objek personal'), twist: one('twist', 200, 'Twist'), research: form.research === true || form.research === 'true',
+    scenario: sc || G.scenarioFor(form.title), cta: one('cta', 120, 'CTA') || G.WHATIF_CTA, channel: one('channel', 40, 'Nama channel') };
 }
 
 // the file Render Studio writes into the new film's folder
@@ -99,7 +108,10 @@ function beatsFile(v) {
   const genre = G.isGenre(v.genre) ? v.genre : 'edukasi';
   const f = { version: 1, genre, dur: v.dur, cps: CPS, hook_by: HOOK, beats: beatSheet(genre, v.dur) };
   if (genre === 'marketing') { f.product = v.product || ''; f.cta = v.cta || ''; }
-  if (genre === G.WHATIF) { f.character = v.character || ''; f.object = v.object || ''; f.twist = v.twist || ''; f.research = !!v.research; }
+  if (genre === G.WHATIF) {
+    f.scenario = G.isScenario(v.scenario) ? v.scenario : G.scenarioFor(v.title); f.character = v.character || ''; f.object = v.object || ''; f.twist = v.twist || '';
+    f.cta = v.cta || G.WHATIF_CTA; f.channel = v.channel || ''; f.research = !!v.research;
+  }
   return f;
 }
 

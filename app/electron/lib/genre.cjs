@@ -16,6 +16,46 @@ const labelOf = id => (GENRES.find(g => g.id === id) || {}).label || id;
 const WHATIF_TITLE = /^\s*(?:(?:bagaimana|gimana|apa jadinya|apa yang terjadi)\s+(?:jika|kalau|bila|seandainya)|bayangkan|seandainya|andaikan|andai)\b/i;
 const looksWhatIf = title => WHATIF_TITLE.test(String(title || ''));
 
+// Bagaimana Jika: the kind of scenario. The hook's signature stays ("Bagaimana jika …?"); its framing follows the kind. Per kind:
+// title: words in a title that suggest it (the wizard's suggestion; tried in SUGGEST order, else KEJUTAN); marks: framing phrases
+// the hook must use one of (lower case, words as the lint's norm() writes them: "tiba-tiba" is "tiba tiba"); for KEMAMPUAN a personal
+// word (kamu, kita …) and an ability word (bisa, mampu …) both; jump: whether a jump in time ("besok pagi", "tiba-tiba") is allowed.
+const TIME_JUMP = ['besok pagi', 'besok', 'tiba tiba', 'mendadak', 'suatu pagi', 'suatu hari', 'pagi ini', 'malam ini', 'minggu depan', 'bulan depan', 'tahun depan',
+  'mulai hari ini', 'mulai besok', 'dalam semalam', 'semalam', 'sekarang juga', 'detik ini'];
+const SCENARIOS = [
+  { id: 'KEJUTAN', label: 'Kejutan', hint: 'perubahan mendadak di dunia sekarang; boleh lompat waktu ("besok pagi", "tiba-tiba")', jump: true,
+    title: /(?:menjadi|jadi|naik|turun|tiba-tiba|besok|mendadak|berubah|diganti|dilarang|gratis|wajib)/i,
+    marks: [...TIME_JUMP, 'jadi', 'menjadi', 'berubah', 'naik', 'turun', 'diganti', 'dilarang', 'gratis', 'wajib'] },
+  { id: 'KEMAMPUAN', label: 'Kemampuan', hint: 'kamu (atau kita) bisa sesuatu yang mustahil; framing personal, tanpa lompat waktu', jump: false,
+    title: /\b(?:bisa|mampu|dapat|punya kekuatan|kekuatan super|tidak perlu|tak perlu)\b/i,
+    personal: ['kamu', 'kita', 'aku', 'kalian', 'anda', 'kau'], marks: ['bisa', 'mampu', 'dapat', 'punya', 'tidak perlu', 'tak perlu'] },
+  { id: 'SEJARAH_ALTERNATIF', label: 'Sejarah alternatif', hint: 'masa lalu yang berbeda (kontrafaktual); dilarang frasa lompat waktu', jump: false,
+    title: /(?:masih hidup|masih ada|tidak pernah|tak pernah|tidak punah|belum punah|dulu|zaman|sejarah|tidak jadi|batal|menang|kalah|dijajah|abad|meleset|tidak meletus|tidak tenggelam|ditemukan|\b1\d{3}\b)/i,
+    marks: ['tidak pernah', 'tak pernah', 'masih hidup', 'masih ada', 'tidak punah', 'belum punah', 'dulu', 'zaman', 'abad', 'sejarah', 'tahun lalu', 'juta tahun', 'ribu tahun',
+      'tidak jadi', 'batal', 'meleset', 'menang', 'kalah', 'tidak dijajah', 'ditemukan', 'tidak meletus', 'tidak tenggelam'], year: true },
+  { id: 'SKALA', label: 'Skala', hint: 'perbandingan ukuran ("sebesar …", "seribu kali lebih …")', jump: false,
+    title: /(?:sebesar|sekecil|seukuran|setinggi|sepanjang|seberat|selebar|seluas|raksasa|kali lipat|kali lebih|menyusut|membesar|mengecil)/i,
+    marks: ['sebesar', 'sekecil', 'seukuran', 'setinggi', 'sependek', 'sepanjang', 'seberat', 'seringan', 'selebar', 'seluas', 'raksasa', 'mini', 'kali lipat', 'kali lebih', 'menyusut', 'membesar', 'mengecil'] },
+  { id: 'HILANG_ADA', label: 'Hilang / ada', hint: 'sesuatu lenyap (atau muncul) dari dunia: disappearance', jump: false,
+    title: /(?:tidak ada|tak ada|hilang|lenyap|menghilang|berhenti|\bmati\b|tanpa|habis|dihapus|tidak minum|tidak makan|tidak tidur)/i,
+    marks: ['tidak ada', 'tak ada', 'hilang', 'lenyap', 'menghilang', 'berhenti', 'mati', 'tanpa', 'habis', 'dihapus', 'sirna', 'tidak minum', 'tidak makan', 'tidak tidur'] },
+];
+const SCENARIO_IDS = SCENARIOS.map(x => x.id);
+const SUGGEST = ['SEJARAH_ALTERNATIF', 'HILANG_ADA', 'SKALA', 'KEMAMPUAN', 'KEJUTAN'];   // the most specific first
+const isScenario = id => SCENARIO_IDS.includes(id);
+const scenarioOf = id => SCENARIOS.find(x => x.id === id) || null;
+// the kind a title suggests (the wizard's default); KEJUTAN when nothing more specific shows
+function scenarioFor(title) {
+  const t = String(title || '');
+  return SUGGEST.find(id => scenarioOf(id).title.test(t)) || 'KEJUTAN';
+}
+// words common to any hook: never "khas" enough to call two hooks the same (the lint's "hook monoton")
+const GENERIC = ['jadi', 'menjadi', 'bisa', 'dapat', 'punya', 'naik', 'turun', 'mati', 'tanpa', 'dulu', 'besok'];
+// what renderers and the lint need (regular expressions as their source text)
+const scenarioList = () => SCENARIOS.map(x => ({ id: x.id, label: x.label, hint: x.hint, title: x.title.source }));
+// Bagaimana Jika: every film ends with a spoken call to follow (the wizard's CTA field may replace it)
+const WHATIF_CTA = 'Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.';
+
 // the default for a style: the two personal styles by name, then what a style's own metadata says it is for, else education
 const BY_STYLE = { 'kafekita-flat': 'marketing', 'doodle-cerita': 'edukasi' };
 function defaultGenre(style) {
@@ -62,7 +102,8 @@ const TOPIC_PARTS = {
     'eskalasi: montage 3 dampak yang makin luas, masing-masing terlihat sebagai {OBJ};',
     'twist: pihak yang JUSTRU untung, ditulis sebagai kontras ("Tapi …"), bukan fakta tambahan;',
     'insight: satu kalimat yang bisa dikutip, paling banyak 14 kata;',
-    'penutup: objek personal tadi kembali, dengan pernyataan bahwa ini contoh, bukan ramalan;',
+    'penutup: objek personal tadi kembali, dengan pernyataan bahwa ini contoh, bukan ramalan; lalu ajakan follow/subscribe (CTA) sebagai baris terakhir;',
+    'pertanyaan pembuka mengikuti jenis skenario: KEJUTAN boleh lompat waktu ("besok pagi"), KEMAMPUAN personal ("kamu bisa …"), SEJARAH_ALTERNATIF masa lalu yang berbeda (tanpa "besok"), SKALA perbandingan ukuran, HILANG_ADA sesuatu lenyap;',
     'angka hanya ilustrasi bulat yang berlabel CONTOH; paling banyak 2 fakta eksternal, masing-masing dengan sumber; jangan mengarang data dan jangan jadi laporan statistik;',
   ],
 };
@@ -106,19 +147,20 @@ const SCRIPT_RUBRIC = {
     'A satisfying ending, landing on a visible moment.',
   ],
   'bagaimana-jika': [
-    'Hook (0–4 s): an imaginative question in the first line, starting "Bagaimana jika …?" or "Bayangkan …". Imagination, not a statistic.',
+    'Hook (0–4 s): an imaginative question in the first line, starting "Bagaimana jika …?" or "Bayangkan …". Imagination, not a statistic. The signature stays; the framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
     'Scenario: one named character (e.g. "Bu Tuti", who runs a warung) in their world, with one personal object of theirs. The name is said or shown (lines.json "screen") in at least two lines, and the character stays the same person (same look, same name) all film long.',
     'Escalation: a montage of three consequences, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
     'Twist: the side that gains instead, told as a contrast ("Tapi …", "Justru …"; the split-screen helper, makeSplit), never one more fact or number.',
     'Insight: one quotable sentence of at most 14 words; mark its line "quote": true.',
-    'Closing: the personal object comes back, and the film says it is an example, not a forecast ("contoh, bukan ramalan", spoken or shown; put shown text in the line\'s "screen").',
-    'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → warm (closing), as in beats.json "emo".',
+    'Closing (penutup): the personal object comes back, and the film says it is an example, not a forecast ("contoh, bukan ramalan", spoken or shown; put shown text in the line\'s "screen").',
+    'CTA (the last beat, the last 5 s): the call to follow, spoken word for word as beats.json "cta" says, over the end card.',
+    'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → warm (closing) → inviting (CTA), as in beats.json "emo".',
     'Numbers are illustrations, not research: every illustrative number has a FACTS.md row of type "ilustrasi" and carries the CONTOH label on screen ("contoh": true on its line in lines.json; the engine\'s helpers stamp it). At most 2 external facts (type "fakta"), each with its source.',
   ],
 };
 function scriptRubric(genre) {
   const g = isGenre(genre) ? genre : 'edukasi';
-  const fn = { marketing: 'problem / product / proof / cta', edukasi: 'hook / fact / mechanism / takeaway / close', cerita: 'hook / beat (setup, conflict, twist, resolution)', [WHATIF]: 'hook / skenario / eskalasi / twist / insight / penutup' }[g];
+  const fn = { marketing: 'problem / product / proof / cta', edukasi: 'hook / fact / mechanism / takeaway / close', cerita: 'hook / beat (setup, conflict, twist, resolution)', [WHATIF]: 'hook / skenario / eskalasi / twist / insight / penutup / cta' }[g];
   return {
     required: SCRIPT_RUBRIC[g],
     rules: [
@@ -131,4 +173,4 @@ function scriptRubric(genre) {
   };
 }
 
-module.exports = { GENRES, IDS, WHATIF, WHATIF_TITLE, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };
+module.exports = { GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA, SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };

@@ -25,6 +25,9 @@ for (const d of fs.readdirSync(path.join(lib, 'styles'), { withFileTypes: true }
 }
 fs.cpSync(path.join(lib, 'styles', 'kafekita-flat', 'engine'), path.join(root, 'styles', 'kafekita-flat', 'engine'), { recursive: true });
 fs.mkdirSync(path.join(root, 'tools'), { recursive: true }); for (const t of ['narration_coverage.py', 'script_lint.mjs']) fs.copyFileSync(path.join(lib, 'tools', t), path.join(root, 'tools', t));
+// the genre rules the lint reads (kinds of what-if scenario, the default CTA) and the example hooks it compares against
+fs.mkdirSync(path.join(root, 'app', 'electron', 'lib'), { recursive: true }); for (const m of ['genre.cjs', 'beats.cjs']) fs.copyFileSync(path.join(lib, 'app', 'electron', 'lib', m), path.join(root, 'app', 'electron', 'lib', m));
+fs.mkdirSync(path.join(root, 'docs', 'genre-bagaimana-jika'), { recursive: true }); fs.copyFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'hooks.json'), path.join(root, 'docs', 'genre-bagaimana-jika', 'hooks.json'));
 fs.mkdirSync(path.join(root, 'films'), { recursive: true });
 fs.mkdirSync(userData, { recursive: true });
 fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ cliPath: path.join(here, 'fake-claude.mjs'), agentTimeoutMin: 5 }));
@@ -167,6 +170,19 @@ try {
   step('optional fields Karakter, Objek personal, Twist; web research off by default; no marketing fields',
     await win.getByTestId('w-character').isVisible() && await win.getByTestId('w-object').isVisible() && await win.getByTestId('w-twist').isVisible()
     && !(await win.getByTestId('w-research').isChecked()) && !(await win.getByTestId('w-product').count()));
+  // the kind of scenario, suggested from the title (and following it while the owner has not picked one)
+  const SC = win.getByTestId('w-scenario');
+  const scOpts = await SC.locator('option').allInnerTexts();
+  step('Jenis skenario: five kinds; the dollar title suggests KEJUTAN', scOpts.join('|') === 'KEJUTAN|KEMAMPUAN|SEJARAH_ALTERNATIF|SKALA|HILANG_ADA' && (await SC.inputValue()) === 'KEJUTAN'
+    && /disarankan dari judul/.test(await win.getByTestId('w-scenario-hint').innerText()), `${scOpts.join(' | ')} → ${await SC.inputValue()}`);
+  await win.getByTestId('w-title').fill('Bagaimana jika dinosaurus masih hidup');
+  await win.waitForFunction(() => document.querySelector('[data-testid="w-scenario"]').value === 'SEJARAH_ALTERNATIF', null, { timeout: 5000 }).catch(() => {});
+  step('"masih hidup" in the title suggests SEJARAH_ALTERNATIF, with its framing rule', (await SC.inputValue()) === 'SEJARAH_ALTERNATIF' && /dilarang frasa lompat waktu/.test(await win.getByTestId('w-scenario-hint').innerText()), await win.getByTestId('w-scenario-hint').innerText());
+  await win.getByTestId('w-title').fill(WTITLE);
+  await win.waitForFunction(() => document.querySelector('[data-testid="w-scenario"]').value === 'KEJUTAN', null, { timeout: 5000 }).catch(() => {});
+  step('CTA (the default sentence as placeholder) and Nama channel fields',
+    (await win.getByTestId('w-whatif-cta').getAttribute('placeholder')) === 'Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.' && await win.getByTestId('w-channel').isVisible() && (await SC.inputValue()) === 'KEJUTAN');
+  await win.getByTestId('w-channel').fill('AnimasiKita');
   await win.getByTestId('w-topic').fill('Apa yang terasa di warung desa kalau kurs melonjak: belanja kedelai, harga-harga impor, dan siapa yang justru untung.');
   await win.getByTestId('w-dur').selectOption('60');
   await win.getByTestId('w-character').fill('Bu Tuti');
@@ -183,27 +199,42 @@ try {
   step('no web research: curl, wget and Invoke-WebRequest blocked for the agent (web tools off as always), and the log says so',
     ['Bash(curl:*)', 'Bash(wget:*)', 'Bash(Invoke-WebRequest:*)', 'WebFetch', 'WebSearch'].every(x => dis.includes(x)) && wlog.includes('tanpa riset web'), dis);
   const wbeats = JSON.parse(fs.readFileSync(path.join(root, 'films', WSLUG, 'beats.json'), 'utf8'));
-  step('beats.json: Bagaimana Jika, 60 s, hook 0–4 … penutup 50–60, the character, the object, the twist, research off',
-    wbeats.genre === 'bagaimana-jika' && wbeats.dur === 60 && wbeats.beats.map(b => `${b.id} ${b.t.join('-')}`).join(', ') === 'hook 0-4, skenario 4-14, eskalasi 14-26, twist 26-38, insight 38-50, penutup 50-60'
+  step('beats.json: Bagaimana Jika, 60 s, hook 0–4 … penutup 46–55, cta 55–60, the scenario, character, object, twist, the default CTA, the channel, research off',
+    wbeats.genre === 'bagaimana-jika' && wbeats.dur === 60 && wbeats.beats.map(b => `${b.id} ${b.t.join('-')}`).join(', ') === 'hook 0-4, skenario 4-14, eskalasi 14-25, twist 25-36, insight 36-46, penutup 46-55, cta 55-60'
+    && wbeats.scenario === 'KEJUTAN' && wbeats.cta === 'Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.' && wbeats.channel === 'AnimasiKita'
     && wbeats.character === 'Bu Tuti' && wbeats.object === 'kedelai' && /petani kopi/.test(wbeats.twist) && wbeats.research === false, wbeats.beats.map(b => `${b.id} ${b.t.join('–')} ${b.emo}`).join(', '));
   const wbrief = fs.readFileSync(path.join(root, 'films', WSLUG, 'brief.txt'), 'utf8');
   fs.writeFileSync(path.join(out, 'brief-whatif.txt'), wbrief);
   step('the brief: the what-if rubric, the golden example, no web research, FACTS.md types, the engine helpers',
-    ['## Script rubric: Bagaimana Jika', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', '"Bu Tuti" (use exactly this name)', '| Angka | Jenis |', '"contoh": true', 'makePriceMontage'].every(x => wbrief.includes(x)));
+    ['## Script rubric: Bagaimana Jika', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', '"Bu Tuti" (use exactly this name)', '| Angka | Jenis |', '"contoh": true', 'makePriceMontage',
+      '- Kind of scenario (beats.json "scenario"): KEJUTAN', 'spoken word for word): "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."', 'Channel name on the end card: "AnimasiKita"', 'makeEndCard', 'never copy their phrases'].every(x => wbrief.includes(x)));
   await win.screenshot({ path: path.join(out, '7b-wizard-whatif-done.png') });
 
-  // the golden example's script: lint PASS, the build runs
+  // the golden example's script in this film (its own hook: the example's own phrase would be a "hook monoton"), first without the CTA
   await win.getByTestId('w-open-film').click();
   await win.getByTestId('run').waitFor({ timeout: 10000 });
-  for (const f of ['lines.json', 'FACTS.md']) fs.copyFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', f), path.join(root, 'films', WSLUG, f));
+  const golden = JSON.parse(fs.readFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'lines.json'), 'utf8'));
+  golden[0] = { ...golden[0], text: 'Bagaimana jika tiba-tiba, satu dolar jadi dua puluh ribu?' };
+  fs.copyFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'FACTS.md'), path.join(root, 'films', WSLUG, 'FACTS.md'));
+  fs.writeFileSync(path.join(root, 'films', WSLUG, 'lines.json'), JSON.stringify(golden.filter(l => l.beat !== 'cta')));
   await win.getByTestId('run').click();
-  await win.getByTestId('exit-code').waitFor({ timeout: 120000 });
+  await win.getByTestId('log').filter({ hasText: 'SCRIPT FAIL' }).waitFor({ timeout: 15000 });
+  const nlog = await win.getByTestId('log').innerText();
+  fs.writeFileSync(path.join(out, 'whatif-no-cta.log'), nlog);
+  step('a script without the CTA: SCRIPT_STRICT holds the build (cta: CTA hilang; the cta beat has no line)', /build tidak dijalankan/.test(nlog) && nlog.includes('cta: CTA hilang') && nlog.includes('beat tanpa baris: cta') && !(await win.getByTestId('stop').count()), nlog.slice(0, 260));
+  // with the CTA: lint PASS, the build runs
+  fs.writeFileSync(path.join(root, 'films', WSLUG, 'lines.json'), JSON.stringify(golden));
+  await win.getByTestId('run').click();
+  await win.getByTestId('log').filter({ hasText: '[studio] script lint:' }).waitFor({ timeout: 15000 });
+  await win.getByTestId('exit-code').filter({ hasText: 'exit' }).waitFor({ timeout: 120000 });
   const glog = await win.getByTestId('log').innerText();
-  step('the golden script: lint PASS, the build runs and exits 0', glog.includes('[studio] script lint: PASS') && /^exit 0\b/.test(await win.getByTestId('exit-code').innerText()), (glog.match(/\[studio\] script lint: .*/) || [''])[0]);
-  await win.getByTestId('script-tokoh').waitFor({ timeout: 30000 });
-  step('the report lists the what-if checks (tokoh, twist, ilustrasi, fakta PASS)',
+  step('the same script with the CTA: lint PASS, the build runs and exits 0', glog.includes('[studio] script lint: PASS') && /^exit 0\b/.test(await win.getByTestId('exit-code').innerText()), (glog.match(/\[studio\] script lint: .*/) || [''])[0]);
+  await win.getByTestId('script-cta').waitFor({ timeout: 30000 });
+  step('the report lists the what-if checks (tokoh, twist, ilustrasi, fakta, framing, cta PASS)',
     (await win.getByTestId('script-tokoh').innerText()) === 'tokoh PASS' && (await win.getByTestId('script-twist').innerText()) === 'twist PASS'
-    && (await win.getByTestId('script-ilustrasi').innerText()) === 'ilustrasi PASS' && (await win.getByTestId('script-fakta').innerText()) === 'fakta PASS', await win.getByTestId('script-report').innerText());
+    && (await win.getByTestId('script-ilustrasi').innerText()) === 'ilustrasi PASS' && (await win.getByTestId('script-fakta').innerText()) === 'fakta PASS'
+    && (await win.getByTestId('script-framing').innerText()) === 'framing PASS' && (await win.getByTestId('script-cta').innerText()) === 'cta PASS', await win.getByTestId('script-report').innerText());
+  await win.screenshot({ path: path.join(out, '7c-whatif-cta-pass.png') });
 
   // the first what-if film's script (46cfb5f), as Bagaimana Jika: FAIL, the build does not run
   const show = f => spawnSync('git', ['show', `46cfb5f:films/bagaimana-jika-1-dollar-menjadi-20-000-rupiah/${f}`], { cwd: lib, encoding: 'utf8' });

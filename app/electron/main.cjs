@@ -47,10 +47,11 @@ const killTree = p => { if (process.platform === 'win32') spawn('taskkill', ['/p
 function filmCoverage(dir, voDir) { return voDir ? runCoverage(ROOT, dir, voDir) : null; }
 // the script lint (tools/script_lint.mjs in the repo, brief level 2): imported from the repo, so the app and build.sh run the same check
 let linter = null, linterRoot = null;
-async function lintScript(dir) {
+// opts.strict: SCRIPT_STRICT for the checks that are a WARN without it (Bagaimana Jika framing, CTA); the report reads strict
+async function lintScript(dir, opts = {}) {
   try {
     if (!linter || linterRoot !== ROOT) { linter = await import(pathToFileURL(path.join(ROOT, 'tools', 'script_lint.mjs')).href); linterRoot = ROOT; }
-    return linter.lintScript(dir);
+    return linter.lintScript(dir, { strict: opts.strict !== false });
   } catch (err) { return { status: 'ERROR', checks: [], error: err.message }; }
 }
 const scriptSummary = r => (r ? { status: r.status, genre: r.genre || null, fails: (r.checks || []).filter(c => c.status === 'FAIL').map(c => c.id) } : null);
@@ -87,8 +88,8 @@ ipcMain.handle('build:run', async (e, id, opts) => {
   if (busy()) return { ok: false, error: `${busy()} is already running` };
   const dir = filmDir(ROOT, id);                                     // throws on an unknown id
   // the gate: a script that fails its rubric makes no voice (SCRIPT_STRICT off: reported in the log, the build goes on)
-  const lint = await lintScript(dir);
-  if (lint.status === 'FAIL' && (opts || {}).scriptStrict !== false) {
+  const strict = (opts || {}).scriptStrict !== false, lint = await lintScript(dir, { strict });
+  if (lint.status === 'FAIL' && strict) {
     const why = lint.checks.filter(c => c.status === 'FAIL').map(c => `${c.id}: ${c.detail}`).join(' · ');
     return { ok: false, error: `Naskah belum lulus rubrik (SCRIPT FAIL), build tidak dijalankan: ${why}. Perbaiki lines.json / FACTS.md lewat agent, atau matikan SCRIPT_STRICT untuk tetap build.`, script: lint };
   }
@@ -122,7 +123,7 @@ ipcMain.handle('settings:get', () => ({ ...settings(), version: app.getVersion()
 ipcMain.handle('agent:auth', () => { const cli = cliPath(); const a = authStatus(cli); return { cli: !!a.cli, loggedIn: a.loggedIn, subscription: a.subscription, ok: a.ok, version: a.cli ? version(cli) : null }; });
 
 // —— New Film wizard ——
-ipcMain.handle('styles:list', () => { const styles = ROOT ? discoverStyles(ROOT) : []; return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES, whatifRe: G.WHATIF_TITLE.source }; });
+ipcMain.handle('styles:list', () => { const styles = ROOT ? discoverStyles(ROOT) : []; return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES, whatifRe: G.WHATIF_TITLE.source, scenarios: G.scenarioList(), suggestOrder: G.SUGGEST, whatifCta: G.WHATIF_CTA }; });
 const branchTaken = s => git('rev-parse', '--verify', '--quiet', `refs/heads/feat/film-${s}`) !== null;
 ipcMain.handle('wizard:slug', (_e, title) => (ROOT ? uniqueSlug(ROOT, slugify(title), branchTaken) : slugify(title)));
 ipcMain.handle('agent:create', (e, form) => {
