@@ -87,7 +87,7 @@ const GENRE_HINT = {
   marketing: 'masalah nyata → produk (nama wajib) → 2 bukti konkret → CTA persis',
   edukasi: 'hook ≤ 3 dtk → 2–3 fakta + sumber → mekanisme lewat benda → takeaway → penutup',
   cerita: 'tokoh + tujuan → konflik → twist/resolusi · emosi naik-turun · pesan tersirat',
-  'bagaimana-jika': 'ajakan "Bayangkan kamu …" ≤ 4 dtk → kamu (penonton) + objekmu → 3 dampak → "Eh, tunggu": twist (yang justru untung) → insight ≤ 14 kata → objek kembali + "contoh, bukan ramalan" + pertanyaan ke kamu → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
+  'bagaimana-jika': 'ajakan "Bayangkan kamu …" ≤ 5 dtk → kamu (penonton) + objekmu → 3 dampak → "Eh, tunggu": twist (yang justru untung) → insight ≤ 14 kata → objek kembali + pertanyaan ke kamu (di penutup atau CTA) → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
 };
 const WHATIF = 'bagaimana-jika';
 const DUR_LABEL = d => (d >= 120 ? `${d / 60} menit` : `${d} dtk`);

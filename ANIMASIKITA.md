@@ -319,7 +319,7 @@ Dropdown **TUJUAN** menentukan isi wajib, dua kali: di prompt **Buatkan 3 topik*
 | **Marketing & Promosi** | masalah nyata → produk sebagai solusi (**nama produk wajib**, tidak mengarang merek) → 2 fitur/bukti konkret, masing-masing berupa benda/aksi → **CTA persis** |
 | **Edukasi & Fakta** | **hook ≤ 3 dtk** (fakta mengejutkan atau pertanyaan) → **2–3 fakta terverifikasi** (angka + sumber kredibel; "perlu dicek" bila ragu) → mekanisme sebab-akibat lewat **analogi benda** → **satu takeaway** yang mudah diingat → penutup yang mengikat fakta, bukan basa-basi |
 | **Storytelling & Hiburan** | tokoh (nama, satu sifat) + tujuan → konflik → twist/resolusi → emosi naik-turun → pesan tersirat → penutup yang memuaskan |
-| **Bagaimana Jika** | *speculative storytelling*, bukan edukasi ekonomi: narator mengajak **penonton ("kamu") sebagai tokoh**, nada santai, dramatis, sedikit imajinatif. **Ajakan berimajinasi ≤ 4 dtk** ("Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …") → skenario: kamu dengan **objek personal**-mu dan satu momen indrawi → eskalasi: montage **3 dampak** → **twist**: "Eh, tunggu", pihak yang justru untung, sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **"contoh, bukan ramalan"** + **pertanyaan langsung ke penonton** → **CTA** follow/subscribe yang diucapkan persis di 5 dtk terakhir. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi bulat, dicatat di `FACTS.md`, **tanpa label di layar** (penutup mengucapkan "contoh, bukan ramalan"); paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
+| **Bagaimana Jika** | *speculative storytelling*, bukan edukasi ekonomi: narator mengajak **penonton ("kamu") sebagai tokoh**, nada santai, dramatis, sedikit imajinatif. **Ajakan berimajinasi ≤ 5 dtk** (±75 karakter: "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …", "Bagaimana jika kamu …?") → skenario: kamu dengan **objek personal**-mu dan satu momen indrawi → eskalasi: montage **3 dampak** → **twist**: "Eh, tunggu", pihak yang justru untung, sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **pertanyaan langsung ke penonton** (di penutup atau di CTA) → **CTA** follow/subscribe yang diucapkan persis di 5 dtk terakhir. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi bulat, dicatat di `FACTS.md`, **tanpa label di layar dan tanpa disclaimer lisan**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
 
 Untuk semua tujuan:
 
@@ -349,7 +349,7 @@ Untuk semua tujuan:
 
   Hook contoh di `CONTOH.md` dan `hooks.json` hanya contoh struktur; frasanya tidak boleh disalin.
 - **Tanpa riset web:** agent dijalankan dengan `curl`, `wget`, `Invoke-WebRequest` dan sejenisnya diblokir (`agent.cjs`, `NO_WEB`); WebFetch dan WebSearch memang sudah diblokir untuk semua film. Riset diizinkan hanya lewat centang wizard atau `WHATIF_RESEARCH=1` di lingkungan Render Studio, dan aturan ini ikut saat **Lanjutkan agent**.
-- **FACTS.md** memakai kolom **Jenis**: `ilustrasi` (catatan internal; di film tidak diberi label apa pun, penutup mengucapkan "contoh, bukan ramalan") atau `fakta` (wajib bersumber, paling banyak 2).
+- **FACTS.md** memakai kolom **Jenis**: `ilustrasi` (catatan internal: di sinilah kejujuran angka ilustrasi dijaga; di film tidak diberi label apa pun dan tidak ada disclaimer lisan) atau `fakta` (wajib bersumber, paling banyak 2).
 - **lines.json** punya field tambahan: `"screen"` untuk teks di layar yang dibaca linter (nama tokoh di papan; tidak pernah label CONTOH), dan `"quote": true` untuk kalimat insight.
 - **Engine Doodle Cerita** (`styles/doodle-cerita/engine/whatif.js`, file baru; modul lama tidak berubah):
   - `makePriceMontage`: montage label harga naik;
@@ -368,7 +368,7 @@ Untuk semua tujuan:
   | Marketing | hook (masalah) → problem → product → proof1 → proof2 → cta |
   | Edukasi | hook → fact1 → fact2 → fact3 (≥ 45 dtk) → mechanism → takeaway → close |
   | Storytelling | hook (tokoh + tujuan) → setup (senang) → conflict (cemas) → twist (kaget) → resolution (lega) → ending (hangat) |
-  | Bagaimana Jika | hook (pertanyaan, penasaran, selalu 0–4 dtk) → skenario (akrab) → eskalasi (cemas) → twist (kaget) → insight (paham) → penutup: objek (hangat) → cta (mengajak, selalu 5 dtk terakhir). 60 dtk: 0–4, 4–14, 14–25, 25–36, 36–46, 46–55, 55–60 (856 karakter); 30 dtk: bentuk yang sama, lebih pendek |
+  | Bagaimana Jika | hook (ajakan, penasaran, selalu 0–5 dtk) → skenario (akrab) → eskalasi (cemas) → twist (kaget) → insight (paham) → penutup: objek (hangat) → cta (mengajak, selalu 5 dtk terakhir). 60 dtk: 0–5, 5–14,8, 14,8–25,6, 25,6–36,4, 36,4–46,2, 46,2–55, 55–60 (855 karakter); 30 dtk: bentuk yang sama, lebih pendek |
 
 - **Produk dan CTA:** untuk Marketing, wizard punya field **Produk** dan **CTA**. Bila kosong, Render Studio mengambilnya dari topik (`Nama produk: …` dan CTA di antara tanda kutip). Keduanya masuk ke brief dan `beats.json`.
 - **Linter** `tools/script_lint.mjs`:
@@ -385,21 +385,21 @@ Untuk semua tujuan:
   | `cta` (Marketing) | CTA persis tidak ada di baris beat `cta` (boleh terbagi dua baris) | CTA belum diisi |
   | `length` | – | teks satu beat > 130 % anggarannya |
   | `takeaway` (Edukasi) | – | takeaway > 14 kata |
-  | `tanya` (Bagaimana Jika) | – | hook bukan pembuka what-if ("bayangkan kamu …", "coba bayangkan …", "kalau kamu …", "andaikan …", "bagaimana jika …?"), atau hook > 4 dtk (timeline, atau 15 karakter/dtk; toleransi 0,5 dtk) |
-  | `tokoh` (Bagaimana Jika) | karakter yang diminta di wizard (`beats.json` "character") tidak disebut sama sekali | karakter yang diminta hanya muncul di 1 baris (suara dan `"screen"` dihitung); tokoh ketiga bernama ("Bu Tuti") tanpa diminta; tanpa nama dan tanpa "kamu" |
+  | `tanya` (Bagaimana Jika) | – | hook bukan pembuka what-if ("bayangkan kamu …", "coba bayangkan …", "kalau kamu …", "andaikan …", "bagaimana jika …?"), atau hook > 5 dtk (timeline, atau 15 karakter/dtk; toleransi 0,5 dtk) |
+  | `tokoh` (Bagaimana Jika) | karakter yang diminta di wizard (`beats.json` "character") tidak disebut sama sekali | (cukup 1 baris yang menyebut nama yang diminta; suara dan `"screen"` dihitung) tokoh ketiga bernama ("Bu Tuti") tanpa diminta; tanpa nama dan tanpa "kamu" |
   | `objek` (Bagaimana Jika) | objek personal tidak muncul sama sekali | objek belum diisi di `beats.json`, atau tidak kembali di penutup |
   | `twist` (Bagaimana Jika) | twist hilang, atau berisi fakta eksternal tambahan | tanpa kata kontras ("tapi", "justru", "malah", …) |
   | `insight` (Bagaimana Jika) | tidak ada baris insight | baris `"quote"` > 14 kata |
   | `ilustrasi` (Bagaimana Jika) | angka tanpa baris `FACTS.md`, atau label CONTOH di teks layar (`"screen"`) | – |
   | `fakta` (Bagaimana Jika) | > 2 fakta eksternal, fakta tanpa sumber, atau sumber bertanda belum dicek | – |
-  | `penutup` (Bagaimana Jika) | tidak ada baris penutup; "contoh, bukan ramalan" tidak diucapkan di film berangka ilustrasi **bila SCRIPT_STRICT** | "contoh, bukan ramalan" tidak diucapkan (teks layar tidak dihitung) |
+  | `penutup` (Bagaimana Jika) | tidak ada baris penutup | – (tidak ada disclaimer lisan yang dituntut: film berangka ilustrasi tanpa "contoh, bukan ramalan" = PASS; kejujuran angka dijaga di `FACTS.md`, jenis ilustrasi) |
   | `framing` (Bagaimana Jika) | frasa lompat waktu ("besok pagi", "tiba-tiba") pada jenis selain `KEJUTAN`; hook tanpa frasa jenisnya **bila SCRIPT_STRICT** | hook tanpa frasa jenisnya (SCRIPT_STRICT=0); jenis skenario belum diisi; frasa framing juga ada di hook film what-if lain atau contoh ("hook monoton") |
   | `cta` (Bagaimana Jika) | CTA hilang, tidak diucapkan persis, atau bukan beat terakhir, **bila SCRIPT_STRICT** | sama, dengan SCRIPT_STRICT=0 |
   | `pov_kamu` (Bagaimana Jika) | – | "kamu" < 2 kali di narasi (beat cta tidak dihitung) |
-  | `hook_imajinatif` (Bagaimana Jika) | – | hook tidak diawali bayangkan / coba / kalau kamu / andaikan |
-  | `sensory` (Bagaimana Jika) | – | tanpa "kamu lihat", "kamu dengar", "kamu rasakan", "kamu cek", "kamu buka" atau "kamu pegang" |
+  | `hook_imajinatif` (Bagaimana Jika) | – | hook tidak diawali bayangkan / coba / kalau kamu / andaikan, atau "bagaimana jika" yang menyebut "kamu" |
+  | `sensory` (Bagaimana Jika) | – | tanpa "kamu lihat/melihat", "kamu dengar/mendengar", "kamu rasakan/merasakan", "kamu cek", "kamu buka" atau "kamu pegang" (boleh satu kata di antaranya: "kamu mulai merasakan") |
   | `dramatis` (Bagaimana Jika) | – | tanpa "eh tunggu", "tapi coba tebak", "dan yang aneh", "tapi tunggu" atau "anehnya" |
-  | `penutup_tanya` (Bagaimana Jika) | – | beat penutup (beat terakhir sebelum CTA) tanpa pertanyaan ke penonton ("?") |
+  | `penutup_tanya` (Bagaimana Jika) | – | tidak ada pertanyaan ke penonton ("?") di beat penutup maupun di beat CTA |
 
   Lima cek sudut pandang (`pov_kamu`, `hook_imajinatif`, `sensory`, `dramatis`, `penutup_tanya`) untuk awal hanya WARN, juga bila SCRIPT_STRICT nyala. Cek `framing` dan `cta` bergantung pada SCRIPT_STRICT: FAIL bila nyala (bawaan), WARN bila `SCRIPT_STRICT=0`. Render Studio meneruskan centang SCRIPT_STRICT ke linter sebelum build.
 

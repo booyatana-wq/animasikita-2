@@ -2,60 +2,90 @@
  {
   "id": "v1",
   "beat": "hook",
-  "text": "Bayangkan kamu bangun, cek HP, dan satu dolar jadi dua puluh ribu."
+  "text": "Bagaimana jika besok pagi kamu bangun tidur, lalu mendapati 1 dollar Amerika sudah bernilai 20 ribu rupiah?"
  },
  {
   "id": "v2",
   "beat": "skenario",
-  "text": "Kamu buka aplikasi belanja. Barang yang kemarin kamu simpan di keranjang? Semuanya naik."
+  "text": "Awalnya mungkin kamu nggak terlalu peduli. Toh, kamu belanja pakai rupiah, bukan dollar."
  },
  {
   "id": "v3",
   "beat": "skenario",
-  "text": "Kamu lihat sekali lagi. Bukan salah baca."
+  "text": "Tapi beberapa hari kemudian, kamu mulai merasakan sesuatu yang aneh."
  },
  {
   "id": "v4",
-  "beat": "eskalasi",
-  "text": "Lalu kamu ke warung. Tempe makin tipis, karena kedelainya impor."
+  "beat": "skenario",
+  "text": "Harga HP naik. Laptop naik. Bahkan beberapa barang yang biasa kamu beli mulai semakin mahal."
  },
  {
   "id": "v5",
   "beat": "eskalasi",
-  "text": "Bensin naik. Obat naik. Bahkan casing HP yang mau kamu beli ikut naik."
+  "text": "Kenapa bisa begitu? Karena Indonesia masih mengimpor banyak barang dan bahan baku dari luar negeri."
  },
  {
   "id": "v6",
-  "beat": "twist",
-  "text": "Eh, tunggu. Di kebun kopi, ada yang justru tersenyum."
+  "beat": "eskalasi",
+  "text": "Ketika rupiah melemah, biaya untuk membelinya bisa semakin besar."
  },
  {
   "id": "v7",
-  "beat": "twist",
-  "text": "Petani yang menjual ke luar negeri dibayar dolar, dan tiap dolar kini jadi lebih banyak rupiah."
+  "beat": "eskalasi",
+  "text": "Bayangkan Bu Tuti, pemilik warung tempe. Harga kedelai impornya naik. Mau nggak mau, biaya produksi ikut meningkat."
  },
  {
   "id": "v8",
-  "beat": "insight",
-  "text": "Dolar yang sama bikin sebagian orang cemas, dan sebagian lain tersenyum.",
-  "quote": true
+  "beat": "eskalasi",
+  "text": "Dan bukan cuma Bu Tuti. Banyak bisnis lain bisa mengalami hal serupa."
  },
  {
   "id": "v9",
-  "beat": "penutup",
-  "text": "Kamu taruh lagi HP-mu. Ini contoh, bukan ramalan."
+  "beat": "twist",
+  "text": "Tapi anehnya, di tengah kondisi ini, ada orang yang justru tersenyum."
  },
  {
   "id": "v10",
-  "beat": "penutup",
-  "text": "Tapi kalau besok kurs benar-benar naik, kamu ada di pihak mana?"
+  "beat": "twist",
+  "text": "Freelancer yang dibayar dollar, eksportir kopi, sampai pengusaha yang menjual produknya ke luar negeri."
  },
  {
   "id": "v11",
+  "beat": "twist",
+  "text": "Karena setiap dollar yang mereka terima sekarang bisa ditukar menjadi lebih banyak rupiah."
+ },
+ {
+  "id": "v12",
+  "beat": "insight",
+  "text": "Jadi, dollar naik bukan berarti semua orang otomatis rugi.",
+  "quote": true
+ },
+ {
+  "id": "v13",
+  "beat": "insight",
+  "text": "Ada yang diuntungkan, ada yang dirugikan."
+ },
+ {
+  "id": "v14",
+  "beat": "insight",
+  "text": "Tapi bagi kebanyakan orang yang penghasilannya rupiah, sementara kebutuhannya ikut naik, ini bisa jadi masalah besar."
+ },
+ {
+  "id": "v15",
+  "beat": "penutup",
+  "text": "Karena ternyata, yang berubah bukan cuma angka di layar HP-mu."
+ },
+ {
+  "id": "v16",
+  "beat": "penutup",
+  "text": "Tapi isi dompet dan harga di piringmu."
+ },
+ {
+  "id": "v17",
   "beat": "cta",
-  "text": "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.",
+  "text": "Menurut kamu, Indonesia siap nggak kalau ini terjadi? Komen di bawah, dan jangan lupa follow.",
   "screen": [
-   "AnimasiKita · FOLLOW · SUBSCRIBE"
+   "AnimasiKita · KOMEN · FOLLOW"
   ]
  }
 ]

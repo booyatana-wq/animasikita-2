@@ -166,7 +166,7 @@ try {
   const wOpts = await win.getByTestId('w-genre').locator('option').allInnerTexts();
   step('TUJUAN has a fourth option, Bagaimana Jika, now chosen; its hint; the suggestion is gone',
     wOpts.join('|') === 'Marketing & Promosi|Edukasi & Fakta|Storytelling & Hiburan|Bagaimana Jika' && (await win.getByTestId('w-genre').inputValue()) === 'bagaimana-jika'
-    && /ajakan "Bayangkan kamu …" ≤ 4 dtk/.test(await win.getByTestId('w-genre-hint').innerText()) && !(await win.getByTestId('w-genre-suggest').count()), wOpts.join(' | '));
+    && /ajakan "Bayangkan kamu …" ≤ 5 dtk/.test(await win.getByTestId('w-genre-hint').innerText()) && !(await win.getByTestId('w-genre-suggest').count()), wOpts.join(' | '));
   step('optional fields Karakter, Objek personal, Twist; web research off by default; no marketing fields',
     await win.getByTestId('w-character').isVisible() && await win.getByTestId('w-object').isVisible() && await win.getByTestId('w-twist').isVisible()
     && !(await win.getByTestId('w-research').isChecked()) && !(await win.getByTestId('w-product').count()));
@@ -204,8 +204,8 @@ try {
   step('no web research: curl, wget and Invoke-WebRequest blocked for the agent (web tools off as always), and the log says so',
     ['Bash(curl:*)', 'Bash(wget:*)', 'Bash(Invoke-WebRequest:*)', 'WebFetch', 'WebSearch'].every(x => dis.includes(x)) && wlog.includes('tanpa riset web'), dis);
   const wbeats = JSON.parse(fs.readFileSync(path.join(root, 'films', WSLUG, 'beats.json'), 'utf8'));
-  step('beats.json: Bagaimana Jika, 60 s, hook 0–4 … penutup 46–55, cta 55–60, the scenario, character, object, twist, the default CTA, the channel, research off',
-    wbeats.genre === 'bagaimana-jika' && wbeats.dur === 60 && wbeats.beats.map(b => `${b.id} ${b.t.join('-')}`).join(', ') === 'hook 0-4, skenario 4-14, eskalasi 14-25, twist 25-36, insight 36-46, penutup 46-55, cta 55-60'
+  step('beats.json: Bagaimana Jika, 60 s, hook 0–5 … penutup 46.2–55, cta 55–60, the scenario, character, object, twist, the default CTA, the channel, research off',
+    wbeats.genre === 'bagaimana-jika' && wbeats.dur === 60 && wbeats.beats.map(b => `${b.id} ${b.t.join('-')}`).join(', ') === 'hook 0-5, skenario 5-14.8, eskalasi 14.8-25.6, twist 25.6-36.4, insight 36.4-46.2, penutup 46.2-55, cta 55-60'
     && wbeats.scenario === 'KEJUTAN' && wbeats.cta === 'Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.' && wbeats.channel === 'AnimasiKita'
     && wbeats.character === '' && wbeats.object === 'HP' && /petani kopi/.test(wbeats.twist) && wbeats.research === false, wbeats.beats.map(b => `${b.id} ${b.t.join('–')} ${b.emo}`).join(', '));
   const wbrief = fs.readFileSync(path.join(root, 'films', WSLUG, 'brief.txt'), 'utf8');
@@ -215,35 +215,38 @@ try {
       '- Kind of scenario (beats.json "scenario"): KEJUTAN', 'spoken word for word): "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."', 'Channel name on the end card: "AnimasiKita"', 'makeEndCard', 'never copy their phrases'].every(x => wbrief.includes(x)));
   await win.screenshot({ path: path.join(out, '7b-wizard-whatif-done.png') });
 
-  // the golden example's script in this film, first without the CTA
+  // the golden example (the owner's script, with its own beats.json: Bu Tuti asked for, the owner's CTA) in this film, first without the CTA
   await win.getByTestId('w-open-film').click();
   await win.getByTestId('run').waitFor({ timeout: 10000 });
   const golden = JSON.parse(fs.readFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'lines.json'), 'utf8'));
-  fs.copyFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'FACTS.md'), path.join(root, 'films', WSLUG, 'FACTS.md'));
+  const wbeatsFile = path.join(root, 'films', WSLUG, 'beats.json'), wbeatsText = fs.readFileSync(wbeatsFile, 'utf8');
+  for (const f of ['FACTS.md', 'beats.json']) fs.copyFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', f), path.join(root, 'films', WSLUG, f));
   fs.writeFileSync(path.join(root, 'films', WSLUG, 'lines.json'), JSON.stringify(golden.filter(l => l.beat !== 'cta')));
   await win.getByTestId('run').click();
   await win.getByTestId('log').filter({ hasText: 'SCRIPT FAIL' }).waitFor({ timeout: 15000 });
   const nlog = await win.getByTestId('log').innerText();
   fs.writeFileSync(path.join(out, 'whatif-no-cta.log'), nlog);
   step('a script without the CTA: SCRIPT_STRICT holds the build (cta: CTA hilang; the cta beat has no line)', /build tidak dijalankan/.test(nlog) && nlog.includes('cta: CTA hilang') && nlog.includes('beat tanpa baris: cta') && !(await win.getByTestId('stop').count()), nlog.slice(0, 260));
-  // with the CTA: lint PASS, the build runs
+  // with the CTA: no FAIL (length, tanya and objek warn, the owner's decision), the build runs
   fs.writeFileSync(path.join(root, 'films', WSLUG, 'lines.json'), JSON.stringify(golden));
   await win.getByTestId('run').click();
   await win.getByTestId('log').filter({ hasText: '[studio] script lint:' }).waitFor({ timeout: 15000 });
   await win.getByTestId('exit-code').filter({ hasText: 'exit' }).waitFor({ timeout: 120000 });
   const glog = await win.getByTestId('log').innerText();
-  step('the same script with the CTA: lint PASS, the build runs and exits 0', glog.includes('[studio] script lint: PASS') && /^exit 0\b/.test(await win.getByTestId('exit-code').innerText()), (glog.match(/\[studio\] script lint: .*/) || [''])[0]);
+  step('the same script with the CTA: lint WARN (no FAIL), the build runs and exits 0', glog.includes('[studio] script lint: WARN') && /^exit 0\b/.test(await win.getByTestId('exit-code').innerText()), (glog.match(/\[studio\] script lint: .*/) || [''])[0]);
   await win.getByTestId('script-cta').waitFor({ timeout: 30000 });
-  step('the report lists the what-if checks (tokoh, twist, ilustrasi, fakta, framing, cta and the five point-of-view checks PASS)',
+  step('the report lists the what-if checks (tokoh, twist, ilustrasi, fakta, penutup, framing, cta and the five point-of-view checks PASS; objek WARN)',
     (await win.getByTestId('script-tokoh').innerText()) === 'tokoh PASS' && (await win.getByTestId('script-twist').innerText()) === 'twist PASS'
     && (await win.getByTestId('script-ilustrasi').innerText()) === 'ilustrasi PASS' && (await win.getByTestId('script-fakta').innerText()) === 'fakta PASS'
     && (await win.getByTestId('script-framing').innerText()) === 'framing PASS' && (await win.getByTestId('script-cta').innerText()) === 'cta PASS'
+    && (await win.getByTestId('script-penutup').innerText()) === 'penutup PASS' && (await win.getByTestId('script-objek').innerText()) === 'objek WARN'
     && (await Promise.all(['pov_kamu', 'hook_imajinatif', 'sensory', 'dramatis', 'penutup_tanya'].map(async id => (await win.getByTestId(`script-${id}`).innerText()) === `${id} PASS`))).every(Boolean), await win.getByTestId('script-report').innerText());
   await win.screenshot({ path: path.join(out, '7c-whatif-cta-pass.png') });
 
   // the first what-if film's script (46cfb5f), as Bagaimana Jika: FAIL, the build does not run
   const show = f => spawnSync('git', ['show', `46cfb5f:films/bagaimana-jika-1-dollar-menjadi-20-000-rupiah/${f}`], { cwd: lib, encoding: 'utf8' });
   if (show('lines.json').status === 0) {
+    fs.writeFileSync(wbeatsFile, wbeatsText);                                                 // the wizard's own beats.json again (no character)
     for (const f of ['lines.json', 'FACTS.md']) fs.writeFileSync(path.join(root, 'films', WSLUG, f), show(f).stdout);
     await win.getByTestId('run').click();
     await win.getByTestId('log').filter({ hasText: 'SCRIPT FAIL' }).waitFor({ timeout: 15000 });

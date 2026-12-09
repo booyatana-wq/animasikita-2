@@ -42,7 +42,7 @@ They import `three` (the page's import map) and `/core/lib.js` (the library root
 
 ## whatif.js (Bagaimana Jika)
 
-A what-if film is imagination, not a statistics report: its numbers are round illustrations. They are typed "ilustrasi" in the film's FACTS.md (an internal record) and the penutup says "contoh, bukan ramalan" in the narration; **no film shows a CONTOH label or stamp**, and no helper here draws one (`docs/genre-bagaimana-jika/CONTOH.md`, the script lint's `ilustrasi` and `penutup` checks).
+A what-if film is imagination, not a statistics report: its numbers are round illustrations. They are typed "ilustrasi" in the film's FACTS.md (an internal record, where they stay honest); the narration needs no disclaimer, **no film shows a CONTOH label or stamp**, and no helper here draws one (`docs/genre-bagaimana-jika/CONTOH.md`, the script lint's `ilustrasi` check).
 
 - `makePriceMontage([{ name, from, to, fromNote?, toNote? }], { spacing = 1.02 })`: a row of price tags on stakes. `userData.set(t, t0, { step = 1, popD = .35, flipD = .45 })`: tag i pops up at `t0 + i·step` and its new-price card flips down over the old one. `userData.tags[i].head / .card` are world-corner getters for `ctx.read`; `userData.A.cam` frames the whole row.
 - `makeSplit({ left: { title, col }, right: { title, col }, w = 6, d = 3.2 })`: one set split down the middle by a white divider, each half tinted, a head sign at the back of each (`YANG RUGI` red, `YANG UNTUNG` green by default). `userData.set(u)` 0..1 reveals it; place the people of each side at `userData.A.left` / `.right`; `userData.heads` for `ctx.read`.

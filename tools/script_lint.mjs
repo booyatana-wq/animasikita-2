@@ -14,18 +14,18 @@
 //   takeaway  edukasi: the takeaway is one short sentence (<= 14 words, WARN)
 // Bagaimana Jika (genre "bagaimana-jika") adds, reading the voice text and each line's "screen" (words shown on screen):
 //   tanya     the hook opens the what-if ("Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …", or a
-//             "Bagaimana jika …?" question), said within 4 s                                                             (WARN)
+//             "Bagaimana jika …?" question), said within 5 s                                                             (WARN)
 //   tokoh     the viewer ("kamu") is the protagonist. A character the wizard asked for (beats.json "character") is named in
-//             at least two lines (never: FAIL, once: WARN); without one, a named third person ("Bu Tuti") warns, and so
-//             does a film with neither a name nor the word kamu
+//             at least one line (never: FAIL); without one, a named third person ("Bu Tuti") warns, and so does a film
+//             with neither a name nor the word kamu
 //   objek     the personal object (beats.json "object") in the scenario and again in the penutup        (absent: FAIL, no return: WARN)
 //   twist     a twist line exists (FAIL), reads as a contrast ("tapi", "justru", WARN) and adds no external fact (FAIL)
 //   insight   the quote line ("quote": true, else the shortest insight line) has at most 14 words                       (WARN)
 //   ilustrasi every spoken number has a FACTS.md row (an illustration is typed "ilustrasi" there, internal), and no line shows a
 //             CONTOH label on screen: no film carries a visual CONTOH label or stamp                                     (FAIL)
 //   fakta     at most 2 external facts ("fakta" rows), each with a source that is not marked unchecked                   (FAIL)
-//   penutup   the penutup says "contoh, bukan ramalan" in the narration (shown text does not count). With illustrative
-//             numbers in the film: WARN, FAIL under SCRIPT_STRICT; without: WARN
+//   penutup   the film has a penutup beat (FAIL). No spoken disclaimer is asked for: an illustrative number stays honest in
+//             FACTS.md (Jenis: ilustrasi), internal, and is never labelled on screen
 //   framing   the hook's framing fits the kind of scenario (beats.json "scenario": KEJUTAN, KEMAMPUAN, SEJARAH_ALTERNATIF, SKALA,
 //             HILANG_ADA; the kinds and their phrases are in app/electron/lib/genre.cjs). A jump in time ("besok pagi", "tiba-tiba")
 //             outside KEJUTAN: FAIL. No phrase of the kind: WARN, FAIL under SCRIPT_STRICT. The hook's framing phrase also in the hook of
@@ -34,11 +34,13 @@
 // and five style checks of the viewer's point of view, WARN only (SCRIPT_STRICT does not make them FAIL, for now); the cta beat
 // does not count for any of them (its fixed sentence says "kamu" in every film):
 //   pov_kamu        the narration says "kamu" at least twice
-//   hook_imajinatif the hook opens with bayangkan, coba, kalau kamu or andaikan
-//   sensory         a sensory moment: kamu lihat, kamu dengar, kamu rasakan, kamu cek, kamu buka or kamu pegang
+//   hook_imajinatif the hook opens with bayangkan, coba, kalau kamu or andaikan, or with "bagaimana jika" in a hook that says kamu
+//   sensory         a sensory moment: kamu lihat / melihat, dengar / mendengar, rasakan / merasakan, cek, buka or pegang, with at
+//                   most one word between ("kamu mulai merasakan")
 //   dramatis        a dramatic turn: eh tunggu, tapi coba tebak, dan yang aneh, tapi tunggu or anehnya
-//   penutup_tanya   the penutup (the last beat before the cta) asks the viewer a question: a "?" in what is said
-// opts.strict (default: SCRIPT_STRICT is not 0) decides those WARN-or-FAIL checks (and penutup's); opts.root is the repository root the hooks of the
+//   penutup_tanya   the film ends on a question to the viewer: a "?" said in the penutup or in the cta (the one exception to
+//                   the cta not counting)
+// opts.strict (default: SCRIPT_STRICT is not 0) decides those WARN-or-FAIL checks; opts.root is the repository root the hooks of the
 // other what-if films are read from (default: the one this file is in); opts.others ([{ name, text }]) replaces those hooks.
 // FACTS.md rows are read from its tables: the "Angka" cell (else the first) holds the numbers, "Jenis" says ilustrasi or fakta (a
 // table without that column: a row that says ilustrasi, pengandaian or contoh is an illustration, any other row an external fact).
@@ -71,12 +73,13 @@ export function wordNumbers(s) {
   end();
   return out;
 }
-const LIMITS = { hook: 3, overLength: 1.3, takeawayWords: 14, whatifHook: 4, hookSlack: .5, cps: 15, maxFacts: 2 };
+const LIMITS = { hook: 3, overLength: 1.3, takeawayWords: 14, whatifHook: 5, hookSlack: .5, cps: 15, maxFacts: 2 };
 export const WHATIF = 'bagaimana-jika';
 const HOOK_Q = /^(?:(?:bagaimana|gimana|apa jadinya|apa yang terjadi) (?:jika|kalau|bila|seandainya)|(?:coba )?bayangkan|seandainya|andaikan|andai|kalau kamu)\b/;
 // the viewer's point of view (WARN-only style checks): hook openers, sensory moments, dramatic turns
-export const POV = { opener: /^(?:bayangkan|coba|kalau kamu|andaikan)\b/, minKamu: 2,
-  sensory: ['kamu lihat', 'kamu dengar', 'kamu rasakan', 'kamu cek', 'kamu buka', 'kamu pegang'],
+export const POV = { opener: /^(?:bayangkan|coba|kalau kamu|andaikan)\b/, whatIf: /^bagaimana jika\b/, minKamu: 2,
+  sensoryRe: /\bkamu(?: [a-z]+)? (?:lihat|melihat|dengar|mendengar|rasakan|merasakan|cek|buka|pegang)\b/g,
+  sensory: ['kamu lihat/melihat', 'kamu dengar/mendengar', 'kamu rasakan/merasakan', 'kamu cek', 'kamu buka', 'kamu pegang'],   // shown in the WARN; sensoryRe decides
   dramatis: ['eh tunggu', 'tapi coba tebak', 'dan yang aneh', 'tapi tunggu', 'anehnya'] };
 export const CONTRAST = ['tapi', 'tetapi', 'namun', 'justru', 'malah', 'sebaliknya', 'ternyata', 'di sisi lain', 'padahal', 'bukan', 'melainkan'];
 const HONORIFIC = /\b(?:Bu|Ibu|Pak|Bapak|Mbak|Mas|Kak|Om|Tante|Mak|Nek|Kek|Bang|Teh|Cak|Ning|Dik|Mbok|Si)\s+[A-Z][a-z]+/g;
@@ -228,7 +231,7 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
   const rows = factRows(facts);
   const rowsFor = n => rows.filter(r => r.nums.has(n));
 
-  // tanya: the hook asks the what-if question, within 4 s
+  // tanya: the hook asks the what-if question, within 5 s
   const h = of('hook')[0] || lines[0], q = norm(text(h));
   const ask = HOOK_Q.test(q) && (/^(?:(?:coba )?bayangkan|seandainya|andaikan|andai|kalau kamu)\b/.test(q) || /\?/.test(text(h)));
   const tlh = tl && Array.isArray(tl.lines) ? tl.lines.filter(x => of('hook').some(l => l.id === x.id)) : [];
@@ -243,7 +246,7 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
   if (asked) {
     const named = lines.filter(l => has(seen(l), asked));
     if (!named.length) add('tokoh', 'FAIL', `"${asked}" (beats.json) tidak disebut di baris mana pun`);
-    else add('tokoh', named.length >= 2 ? 'PASS' : 'WARN', `"${asked}" (diminta di wizard) di ${named.length} baris (${list(named)}; paling sedikit 2)`);
+    else add('tokoh', 'PASS', `"${asked}" (diminta di wizard) di ${named.length} baris (${list(named)})`);
   } else {
     const c = new Map(); for (const l of lines) for (const m of new Set(seen(l).match(HONORIFIC) || [])) c.set(m, [...(c.get(m) || []), l]);
     const third = [...c].sort((a, b) => b[1].length - a[1].length);
@@ -285,7 +288,7 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
     if (!rs.length) bad.push(`${l.id}: ${n} tanpa entri FACTS.md`);
     else if (rs.every(r => r.jenis === 'ilustrasi')) illus.push(`${l.id}: ${n}`);
   }
-  for (const l of lines) for (const sc of [].concat(l.screen || [])) if (/\bcontoh\b/i.test(String(sc))) bad.push(`${l.id}: label "${String(sc).trim()}" di layar (angka ilustrasi tidak diberi label CONTOH; cukup FACTS.md jenis ilustrasi dan penutup yang diucapkan)`);
+  for (const l of lines) for (const sc of [].concat(l.screen || [])) if (/\bcontoh\b/i.test(String(sc))) bad.push(`${l.id}: label "${String(sc).trim()}" di layar (angka ilustrasi tidak diberi label CONTOH; cukup FACTS.md jenis ilustrasi)`);
   if (facts == null && lines.some(l => numbersIn(text(l)).length)) add('ilustrasi', 'FAIL', 'tidak ada FACTS.md untuk angka di naskah');
   else add('ilustrasi', bad.length ? 'FAIL' : 'PASS', bad.length ? bad.join('; ') : illus.length ? `${illus.length} angka ilustrasi, semua di FACTS.md jenis ilustrasi, tanpa label layar (${illus.join(', ')})` : 'tidak ada angka ilustrasi');
 
@@ -297,13 +300,9 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
   add('fakta', why.length ? 'FAIL' : 'PASS', why.length ? why.join('; ') : `${fk.length} fakta eksternal, bersumber`);
 
   const soft = strict ? 'FAIL' : 'WARN', GL = genreLib();
-  // penutup: an example, not a forecast, said in the narration (the film shows no label for it)
+  // penutup: there; no spoken disclaimer (an illustrative number is honest in FACTS.md, internal)
   if (!end.length) add('penutup', 'FAIL', 'tidak ada baris beat "penutup"');
-  else {
-    const said = s => { const e = norm(s); return e.includes('contoh') && e.includes('ramalan'); }, ok = said(end.map(text).join(' '));
-    const shown = !ok && said(end.map(seen).join(' ')), miss = illus.length ? soft : 'WARN';
-    add('penutup', ok ? 'PASS' : miss, ok ? `"contoh, bukan ramalan" diucapkan di ${list(end)}` : `${list(end)} tidak mengucapkan "contoh, bukan ramalan"${shown ? ' (hanya di layar: teks layar tidak dihitung)' : ''}${illus.length ? `; film memakai ${illus.length} angka ilustrasi` : ''}`);
-  }
+  else add('penutup', 'PASS', `penutup di ${list(end)}${illus.length ? `; ${illus.length} angka ilustrasi dicatat di FACTS.md, tanpa disclaimer lisan` : ''}`);
   // framing: the signature stays, the framing follows the kind of scenario
   if (!GL) add('framing', 'SKIP', 'app/electron/lib/genre.cjs tidak ada: jenis skenario tidak bisa diperiksa');
   else {
@@ -343,14 +342,14 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
   // the viewer's point of view: WARN only, whatever SCRIPT_STRICT says (for now)
   const said = norm(body.map(text).join(' ')), pd = ` ${said} `, n = (said.match(/\bkamu\b/g) || []).length;
   add('pov_kamu', n >= POV.minKamu ? 'PASS' : 'WARN', `"kamu" ${n}× di narasi${kamu.length ? ` (${list(kamu)})` : ''}; paling sedikit ${POV.minKamu}, tanpa beat cta`);
-  const hq = norm(text(h));
-  add('hook_imajinatif', POV.opener.test(hq) ? 'PASS' : 'WARN', POV.opener.test(hq) ? `${h.id} diawali "${hq.match(POV.opener)[0]}"` : `${h.id} tidak diawali bayangkan / coba / kalau kamu / andaikan ("${text(h).split(/[,?]/)[0].trim()}…")`);
+  const hq = norm(text(h)), op = (hq.match(POV.opener) || [])[0] || (POV.whatIf.test(hq) && /\bkamu\b/.test(hq) ? 'bagaimana jika' : '');
+  add('hook_imajinatif', op ? 'PASS' : 'WARN', op ? `${h.id} diawali "${op}"${POV.opener.test(hq) ? '' : ' dengan "kamu"'}` : `${h.id} tidak diawali bayangkan / coba / kalau kamu / andaikan, atau "bagaimana jika" dengan "kamu" ("${text(h).split(/[,?]/)[0].trim()}…")`);
   const where = ps => ps.filter(p => pd.includes(` ${p} `)).map(p => `"${p}" di ${list(body.filter(l => ` ${norm(text(l))} `.includes(` ${p} `)))}`);
-  const sen = where(POV.sensory), dra = where(POV.dramatis);
+  const sen = [...new Set(said.match(POV.sensoryRe) || [])].map(p => `"${p}" di ${list(body.filter(l => ` ${norm(text(l))} `.includes(` ${p} `)))}`), dra = where(POV.dramatis);
   add('sensory', sen.length ? 'PASS' : 'WARN', sen.length ? sen.join(', ') : `tidak ada momen indrawi (${POV.sensory.join(', ')})`);
   add('dramatis', dra.length ? 'PASS' : 'WARN', dra.length ? dra.join(', ') : `tidak ada belokan dramatis (${POV.dramatis.join(', ')})`);
-  const tail = end.length ? end : body.slice(-1), asks = tail.filter(l => text(l).includes('?'));
-  add('penutup_tanya', asks.length ? 'PASS' : 'WARN', asks.length ? `pertanyaan ke penonton di ${list(asks)}: "${text(asks[0]).split(/(?<=[.!])\s+/).find(x => x.includes('?')).trim()}"` : `${tail.length ? list(tail) : 'penutup'} tanpa pertanyaan ke penonton ("?")`);
+  const tail = [...(end.length ? end : body.slice(-1)), ...lines.filter(l => l.beat === 'cta')], asks = tail.filter(l => text(l).includes('?'));
+  add('penutup_tanya', asks.length ? 'PASS' : 'WARN', asks.length ? `pertanyaan ke penonton di ${list(asks)}${asks[0].beat === 'cta' ? ' (cta)' : ''}: "${text(asks[0]).split(/(?<=[.!?])\s+/).find(x => x.includes('?')).trim()}"` : `${tail.length ? list(tail) : 'penutup'} tanpa pertanyaan ke penonton ("?")`);
 }
 
 // CLI

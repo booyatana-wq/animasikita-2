@@ -3,8 +3,8 @@
 //   makePriceMontage           the escalation: a row of price tags; one after another pops up and flips from the old to the new price
 //   makeSplit                  the twist: one set split down the middle, the side that loses and the side that gains
 //   makeEndCard                the CTA (the last beat): the channel's name with the follow and subscribe buttons, above the subtitles
-// No helper here writes a CONTOH label or stamp: illustrative numbers are typed "ilustrasi" in FACTS.md (internal) and the penutup says
-// "contoh, bukan ramalan" in the narration; nothing on screen marks them.
+// No helper here writes a CONTOH label or stamp: illustrative numbers are typed "ilustrasi" in FACTS.md (internal, where they stay
+// honest); nothing on screen marks them and the narration needs no disclaimer.
 import * as THREE from 'three';
 import * as K from './cards.js';
 import { PAL, board, signCanvas, mat, box } from './scenes.js';

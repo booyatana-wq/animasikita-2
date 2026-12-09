@@ -41,19 +41,18 @@ const SHEETS = {
       { id: 'ending', fn: 'beat', w: .24, emo: 'hangat', label: 'Penutup', hint: 'penutup yang memuaskan, mendarat di momen yang terlihat' },
     ],
   },
-  // Bagaimana Jika: imagination first. The hook is a question of at most 4 s and the CTA the last 5 s, whatever the length; between
-  // them, 60 s reads 4–14 skenario, 14–25 eskalasi, 25–36 twist, 36–46 insight, 46–55 penutup (the object; the shares below),
-  // 55–60 cta: 856 characters in all. 30 s keeps the same shape, shorter.
+  // Bagaimana Jika: imagination first. The hook takes at most 5 s (about 75 characters) and the CTA the last 5 s, whatever the
+  // length; between them, the shares below (60 s: 5–14.7 skenario, … , penutup to 55, cta 55–60). 30 s keeps the shape, shorter.
   'bagaimana-jika': {
-    hookEnd: 4,
+    hookEnd: 5,
     tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'ajakan follow/subscribe, diucapkan persis seperti beats.json "cta", di atas end card (makeEndCard)' },
-    hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: ajakan berimajinasi', hint: 'diawali "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" atau "Andaikan …" (bukan pernyataan), diucapkan di baris pertama, paling lama 4 detik' },
+    hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: ajakan berimajinasi', hint: 'diawali "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" atau "Andaikan …" (bukan pernyataan), diucapkan di baris pertama, paling lama 5 detik' },
     beats: [
       { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'kamu (penonton) sebagai tokoh di dunianya, dengan satu objek personal dan satu momen indrawi ("kamu lihat …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
       { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'montage 3 dampak yang makin luas, masing-masing benda atau aksi (montage label harga naik)' },
       { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: 'pihak yang justru untung, sebagai kontras dramatis ("Eh, tunggu …", "Tapi …"), bukan fakta tambahan (split-screen kontras)' },
       { id: 'insight', fn: 'insight', w: 10, emo: 'paham', label: 'Insight', hint: 'satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
-      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: objek + pertanyaan', hint: 'objek personal kembali + "contoh, bukan ramalan" diucapkan (tanpa label layar) + satu pertanyaan langsung ke penonton ("…?")' },
+      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: objek + pertanyaan', hint: 'objek personal kembali + satu pertanyaan langsung ke penonton ("…?"), di penutup atau di CTA; tanpa disclaimer dan tanpa label layar' },
     ],
   },
 };
