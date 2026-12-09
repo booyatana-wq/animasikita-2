@@ -44,7 +44,7 @@ describe('topic prompt per genre', () => {
   });
   it('Edukasi & Fakta: hook ≤ 3 s, 2–3 verified facts with number + source, mechanism by object analogy, one takeaway, a closing that ties the facts', () => {
     const p = P('edukasi');
-    for (const s of ['Tujuan konten: Edukasi & Fakta', 'hook di 3 detik pertama', '2 sampai 3 fakta terverifikasi', 'angka DAN sumber kredibel', 'jangan mengarang angka', 'analogi benda', 'satu takeaway', 'BUKAN basa-basi', 'aksi tokoh di desa']) expect(p).toContain(s);
+    for (const s of ['Tujuan konten: Edukasi & Fakta', 'hook di 3 detik pertama', '2 sampai 3 fakta terverifikasi', 'angka DAN sumber kredibel', 'jangan mengarang angka', 'analogi benda', 'satu takeaway', 'BUKAN basa-basi', 'aksi tokoh di dunia judul ini', 'domain ASTRONOMI/ALAM (kata kunci: langit)']) expect(p).toContain(s);
     expect(p).not.toContain('CTA persis');
   });
   it('Storytelling & Hiburan: character + goal + conflict + twist/resolution, rising and falling emotion, implied message, satisfying ending', () => {

@@ -299,15 +299,32 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
   - Env-nya sama bersihnya dengan agent: tanpa API key Anthropic dan tanpa kunci ElevenLabs.
 - **Prompt** (`app/electron/lib/topics.cjs`) berisi judul, durasi, gaya, tier dan **tujuan konten** terpilih. Prompt meminta **tepat 3** opsi bernomor berbahasa Indonesia, masing-masing 3–5 kalimat padat, yang wajib memuat:
   - isi wajib tujuan kontennya (lihat **Tujuan konten** di bawah);
-  - benda/aksi konkret sesuai gaya (anti-abstrak: di meja untuk KafeKita Flat, di desa untuk Doodle Cerita, di layar untuk gaya lain);
+  - benda/aksi konkret sesuai gaya (anti-abstrak: di meja untuk KafeKita Flat, di desa untuk Doodle Cerita bila domainnya ekonomi, di dunia judulnya sendiri untuk domain lain, di layar untuk gaya lain);
   - nada santai tanpa kata berawalan "ng-";
   - kepadatan yang sesuai tier: sekitar 13 karakter narasi per detik, 2–3 poin untuk 30 dtk.
   - Larangan umum: kalimat pengisi tanpa informasi ("di era modern ini", "tahukah kamu", "semoga bermanfaat", "yuk simak").
+- **Deteksi domain** (`app/electron/lib/domain.cjs`), tahap pertama sebelum topik ditulis. Judul diklasifikasikan ke satu domain lewat kata kuncinya; kata terbanyak menang, dan bila seri, yang muncul lebih dulu di judul:
+
+  | Domain | Contoh kata kunci judul | Setting yang disarankan |
+  |---|---|---|
+  | ASTRONOMI/ALAM | bulan, planet, tata surya, laut, gunung | langit malam, luar angkasa, laut, gunung, observatorium |
+  | PSIKOLOGI/PIKIRAN | pikiran, otak, ingatan, mimpi, cermin | otak, ruang ingatan, percakapan, cermin |
+  | BIOLOGI/TUBUH | sel, darah, organ, DNA, virus, minum | di dalam tubuh, rumah sakit, laboratorium |
+  | SEJARAH | kerajaan, Majapahit, penjajahan, museum | museum, istana, peta kuno, masa lalu |
+  | TEKNOLOGI/AI | AI, robot, komputer, internet, satelit | ruang server, layar, pabrik robot, orbit satelit |
+  | EKONOMI | harga, uang, dolar, beras, petani, warung | warung, pasar, sawah, toko |
+
+  - "bulan" yang menghitung waktu ("1 bulan", "tiga bulan") tidak dihitung sebagai bulan di langit.
+  - Judul tanpa kata kunci jatuh ke **UMUM**. Film Marketing selalu EKONOMI.
+  - Prompt memuat domain, setting dan benda yang cocok. Di luar EKONOMI, prompt juga memuat **aturan keras**: DILARANG memunculkan kata "warung", "petani", "karung", "papan harga" atau "dolar"; kata yang disebut judulnya sendiri tetap boleh.
+  - Untuk Bagaimana Jika, prompt juga mengingatkan bahwa naskah emas (CONTOH.md) adalah referensi **gaya**, bukan adegan.
+  - **Ditegakkan di kode:** bila satu opsi tetap memakai kata terlarang, Render Studio meminta ulang sekali dengan koreksi. Opsi yang masih melanggar dibuang, dan bila tersisa kurang dari 3, opsi yang bersih tampil dengan pesan dan **Coba lagi**.
+  - Brief agent membawa domain yang sama: dari judul, atau dari topik bila judul tidak menyebut kata kunci apa pun. Aturan keras dan aturan "gaya, bukan adegan" ikut di brief, begitu juga aturan anti-abstrak Doodle Cerita, yang memakai dunia domain itu, bukan desa.
 - **Hasil:** parser membaca keluaran yang rapi maupun berantakan (pengantar, markdown, label "Opsi N", baris terbungkus, code fence, sub-daftar menjorok, atau tanpa nomor) dan menampilkannya sebagai 3 kartu radio.
   - Memilih satu kartu mengisi TOPIK, dan isinya tetap bisa diedit. **Ulangi** meminta opsi baru.
   - Bila model memberi lebih dari 3 opsi, diambil 3 pertama. Bila kurang dari 3, opsi yang ada tetap tampil dengan pesan dan tombol **Coba lagi**.
   - Galat CLI, kuota habis dan batas waktu tampil sebagai pesan singkat dengan **Coba lagi**. Keluaran mentah CLI tidak pernah ditampilkan.
-- **Log:** satu baris ringkasan per panggilan di `<userData>/agent-logs/topics.log` (waktu, model, durasi, gaya, tujuan, lama, jumlah opsi atau pesan galat). Prompt dan isi opsi tidak dicatat.
+- **Log:** satu baris ringkasan per panggilan di `<userData>/agent-logs/topics.log` (waktu, model, durasi, gaya, tujuan, domain, lama, jumlah opsi atau pesan galat, dan "diulang sekali" bila ada koreksi kata terlarang). Prompt dan isi opsi tidak dicatat.
 - **Kuota:** satu panggilan sonnet sekitar 10–20 dtk, jauh lebih hemat daripada satu run agent film.
 
 ### Tujuan konten (genre)

@@ -41,6 +41,26 @@ Film itu tidak diubah; ia menjadi kasus uji. Begitu juga film versi 2 (`films/ba
 | Belokan dramatis | satu jeda sebelum kejutan | `dramatis`: "eh tunggu", "tapi coba tebak", "dan yang aneh", "tapi tunggu", "anehnya" |
 | Akhir film | objek kembali di penutup, lalu satu pertanyaan langsung ke penonton, di penutup atau di CTA. Tanpa disclaimer lisan | `penutup_tanya`: ada "?" di beat penutup atau beat CTA |
 
+## Domain Adaptasi
+
+Naskah emas ini bercerita tentang kurs dolar, jadi adegannya warung, petani dan harga. **Itu hanya cocok untuk domain ekonomi.** Naskah emas (CONTOH.md) adalah referensi GAYA (tone, POV 'kamu', struktur beat, twist). JANGAN meniru adegan atau objek dari naskah emas untuk topik di luar domain ekonomi.
+
+Render Studio mendeteksi domain dari judul (`app/electron/lib/domain.cjs`) sebelum menulis topik, lalu memberikannya ke prompt **Buatkan 3 topik** dan ke brief agent. DILARANG memunculkan kata 'warung', 'petani', 'karung', 'papan harga', atau 'dolar' KECUALI domain yang terdeteksi adalah EKONOMI. Kata yang memang disebut judulnya sendiri tetap boleh.
+
+| Domain | Kata kunci judul (contoh) | Setting yang disarankan | Objek yang cocok | Objek yang DILARANG |
+|---|---|---|---|---|
+| Astronomi/Alam | bulan, matahari, bintang, planet, bumi, tata surya, … | langit malam, luar angkasa, laut, gunung, observatorium | teleskop, bulan dan bintang, ombak dan garis pantai, peta langit, jam pasang surut | warung, petani, karung, papan harga, dolar |
+| Psikologi/Pikiran | pikiran, berpikir, otak, ingatan, memori, mimpi, … | kepala dan otak (penampang), ruang ingatan, percakapan, cermin | gelembung pikiran, laci-laci ingatan, cermin, foto lama, ekspresi wajah | warung, petani, karung, papan harga, dolar |
+| Biologi/Tubuh | sel, darah, organ, jantung, paru-paru, paru, … | di dalam tubuh (pembuluh darah, sel), rumah sakit, laboratorium | sel darah, organ, mikroskop, stetoskop, untai DNA | warung, petani, karung, papan harga, dolar |
+| Sejarah | sejarah, kerajaan, raja, ratu, sultan, majapahit, … | museum, istana kerajaan, peta kuno, peristiwa masa lalu | dokumen tua, peta, prasasti, mahkota, arsip | warung, petani, karung, papan harga, dolar |
+| Teknologi/AI | ai, kecerdasan buatan, robot, komputer, laptop, server, … | ruang server, layar komputer, pabrik robot, orbit satelit | robot, chip, kabel, layar penuh kode, satelit | warung, petani, karung, papan harga, dolar |
+| Ekonomi | ekonomi, harga, uang, rupiah, dolar, dollar, … | warung, pasar, sawah, toko, dapur rumah tangga | papan harga, karung beras, uang, dompet, struk belanja | – (satu-satunya domain tempat adegan warung berlaku) |
+| Umum (tidak terdeteksi) | – | dunia yang paling dekat dengan judul | benda yang langsung berhubungan dengan judul | warung, petani, karung, papan harga, dolar |
+
+**Jika judul tentang bulan, gunakan langit/malam. Jika tentang pikiran, gunakan otak/ingatan. Jangan pernah memaksakan adegan warung ke topik sains.**
+
+Bila salah satu opsi topik tetap memakai kata terlarang, Render Studio meminta ulang sekali dengan koreksi; opsi yang masih melanggar dibuang.
+
 ## Hook: pembuka imajinatif, framing mengikuti jenis skenario
 
 Setiap hook dibuka dengan ajakan berimajinasi ("Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …", "Bagaimana jika … kamu …?"), paling lama 5 detik (±75 karakter). Cara membingkainya mengikuti **jenis skenario**:

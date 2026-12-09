@@ -4,6 +4,7 @@ const path = require('path');
 const { MODELS } = require('./settings.cjs');
 const G = require('./genre.cjs');
 const B = require('./beats.cjs');
+const D = require('./domain.cjs');
 
 const DURATIONS = [30, 40, 45, 50, 60, 120, 180];
 const PRESETS = { draft: 4, final: 10 };                       // SUBF (motion-blur sub-frames per frame) per preset
@@ -61,6 +62,8 @@ function validate(form, styles, env = process.env) {
 function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   const t = tier(v.dur), st = v.style, flat = st.slug === 'kafekita-flat', br = `feat/film-${slug}`;
   const genre = G.isGenre(v.genre) ? v.genre : G.defaultGenre(st), rub = G.scriptRubric(genre);
+  // the film's domain: from the title (the topic when the title names none); a marketing film is always the economy
+  const dt = D.detectDomain(v.title), dom = genre === 'marketing' ? { ...D.detectDomain('harga'), hits: [] } : dt.id === D.UMUM.id ? D.detectDomain(v.topic) : dt;
   const L = [];
   L.push(`You are producing one short film in this repository (AnimasiKita 2.0, a fork of Lemo-Opuscar), headless: nobody can answer questions during this run.`);
   L.push(`Follow CLAUDE.md / AGENTS.md (workflow), DIRECTOR.md and TECHNIQUE.md. Where they say to ask the user, use the sensible default instead and note it in TREATMENT.md.`);
@@ -71,6 +74,8 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
   L.push(`- Duration: ${v.dur.toFixed(1)} s, vertical 1080x1920, 30 fps`);
   L.push(`- Style: ${st.name} (styles/${st.slug}/STYLE.md${st.personal ? ', a personal style of this fork' : ''})`);
   L.push(`- Content purpose (TUJUAN KONTEN): ${G.labelOf(genre)}  (script rubric below)`);
+  L.push(`- Domain (detected from the ${dt.id === D.UMUM.id && genre !== 'marketing' ? 'topic, the title naming none' : genre === 'marketing' ? 'genre: a marketing film sells something' : 'title'}): ${dom.id} (${dom.label}${dom.hits.length ? `; words: ${dom.hits.join(', ')}` : ''}). Settings: ${dom.setting}. Objects: ${dom.objects}. Take the scenes, objects and examples from this world.`);
+  if (!dom.economy) L.push(`- Hard rule: ${D.BAN_RULE} This film's domain is not EKONOMI (words the title itself says are allowed).`);
   L.push(`- Language: Bahasa Indonesia, conversational; avoid colloquial words starting with "ng-". Subtitles in the same language.`);
   L.push(`- Voice: ElevenLabs voice ${v.voiceId}, speed ${v.speed}, model eleven_multilingual_v2; always pass --voice and --speed explicitly.`);
   L.push(`- Render preset chosen by the owner: ${v.preset} (SUBF=${PRESETS[v.preset]}). build.sh must read SUBF from the environment (SUBF=\${SUBF:-10}) and pass --q "n=$SUBF" to core/render/video.mjs.`);
@@ -114,6 +119,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     L.push('');
     L.push('## Bagaimana Jika: imagination, not a statistics report');
     L.push('- Golden example: docs/genre-bagaimana-jika/CONTOH.md (with lines.json, beats.json and FACTS.md beside it). Read it before writing lines.json: copy its shape (an invitation to imagine, you with your own object, three consequences, the dramatic contrast, one quotable line, the object again, then a question to you in the penutup or the CTA), never its story, phrases or numbers unless the topic is the same. Its script is the owner script, word for word, and runs longer than its 60 s budget (length and tanya warn there, by decision of the owner): keep your own lines within the budget of each beat.');
+    L.push(`- ${D.STYLE_ONLY}${dom.economy ? '' : ` This film is ${dom.label}: its scenes are ${dom.setting}, not a village shop.`}`);
     L.push('- Point of view and tone: the narrator invites the viewer in as the protagonist ("kamu"), not a third character; avoid "Bu Tuti", "Pak Darto" or any other third name unless the wizard asks for one. Relaxed, dramatic, a little imaginative: a sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and a dramatic turn ("Eh, tunggu", "Tapi coba tebak", "Dan yang aneh", "Tapi tunggu", "Anehnya"). The film ends on one direct question to the viewer, in the penutup or the CTA.');
     if (v.research) L.push('- Web research: allowed by the owner (WHATIF_RESEARCH=1), only for at most 2 specific external facts the topic asks for; at most 5 minutes. A number you cannot verify is dropped or becomes an illustration (FACTS.md type "ilustrasi").');
     else L.push('- No web research: this is a hypothetical scenario. Do not fetch web pages in any way (curl, wget and the web tools are blocked for this run). Use round illustrative numbers, typed "ilustrasi" in FACTS.md; an external fact is allowed only when you already know its source (at most 2).');
@@ -141,8 +147,9 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     L.push('  Reference demos (for technique only, after the treatment): films/kafekita and films/kopi-kurang-sedap-v2 (its build.sh, tools/timeline.py, tools/subs.py and audio/*.py are good templates).');
   }
   if (st.slug === 'doodle-cerita') {
-    L.push('- Doodle Cerita rule (anti-abstract): every cause and step is a concrete object or an action by the doodle people in the village (a price board, a sack, banknotes, a barn); no floating text or diagrams. Cuts land on word times (src/beats.js).');
-    L.push('  Speech check with the medium Whisper model: core/tts/asr_check.py --lang id --model medium, 0 mismatches. Reference demo (technique only, after the treatment): films/kenapa-petani-miskin.');
+    L.push(dom.economy ? '- Doodle Cerita rule (anti-abstract): every cause and step is a concrete object or an action by the doodle people in the village (a price board, a sack, banknotes, a barn); no floating text or diagrams. Cuts land on word times (src/beats.js).'
+      : `- Doodle Cerita rule (anti-abstract): every cause and step is a concrete object or an action by the doodle people, in this film's own world (${dom.setting}: ${dom.objects}); no floating text or diagrams, and no village shop. Cuts land on word times (src/beats.js).`);
+    L.push(`  Speech check with the medium Whisper model: core/tts/asr_check.py --lang id --model medium, 0 mismatches. Reference demo (technique only, after the treatment): films/kenapa-petani-miskin${dom.economy ? '' : ' (its village scenes and objects do not belong in this film)'}.`);
   }
   if ((st.needs || []).includes('image-generation')) L.push('- This style needs an image generator: run python core/image/gen_image.py --check first; if it fails, stop and report "STUDIO_RESULT: {\\"ok\\": false, \\"reason\\": \\"no image generator\\"}". Never draw the characters in code instead.');
   L.push('');

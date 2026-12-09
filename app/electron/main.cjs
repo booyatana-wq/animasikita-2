@@ -217,9 +217,9 @@ ipcMain.handle('topics:suggest', async (_e, form) => {
   topicsBusy = true;
   try {
     const genre = G.isGenre(f.genre) ? f.genre : G.defaultGenre(style);
-    const r = await topics.run(cli, topics.topicPrompt({ title, dur, style, genre }), { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S });
+    const r = await topics.suggest(cli, { title, dur, style, genre }, { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S });
     const logDir = path.join(app.getPath('userData'), 'agent-logs'); fs.mkdirSync(logDir, { recursive: true });
-    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${genre} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}\n`);
+    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${genre} · domain ${r.domain ? r.domain.id : '-'} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}${r.retried ? ' · diulang sekali (kata terlarang)' : ''}\n`);
     return r;
   } finally { topicsBusy = false; }
 });

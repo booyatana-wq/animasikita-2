@@ -101,7 +101,7 @@ const TOPIC_PARTS = {
     'hook: ajakan berimajinasi yang menjadikan penonton tokohnya, diawali "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" atau "Andaikan …" (atau "Bagaimana jika kamu …?"), ditulis persis seperti yang akan diucapkan (paling lama 5 detik);',
     'skenario: penonton ("kamu") adalah tokoh utamanya, di dunianya sendiri, dengan satu objek personal miliknya (mis. HP-mu) yang nanti kembali di penutup; tanpa tokoh ketiga bernama (mis. "Bu Tuti") kecuali diminta;',
     'eskalasi: montage 3 dampak yang makin luas, masing-masing terlihat sebagai {OBJ};',
-    'twist: pihak yang JUSTRU untung, ditulis sebagai kontras ("Tapi …"), bukan fakta tambahan;',
+    'twist: {TWIST}, ditulis sebagai kontras ("Tapi …"), bukan fakta tambahan;',
     'insight: satu kalimat yang bisa dikutip, paling banyak 14 kata;',
     'penutup: objek personal tadi kembali, dan satu pertanyaan langsung ke penonton ("kamu ada di pihak mana?"), di penutup atau di CTA; lalu ajakan follow/subscribe (CTA) sebagai baris terakhir;',
     'nada santai, dramatis, sedikit imajinatif (sains populer yang bercerita): narator bicara ke "kamu", dengan momen indrawi ("kamu lihat", "kamu rasakan") dan satu belokan dramatis ("Eh, tunggu …");',
@@ -109,16 +109,22 @@ const TOPIC_PARTS = {
     'angka hanya ilustrasi bulat (dicatat di FACTS.md, tanpa label di layar); paling banyak 2 fakta eksternal, masing-masing dengan sumber; jangan mengarang data dan jangan jadi laporan statistik;',
   ],
 };
-// the style's rule for concrete objects (anti-abstract): where things happen and what they are made of
-function objectRule(style) {
-  const slug = style && style.slug;
+// the style's rule for concrete objects (anti-abstract): where things happen and what they are made of. domain (domain.cjs
+// detectDomain): outside the economy, Doodle Cerita's examples come from the title's own world, never the village shop
+function objectRule(style, domain) {
+  const slug = style && style.slug, econ = !domain || domain.economy;
   if (slug === 'kafekita-flat') return 'benda nyata atau aksi tangan di meja (aturan anti-abstrak KafeKita Flat, mis. timbangan, label, toples, layar ponsel; bukan teks atau daftar melayang)';
-  if (slug === 'doodle-cerita') return 'benda nyata atau aksi tokoh di desa (aturan anti-abstrak Doodle Cerita, mis. papan harga, karung, uang, gudang, warung; bukan teks atau diagram melayang)';
-  return 'benda nyata atau aksi yang terlihat di layar (aturan anti-abstrak: bukan konsep abstrak atau daftar teks melayang)';
+  if (slug === 'doodle-cerita') return econ ? 'benda nyata atau aksi tokoh di desa (aturan anti-abstrak Doodle Cerita, mis. papan harga, karung, uang, gudang, warung; bukan teks atau diagram melayang)'
+    : `benda nyata atau aksi tokoh di dunia judul ini (aturan anti-abstrak Doodle Cerita, mis. ${domain.objects}; bukan teks atau diagram melayang)`;
+  return `benda nyata atau aksi yang terlihat di layar (aturan anti-abstrak${econ ? '' : `, mis. ${domain.objects}`}: bukan konsep abstrak atau daftar teks melayang)`;
 }
-function topicRubric(genre, style) {
-  const g = isGenre(genre) ? genre : defaultGenre(style), obj = objectRule(style);
-  return TOPIC_PARTS[g].map(p => p.replace('{OBJ}', obj));
+// the twist of a what-if: who gains. In the economy that is money; elsewhere it is whoever (or whatever) is better off
+function twistRule(domain) {
+  return !domain || domain.economy ? 'pihak yang JUSTRU untung' : 'pihak atau sisi yang JUSTRU diuntungkan (lebih baik, lebih bebas, lebih aman; bukan soal uang)';
+}
+function topicRubric(genre, style, domain) {
+  const g = isGenre(genre) ? genre : defaultGenre(style), obj = objectRule(style, domain);
+  return TOPIC_PARTS[g].map(p => p.replace('{OBJ}', obj).replace('{TWIST}', twistRule(domain)));
 }
 const TOPIC_BANS = [
   'Larangan: kalimat pengisi tanpa informasi (mis. "di era modern ini", "tahukah kamu", "semoga bermanfaat", "yuk simak").',
@@ -177,4 +183,4 @@ function scriptRubric(genre) {
   };
 }
 
-module.exports = { GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA, SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };
+module.exports = { GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA, SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, twistRule, scriptRubric, BY_STYLE };

@@ -4,15 +4,24 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const { tier } = require('./brief.cjs');
 const G = require('./genre.cjs');
+const D = require('./domain.cjs');
 const { command, agentEnv } = require('./agent.cjs');
 
 const MODEL = 'sonnet';                                               // cheaper on the Pro quota than the film agent's default
 const TIMEOUT_S = 60;
 
-// the prompt: title, duration, style and genre in; exactly three numbered options out, each carrying the genre's required parts
+// the title's domain for this genre: a marketing film sells something, so it is always the economy; any other genre takes the
+// domain of its title (domain.cjs)
+function topicDomain(title, genre) {
+  if (genre === 'marketing') { const e = D.DOMAINS.find(d => d.id === D.ECONOMY); return { id: e.id, label: e.label, setting: e.setting, objects: e.objects, hits: [], economy: true }; }
+  return D.detectDomain(title);
+}
+
+// the prompt: title, duration, style and genre in; exactly three numbered options out, each carrying the genre's required parts.
+// Step 1 is the title's domain (detected here, given to the model with its setting, its objects and, outside the economy, the ban).
 function topicPrompt({ title, dur, style, genre }) {
   const t = tier(dur), flat = style && style.slug === 'kafekita-flat', doodle = style && style.slug === 'doodle-cerita';
-  const g = G.isGenre(genre) ? genre : G.defaultGenre(style);
+  const g = G.isGenre(genre) ? genre : G.defaultGenre(style), dom = topicDomain(title, g);
   const chars = Math.round(dur * 13);                                 // ~15 characters per second of speech, a little air between lines
   const points = dur <= 30 ? '2 sampai 3' : dur <= 60 ? '3 sampai 4' : dur <= 120 ? '4 sampai 6' : '6 sampai 8';
   const L = [];
@@ -20,16 +29,22 @@ function topicPrompt({ title, dur, style, genre }) {
   L.push('');
   L.push(`Judul film: ${String(title).replace(/\s+/g, ' ').trim()}`);
   L.push(`Durasi: ${dur} detik (tier narasi ${t.name}: ${t.name === 'T1' ? 'narasi di setiap adegan' : t.name === 'T2' ? 'hampir semua adegan bernarasi' : 'boleh ada adegan visual tanpa narasi'}; total narasi sekitar ${chars} karakter, jadi ${points} poin isi saja).`);
-  L.push(`Gaya visual: ${style ? style.name : 'bebas'}${flat ? ' (KafeKita Flat: orang flat-vector di meja kafe, kamera di atas meja)' : doodle ? ' (Doodle Cerita: tokoh doodle berkepala bulat di desa 3D: warung, sawah, jalan kampung, rumah, gudang)' : ''}.`);
+  L.push(`Gaya visual: ${style ? style.name : 'bebas'}${flat ? ' (KafeKita Flat: orang flat-vector di meja kafe, kamera di atas meja)' : doodle ? (dom.economy ? ' (Doodle Cerita: tokoh doodle berkepala bulat di desa 3D: warung, sawah, jalan kampung, rumah, gudang)' : ` (Doodle Cerita: tokoh doodle berkepala bulat dalam dunia 3D; latarnya mengikuti domain judul: ${dom.setting})`) : ''}.`);
   L.push(`Tujuan konten: ${G.labelOf(g)}.`);
   L.push('');
+  L.push(`Tahap 1, deteksi domain (dari judul): domain ${dom.label.toUpperCase()}${dom.hits.length ? ` (kata kunci: ${dom.hits.join(', ')})` : ''}.`);
+  L.push(`Setting yang disarankan: ${dom.setting}. Benda yang cocok: ${dom.objects}. Ambil adegan, benda dan contoh dari dunia ini.`);
+  if (!dom.economy) L.push(`Aturan keras: ${D.BAN_RULE} Domain judul ini bukan EKONOMI.`);
+  if (g === G.WHATIF) L.push(D.STYLE_ONLY);
+  L.push('');
+  L.push('Tahap 2, tulis topiknya.');
   L.push(`Tulis TEPAT 3 opsi brief topik yang berbeda sudut pandangnya. Setiap opsi 3 sampai 5 kalimat padat dan WAJIB memuat isi wajib ${G.labelOf(g)}:`);
-  const parts = [...G.topicRubric(g, style),
-    `benda dan aksi konkret yang harus terlihat (${G.objectRule(style)});`,
+  const parts = [...G.topicRubric(g, style, dom),
+    `benda dan aksi konkret yang harus terlihat (${G.objectRule(style, dom)});`,
     `nada santai (tanpa kata gaul berawalan "ng-" seperti "ngopi"), dan isi yang cukup padat untuk ${dur} detik, tidak lebih.`];
   parts.forEach((p, i) => L.push(`${i + 1}) ${p}`));
   for (const b of G.TOPIC_BANS) L.push(b);
-  if (g === G.WHATIF) L.push('Bagaimana Jika adalah skenario hipotetis: jangan menulis laporan statistik dan jangan mengutip data yang tidak pasti. Penonton ("kamu") adalah tokohnya: jangan menulis tokoh ketiga bernama. Akhiri setiap opsi dengan "Objek: <objek personal penonton>; Twist: <pihak yang justru untung>."');
+  if (g === G.WHATIF) L.push(`Bagaimana Jika adalah skenario hipotetis: jangan menulis laporan statistik dan jangan mengutip data yang tidak pasti. Penonton ("kamu") adalah tokohnya: jangan menulis tokoh ketiga bernama. Akhiri setiap opsi dengan "Objek: <objek personal penonton>; Twist: <pihak yang justru ${dom.economy ? 'untung' : 'diuntungkan'}>."`);
   L.push('');
   L.push('Format jawaban: hanya tiga baris bernomor, tanpa pengantar, tanpa penutup, tanpa judul, tanpa markdown:');
   L.push('1. <opsi pertama>');
@@ -117,4 +132,25 @@ function run(cli, input, { cwd, timeoutS = TIMEOUT_S, base = process.env } = {})
   });
 }
 
-module.exports = { topicPrompt, topicArgs, parseTopics, resultText, run, clean, MODEL, TIMEOUT_S };
+// "Buatkan 3 topik" with the domain rule enforced: one call; when an option uses a banned word (warung, petani, karung, papan
+// harga, dolar) outside the economy, one more call with a correction; whatever still breaks the ban is dropped. Resolves the
+// run() result plus { domain: { id, label, hits }, retried, dropped: [the words of each dropped option] }.
+async function suggest(cli, { title, dur, style, genre }, opts = {}) {
+  const g = G.isGenre(genre) ? genre : G.defaultGenre(style), dom = topicDomain(title, g), prompt = topicPrompt({ title, dur, style, genre: g });
+  const info = { domain: { id: dom.id, label: dom.label, hits: dom.hits }, retried: false, dropped: [] };
+  let r = await run(cli, prompt, opts), secs = r.seconds || 0;
+  let bad = r.options && r.options.length ? D.checkOptions(r.options, dom, title) : [];
+  if (bad.length) {
+    const words = [...new Set(bad.flatMap(b => b.words))];
+    const again = `${prompt}\n\nKoreksi: jawaban sebelumnya memakai kata terlarang untuk domain ${dom.label.toUpperCase()} (${words.join(', ')}) di opsi ${bad.map(b => b.i).join(', ')}. Tulis ulang KETIGA opsi tanpa kata itu, dengan latar ${dom.setting}.`;
+    const r2 = await run(cli, again, opts); secs += r2.seconds || 0; info.retried = true;
+    if (r2.options && r2.options.length) { r = r2; bad = D.checkOptions(r.options, dom, title); }
+  }
+  if (!bad.length) return { ...r, ...info, seconds: Math.round(secs * 10) / 10 };
+  const keep = r.options.filter((_, i) => !bad.some(b => b.i === i + 1));
+  info.dropped = bad.map(b => b.words);
+  return { ...r, ...info, ok: false, options: keep, count: keep.length, seconds: Math.round(secs * 10) / 10,
+    error: `${bad.length} opsi dibuang: memakai ${[...new Set(bad.flatMap(b => b.words))].join(', ')}, padahal domain judulnya ${dom.label}. Coba lagi.` };
+}
+
+module.exports = { topicPrompt, topicDomain, topicArgs, parseTopics, resultText, run, suggest, clean, MODEL, TIMEOUT_S };
