@@ -166,7 +166,7 @@ try {
   const wOpts = await win.getByTestId('w-genre').locator('option').allInnerTexts();
   step('TUJUAN has a fourth option, Bagaimana Jika, now chosen; its hint; the suggestion is gone',
     wOpts.join('|') === 'Marketing & Promosi|Edukasi & Fakta|Storytelling & Hiburan|Bagaimana Jika' && (await win.getByTestId('w-genre').inputValue()) === 'bagaimana-jika'
-    && /pertanyaan "bagaimana jika" ≤ 4 dtk/.test(await win.getByTestId('w-genre-hint').innerText()) && !(await win.getByTestId('w-genre-suggest').count()), wOpts.join(' | '));
+    && /ajakan "Bayangkan kamu …" ≤ 4 dtk/.test(await win.getByTestId('w-genre-hint').innerText()) && !(await win.getByTestId('w-genre-suggest').count()), wOpts.join(' | '));
   step('optional fields Karakter, Objek personal, Twist; web research off by default; no marketing fields',
     await win.getByTestId('w-character').isVisible() && await win.getByTestId('w-object').isVisible() && await win.getByTestId('w-twist').isVisible()
     && !(await win.getByTestId('w-research').isChecked()) && !(await win.getByTestId('w-product').count()));
@@ -183,10 +183,15 @@ try {
   step('CTA (the default sentence as placeholder) and Nama channel fields',
     (await win.getByTestId('w-whatif-cta').getAttribute('placeholder')) === 'Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.' && await win.getByTestId('w-channel').isVisible() && (await SC.inputValue()) === 'KEJUTAN');
   await win.getByTestId('w-channel').fill('AnimasiKita');
-  await win.getByTestId('w-topic').fill('Apa yang terasa di warung desa kalau kurs melonjak: belanja kedelai, harga-harga impor, dan siapa yang justru untung.');
+  await win.getByTestId('w-topic').fill('Kamu bangun dan kurs melonjak: apa yang terasa di HP-mu, di warung, dan siapa yang justru untung.');
   await win.getByTestId('w-dur').selectOption('60');
-  await win.getByTestId('w-character').fill('Bu Tuti');
-  await win.getByTestId('w-object').fill('kedelai');
+  // Karakter: empty by default, so the viewer is the protagonist; the hint (and the tooltip) says so
+  const CTIP = 'Kosongkan agar penonton jadi tokoh utama. Isi hanya kalau butuh karakter pendukung.';
+  step('Karakter: empty by default, with the tooltip "Kosongkan agar penonton jadi tokoh utama …" (title and hint)',
+    (await win.getByTestId('w-character').inputValue()) === '' && (await win.getByTestId('w-character').getAttribute('title')) === CTIP
+    && (await win.getByTestId('w-character-hint').innerText()) === CTIP && /penonton jadi tokoh utama/.test(await win.getByTestId('w-character').getAttribute('placeholder')),
+    await win.getByTestId('w-character-hint').innerText());
+  await win.getByTestId('w-object').fill('HP');
   await win.getByTestId('w-twist').fill('petani kopi yang menjual ke luar negeri justru untung');
   await win.screenshot({ path: path.join(out, '7-wizard-whatif.png') });
   await win.getByTestId('w-create').click();
@@ -202,19 +207,18 @@ try {
   step('beats.json: Bagaimana Jika, 60 s, hook 0–4 … penutup 46–55, cta 55–60, the scenario, character, object, twist, the default CTA, the channel, research off',
     wbeats.genre === 'bagaimana-jika' && wbeats.dur === 60 && wbeats.beats.map(b => `${b.id} ${b.t.join('-')}`).join(', ') === 'hook 0-4, skenario 4-14, eskalasi 14-25, twist 25-36, insight 36-46, penutup 46-55, cta 55-60'
     && wbeats.scenario === 'KEJUTAN' && wbeats.cta === 'Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.' && wbeats.channel === 'AnimasiKita'
-    && wbeats.character === 'Bu Tuti' && wbeats.object === 'kedelai' && /petani kopi/.test(wbeats.twist) && wbeats.research === false, wbeats.beats.map(b => `${b.id} ${b.t.join('–')} ${b.emo}`).join(', '));
+    && wbeats.character === '' && wbeats.object === 'HP' && /petani kopi/.test(wbeats.twist) && wbeats.research === false, wbeats.beats.map(b => `${b.id} ${b.t.join('–')} ${b.emo}`).join(', '));
   const wbrief = fs.readFileSync(path.join(root, 'films', WSLUG, 'brief.txt'), 'utf8');
   fs.writeFileSync(path.join(out, 'brief-whatif.txt'), wbrief);
   step('the brief: the what-if rubric, the golden example, no web research, FACTS.md types, the engine helpers',
-    ['## Script rubric: Bagaimana Jika', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', '"Bu Tuti" (use exactly this name)', '| Angka | Jenis |', 'No film shows a CONTOH label or stamp on screen', 'makePriceMontage',
+    ['## Script rubric: Bagaimana Jika', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', '- Protagonist: the viewer, "kamu"', '- Supporting character: none: do not invent a named third character', 'Bayangkan kamu …', 'pov_kamu', '| Angka | Jenis |', 'No film shows a CONTOH label or stamp on screen', 'makePriceMontage',
       '- Kind of scenario (beats.json "scenario"): KEJUTAN', 'spoken word for word): "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."', 'Channel name on the end card: "AnimasiKita"', 'makeEndCard', 'never copy their phrases'].every(x => wbrief.includes(x)));
   await win.screenshot({ path: path.join(out, '7b-wizard-whatif-done.png') });
 
-  // the golden example's script in this film (its own hook: the example's own phrase would be a "hook monoton"), first without the CTA
+  // the golden example's script in this film, first without the CTA
   await win.getByTestId('w-open-film').click();
   await win.getByTestId('run').waitFor({ timeout: 10000 });
   const golden = JSON.parse(fs.readFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'lines.json'), 'utf8'));
-  golden[0] = { ...golden[0], text: 'Bagaimana jika tiba-tiba, satu dolar jadi dua puluh ribu?' };
   fs.copyFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'FACTS.md'), path.join(root, 'films', WSLUG, 'FACTS.md'));
   fs.writeFileSync(path.join(root, 'films', WSLUG, 'lines.json'), JSON.stringify(golden.filter(l => l.beat !== 'cta')));
   await win.getByTestId('run').click();
@@ -230,10 +234,11 @@ try {
   const glog = await win.getByTestId('log').innerText();
   step('the same script with the CTA: lint PASS, the build runs and exits 0', glog.includes('[studio] script lint: PASS') && /^exit 0\b/.test(await win.getByTestId('exit-code').innerText()), (glog.match(/\[studio\] script lint: .*/) || [''])[0]);
   await win.getByTestId('script-cta').waitFor({ timeout: 30000 });
-  step('the report lists the what-if checks (tokoh, twist, ilustrasi, fakta, framing, cta PASS)',
+  step('the report lists the what-if checks (tokoh, twist, ilustrasi, fakta, framing, cta and the five point-of-view checks PASS)',
     (await win.getByTestId('script-tokoh').innerText()) === 'tokoh PASS' && (await win.getByTestId('script-twist').innerText()) === 'twist PASS'
     && (await win.getByTestId('script-ilustrasi').innerText()) === 'ilustrasi PASS' && (await win.getByTestId('script-fakta').innerText()) === 'fakta PASS'
-    && (await win.getByTestId('script-framing').innerText()) === 'framing PASS' && (await win.getByTestId('script-cta').innerText()) === 'cta PASS', await win.getByTestId('script-report').innerText());
+    && (await win.getByTestId('script-framing').innerText()) === 'framing PASS' && (await win.getByTestId('script-cta').innerText()) === 'cta PASS'
+    && (await Promise.all(['pov_kamu', 'hook_imajinatif', 'sensory', 'dramatis', 'penutup_tanya'].map(async id => (await win.getByTestId(`script-${id}`).innerText()) === `${id} PASS`))).every(Boolean), await win.getByTestId('script-report').innerText());
   await win.screenshot({ path: path.join(out, '7c-whatif-cta-pass.png') });
 
   // the first what-if film's script (46cfb5f), as Bagaimana Jika: FAIL, the build does not run
@@ -244,8 +249,8 @@ try {
     await win.getByTestId('log').filter({ hasText: 'SCRIPT FAIL' }).waitFor({ timeout: 15000 });
     const flog = await win.getByTestId('log').innerText();
     fs.writeFileSync(path.join(out, 'whatif-gate.log'), flog);
-    step('the dollar film\'s script: SCRIPT FAIL stops the build (twist missing, the character never named, no penutup, 4 external facts)',
-      /build tidak dijalankan/.test(flog) && /twist: twist hilang/.test(flog) && flog.includes('tokoh: "Bu Tuti" (beats.json) tidak disebut') && /penutup: tidak ada baris beat "penutup"/.test(flog) && /fakta: 4 fakta eksternal/.test(flog) && !(await win.getByTestId('stop').count()), flog.slice(0, 240));
+    step('the dollar film\'s script: SCRIPT FAIL stops the build (twist missing, no penutup, 4 external facts; no protagonist and no "kamu" only warn)',
+      /build tidak dijalankan/.test(flog) && /twist: twist hilang/.test(flog) && /penutup: tidak ada baris beat "penutup"/.test(flog) && /fakta: 4 fakta eksternal/.test(flog) && !(await win.getByTestId('stop').count()), flog.slice(0, 240));
     await win.getByTestId('t-script').uncheck();
     await win.getByTestId('run').click();
     await win.getByTestId('log').filter({ hasText: 'script lint: FAIL (SCRIPT_STRICT=0' }).waitFor({ timeout: 15000 });
@@ -254,7 +259,8 @@ try {
     step('SCRIPT_STRICT off: the dollar script is reported FAIL and the build runs', xlog.includes('[studio] script lint: FAIL (SCRIPT_STRICT=0') && /^exit 0\b/.test(xcode), `${xcode} | ${(xlog.match(/\[studio\] script lint: .*/) || [''])[0]}`);
     await win.getByTestId('script-twist').filter({ hasText: 'FAIL' }).waitFor({ timeout: 30000 });
     const rep = async id => win.getByTestId(`script-${id}`).innerText();
-    step('the report: twist FAIL, penutup FAIL, tanya WARN, ilustrasi PASS (no CONTOH label needed)', (await rep('twist')) === 'twist FAIL' && (await rep('penutup')) === 'penutup FAIL' && (await rep('tanya')) === 'tanya WARN' && (await rep('ilustrasi')) === 'ilustrasi PASS', await win.getByTestId('script-report').innerText());
+    step('the report: twist FAIL, penutup FAIL, tanya WARN, ilustrasi PASS (no CONTOH label needed), tokoh, pov_kamu and hook_imajinatif WARN', (await rep('twist')) === 'twist FAIL' && (await rep('penutup')) === 'penutup FAIL' && (await rep('tanya')) === 'tanya WARN' && (await rep('ilustrasi')) === 'ilustrasi PASS'
+      && (await rep('tokoh')) === 'tokoh WARN' && (await rep('pov_kamu')) === 'pov_kamu WARN' && (await rep('hook_imajinatif')) === 'hook_imajinatif WARN', await win.getByTestId('script-report').innerText());
     await win.screenshot({ path: path.join(out, '8-whatif-lint-fail.png') });
     await win.getByTestId('t-script').check();
   } else step('the dollar film (46cfb5f) is not in this clone: its gate step skipped', true);

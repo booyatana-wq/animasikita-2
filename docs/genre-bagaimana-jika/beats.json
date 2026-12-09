@@ -8,8 +8,8 @@
   {
    "id": "hook",
    "fn": "hook",
-   "label": "Hook: pertanyaan imajinatif",
-   "hint": "\"Bagaimana jika …?\" atau \"Bayangkan …\", diucapkan di baris pertama, paling lama 4 detik",
+   "label": "Hook: ajakan berimajinasi",
+   "hint": "diawali \"Bayangkan kamu …\", \"Coba bayangkan …\", \"Kalau kamu …\" atau \"Andaikan …\" (bukan pernyataan), diucapkan di baris pertama, paling lama 4 detik",
    "t": [
     0,
     4
@@ -22,7 +22,7 @@
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "tokoh bernama di dunianya, dengan satu objek personal; angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "kamu (penonton) sebagai tokoh di dunianya, dengan satu objek personal dan satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     4,
     14
@@ -48,7 +48,7 @@
    "id": "twist",
    "fn": "twist",
    "label": "Twist",
-   "hint": "pihak yang justru untung, sebagai kontras (\"Tapi …\"), bukan fakta tambahan (split-screen kontras)",
+   "hint": "pihak yang justru untung, sebagai kontras dramatis (\"Eh, tunggu …\", \"Tapi …\"), bukan fakta tambahan (split-screen kontras)",
    "t": [
     25,
     36
@@ -73,8 +73,8 @@
   {
    "id": "penutup",
    "fn": "penutup",
-   "label": "Penutup: objek",
-   "hint": "objek personal kembali + \"contoh, bukan ramalan\" diucapkan (tanpa label layar)",
+   "label": "Penutup: objek + pertanyaan",
+   "hint": "objek personal kembali + \"contoh, bukan ramalan\" diucapkan (tanpa label layar) + satu pertanyaan langsung ke penonton (\"…?\")",
    "t": [
     46,
     55
@@ -98,8 +98,8 @@
   }
  ],
  "scenario": "KEJUTAN",
- "character": "Bu Tuti",
- "object": "kedelai",
+ "character": "",
+ "object": "HP",
  "twist": "petani kopi yang menjual ke luar negeri justru untung",
  "cta": "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.",
  "channel": "AnimasiKita",

@@ -2,21 +2,21 @@
  {
   "id": "dolar",
   "scenario": "KEJUTAN",
-  "text": "Bagaimana jika besok pagi, satu dolar jadi dua puluh ribu rupiah?"
+  "text": "Bayangkan kamu bangun pagi ini, cek HP, dan kurs sudah berubah jadi 20 ribu rupiah."
  },
  {
   "id": "terbang",
   "scenario": "KEMAMPUAN",
-  "text": "Bagaimana jika kamu bisa terbang seperti burung?"
+  "text": "Coba bayangkan mulai detik ini, kamu bisa terbang tanpa pesawat."
  },
  {
   "id": "dinosaurus",
   "scenario": "SEJARAH_ALTERNATIF",
-  "text": "Bagaimana jika asteroid itu meleset, dan dinosaurus masih ada?"
+  "text": "Kalau kamu hidup 65 juta tahun lalu, dan asteroid itu meleset..."
  },
  {
   "id": "semut",
   "scenario": "SKALA",
-  "text": "Bagaimana jika semut sebesar kucing?"
+  "text": "Andaikan semut di dapurmu sebesar kucing, apa yang akan kamu lakukan?"
  }
 ]

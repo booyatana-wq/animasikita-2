@@ -19,14 +19,15 @@ const looksWhatIf = title => WHATIF_TITLE.test(String(title || ''));
 // Bagaimana Jika: the kind of scenario. The hook's signature stays ("Bagaimana jika …?"); its framing follows the kind. Per kind:
 // title: words in a title that suggest it (the wizard's suggestion; tried in SUGGEST order, else KEJUTAN); marks: framing phrases
 // the hook must use one of (lower case, words as the lint's norm() writes them: "tiba-tiba" is "tiba tiba"); for KEMAMPUAN a personal
-// word (kamu, kita …) and an ability word (bisa, mampu …) both; jump: whether a jump in time ("besok pagi", "tiba-tiba") is allowed.
+// word (kamu, kita …) and an ability word (bisa, mampu …) both; jump: whether a jump in time ("besok pagi", "tiba-tiba") is allowed;
+// onset: a time phrase right after "mulai" ("mulai detik ini kamu bisa …") is when the ability starts, not a jump in the world's time.
 const TIME_JUMP = ['besok pagi', 'besok', 'tiba tiba', 'mendadak', 'suatu pagi', 'suatu hari', 'pagi ini', 'malam ini', 'minggu depan', 'bulan depan', 'tahun depan',
   'mulai hari ini', 'mulai besok', 'dalam semalam', 'semalam', 'sekarang juga', 'detik ini'];
 const SCENARIOS = [
   { id: 'KEJUTAN', label: 'Kejutan', hint: 'perubahan mendadak di dunia sekarang; boleh lompat waktu ("besok pagi", "tiba-tiba")', jump: true,
     title: /(?:menjadi|jadi|naik|turun|tiba-tiba|besok|mendadak|berubah|diganti|dilarang|gratis|wajib)/i,
     marks: [...TIME_JUMP, 'jadi', 'menjadi', 'berubah', 'naik', 'turun', 'diganti', 'dilarang', 'gratis', 'wajib'] },
-  { id: 'KEMAMPUAN', label: 'Kemampuan', hint: 'kamu (atau kita) bisa sesuatu yang mustahil; framing personal, tanpa lompat waktu', jump: false,
+  { id: 'KEMAMPUAN', label: 'Kemampuan', hint: 'kamu (atau kita) bisa sesuatu yang mustahil; framing personal, tanpa lompat waktu ("mulai detik ini" boleh: awal kemampuan)', jump: false, onset: true,
     title: /\b(?:bisa|mampu|dapat|punya kekuatan|kekuatan super|tidak perlu|tak perlu)\b/i,
     personal: ['kamu', 'kita', 'aku', 'kalian', 'anda', 'kau'], marks: ['bisa', 'mampu', 'dapat', 'punya', 'tidak perlu', 'tak perlu'] },
   { id: 'SEJARAH_ALTERNATIF', label: 'Sejarah alternatif', hint: 'masa lalu yang berbeda (kontrafaktual); dilarang frasa lompat waktu', jump: false,
@@ -97,13 +98,14 @@ const TOPIC_PARTS = {
     'penutup yang memuaskan, dengan momen yang terlihat sebagai {OBJ};',
   ],
   'bagaimana-jika': [
-    'hook: satu pertanyaan imajinatif, "Bagaimana jika …?" atau "Bayangkan …", ditulis persis seperti yang akan diucapkan (paling lama 4 detik);',
-    'skenario: satu tokoh bernama (mis. "Bu Tuti", pemilik warung) di dunianya, dengan satu objek personal miliknya yang nanti kembali di penutup;',
+    'hook: ajakan berimajinasi yang menjadikan penonton tokohnya, diawali "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" atau "Andaikan …", ditulis persis seperti yang akan diucapkan (paling lama 4 detik);',
+    'skenario: penonton ("kamu") adalah tokoh utamanya, di dunianya sendiri, dengan satu objek personal miliknya (mis. HP-mu) yang nanti kembali di penutup; tanpa tokoh ketiga bernama (mis. "Bu Tuti") kecuali diminta;',
     'eskalasi: montage 3 dampak yang makin luas, masing-masing terlihat sebagai {OBJ};',
     'twist: pihak yang JUSTRU untung, ditulis sebagai kontras ("Tapi …"), bukan fakta tambahan;',
     'insight: satu kalimat yang bisa dikutip, paling banyak 14 kata;',
-    'penutup: objek personal tadi kembali, dengan pernyataan bahwa ini contoh, bukan ramalan; lalu ajakan follow/subscribe (CTA) sebagai baris terakhir;',
-    'pertanyaan pembuka mengikuti jenis skenario: KEJUTAN boleh lompat waktu ("besok pagi"), KEMAMPUAN personal ("kamu bisa …"), SEJARAH_ALTERNATIF masa lalu yang berbeda (tanpa "besok"), SKALA perbandingan ukuran, HILANG_ADA sesuatu lenyap;',
+    'penutup: objek personal tadi kembali, dengan pernyataan bahwa ini contoh, bukan ramalan, dan satu pertanyaan langsung ke penonton ("kamu ada di pihak mana?"); lalu ajakan follow/subscribe (CTA) sebagai baris terakhir;',
+    'nada santai, dramatis, sedikit imajinatif (sains populer yang bercerita): narator bicara ke "kamu", dengan momen indrawi ("kamu lihat", "kamu rasakan") dan satu belokan dramatis ("Eh, tunggu …");',
+    'pertanyaan pembuka mengikuti jenis skenario: KEJUTAN boleh lompat waktu ("besok pagi"), KEMAMPUAN personal ("kamu bisa …"; "mulai detik ini" boleh), SEJARAH_ALTERNATIF masa lalu yang berbeda (tanpa "besok"), SKALA perbandingan ukuran, HILANG_ADA sesuatu lenyap;',
     'angka hanya ilustrasi bulat (dicatat di FACTS.md, tanpa label di layar); paling banyak 2 fakta eksternal, masing-masing dengan sumber; jangan mengarang data dan jangan jadi laporan statistik;',
   ],
 };
@@ -147,12 +149,14 @@ const SCRIPT_RUBRIC = {
     'A satisfying ending, landing on a visible moment.',
   ],
   'bagaimana-jika': [
-    'Hook (0–4 s): an imaginative question in the first line, starting "Bagaimana jika …?" or "Bayangkan …". Imagination, not a statistic. The signature stays; the framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
-    'Scenario: one named character (e.g. "Bu Tuti", who runs a warung) in their world, with one personal object of theirs. The name is said or shown (lines.json "screen") in at least two lines, and the character stays the same person (same look, same name) all film long.',
+    'Point of view: the narrator invites the viewer in as the protagonist ("kamu"), never tells about a third person. Say "kamu" in at least two lines. No named third character ("Bu Tuti", "Pak Darto" or any other name) unless the wizard gave one (beats.json "character"); then that name is said or shown in at least two lines and stays the same person all film long.',
+    'Tone: relaxed, dramatic, a little imaginative, like a popular-science story told in Indonesian: at least one sensory moment ("kamu lihat", "kamu dengar", "kamu rasakan", "kamu cek", "kamu buka", "kamu pegang") and one dramatic turn ("Eh, tunggu", "Tapi coba tebak", "Anehnya").',
+    'Hook (0–4 s): an invitation to imagine in the first line, starting "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" or "Andaikan …"; not a statement and not a statistic. The framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
+    'Scenario: you (the viewer) in your own world, with one personal object of yours (e.g. your phone) that comes back in the closing.',
     'Escalation: a montage of three consequences, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
     'Twist: the side that gains instead, told as a contrast ("Tapi …", "Justru …"; the split-screen helper, makeSplit), never one more fact or number.',
     'Insight: one quotable sentence of at most 14 words; mark its line "quote": true.',
-    'Closing (penutup): the personal object comes back, and the film says it is an example, not a forecast ("contoh, bukan ramalan"), said in the narration: no label on screen.',
+    'Closing (penutup): the personal object comes back, the film says it is an example, not a forecast ("contoh, bukan ramalan", in the narration: no label on screen), and it asks the viewer one direct question (a line ending in "?").',
     'CTA (the last beat, the last 5 s): the call to follow, spoken word for word as beats.json "cta" says, over the end card.',
     'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → warm (closing) → inviting (CTA), as in beats.json "emo".',
     'Numbers are illustrations, not research: every illustrative number has a FACTS.md row of type "ilustrasi" (an internal record); nothing on screen labels it CONTOH. At most 2 external facts (type "fakta"), each with its source.',

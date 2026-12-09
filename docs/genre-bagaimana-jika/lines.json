@@ -2,70 +2,56 @@
  {
   "id": "v1",
   "beat": "hook",
-  "text": "Bagaimana jika besok pagi, satu dolar jadi dua puluh ribu rupiah?",
-  "screen": [
-   "US$1 = Rp20.000"
-  ]
+  "text": "Bayangkan kamu bangun, cek HP, dan satu dolar jadi dua puluh ribu."
  },
  {
   "id": "v2",
   "beat": "skenario",
-  "text": "Bu Tuti buka warung. Kemarin, seratus ribu cukup buat belanja kedelai seminggu.",
-  "screen": [
-   "WARUNG BU TUTI"
-  ]
+  "text": "Kamu buka aplikasi belanja. Barang yang kemarin kamu simpan di keranjang? Semuanya naik."
  },
  {
   "id": "v3",
   "beat": "skenario",
-  "text": "Hari ini, uang yang sama cuma dapat lima karung. Bukan tujuh."
+  "text": "Kamu lihat sekali lagi. Bukan salah baca."
  },
  {
   "id": "v4",
   "beat": "eskalasi",
-  "text": "Dan bukan cuma kedelai. Bensin naik. Obat naik. Sparepart motor naik."
+  "text": "Lalu kamu ke warung. Tempe makin tipis, karena kedelainya impor."
  },
  {
   "id": "v5",
   "beat": "eskalasi",
-  "text": "Semua yang datang dari luar negeri, harganya ikut naik."
+  "text": "Bensin naik. Obat naik. Bahkan casing HP yang mau kamu beli ikut naik."
  },
  {
   "id": "v6",
   "beat": "twist",
-  "text": "Tapi ada yang tersenyum. Petani kopi yang jual ke luar negeri."
+  "text": "Eh, tunggu. Di kebun kopi, ada yang justru tersenyum."
  },
  {
   "id": "v7",
   "beat": "twist",
-  "text": "Tiap dolar yang masuk, sekarang jadi lebih banyak rupiah."
+  "text": "Petani yang menjual ke luar negeri dibayar dolar, dan tiap dolar kini jadi lebih banyak rupiah."
  },
  {
   "id": "v8",
   "beat": "insight",
-  "text": "Jadi dolar naik bukan cuma angka di layar."
+  "text": "Dolar yang sama bikin sebagian orang cemas, dan sebagian lain tersenyum.",
+  "quote": true
  },
  {
   "id": "v9",
-  "beat": "insight",
-  "text": "Yang rugi: yang beli barang impor. Yang untung: yang jual ke luar negeri.",
-  "quote": true
+  "beat": "penutup",
+  "text": "Kamu taruh lagi HP-mu. Ini contoh, bukan ramalan."
  },
  {
   "id": "v10",
   "beat": "penutup",
-  "text": "Dan yang paling terasa? Tempe di piringmu.",
-  "screen": [
-   "WARUNG BU TUTI"
-  ]
+  "text": "Tapi kalau besok kurs benar-benar naik, kamu ada di pihak mana?"
  },
  {
   "id": "v11",
-  "beat": "penutup",
-  "text": "Ini contoh, bukan ramalan: kedelainya impor, jadi kurs terasa sampai ke meja makan."
- },
- {
-  "id": "v12",
   "beat": "cta",
   "text": "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe.",
   "screen": [

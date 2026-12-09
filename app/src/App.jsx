@@ -81,11 +81,13 @@ function Report({ r, busy }) {
 
 
 // what the topic options and the script must contain for each TUJUAN KONTEN (the full rubric is in electron/lib/genre.cjs)
+// Bagaimana Jika: the viewer ("kamu") is the protagonist; a named character only on request
+const CHARACTER_TIP = 'Kosongkan agar penonton jadi tokoh utama. Isi hanya kalau butuh karakter pendukung.';
 const GENRE_HINT = {
   marketing: 'masalah nyata → produk (nama wajib) → 2 bukti konkret → CTA persis',
   edukasi: 'hook ≤ 3 dtk → 2–3 fakta + sumber → mekanisme lewat benda → takeaway → penutup',
   cerita: 'tokoh + tujuan → konflik → twist/resolusi · emosi naik-turun · pesan tersirat',
-  'bagaimana-jika': 'pertanyaan "bagaimana jika" ≤ 4 dtk → tokoh bernama + objek → 3 dampak → twist (yang justru untung) → insight ≤ 14 kata → objek kembali + "contoh, bukan ramalan" → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
+  'bagaimana-jika': 'ajakan "Bayangkan kamu …" ≤ 4 dtk → kamu (penonton) + objekmu → 3 dampak → "Eh, tunggu": twist (yang justru untung) → insight ≤ 14 kata → objek kembali + "contoh, bukan ramalan" + pertanyaan ke kamu → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
 };
 const WHATIF = 'bagaimana-jika';
 const DUR_LABEL = d => (d >= 120 ? `${d / 60} menit` : `${d} dtk`);
@@ -177,7 +179,8 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
               {(meta?.scenarios || []).map(x => <option key={x.id} value={x.id}>{x.id}</option>)}</select>
             <span className="muted small" data-testid="w-scenario-hint">{scenarioInfo ? `${scenarioInfo.hint}${!f.scenario ? ' · disarankan dari judul' : ''}` : ''}</span></label>
           <div className="row3">
-            <label className="field"><span className="k">Karakter</span><input value={f.character} onChange={set('character')} disabled={locked} maxLength={40} placeholder="mis. Bu Tuti (kosong: agent memilih)" data-testid="w-character" /></label>
+            <label className="field" title={CHARACTER_TIP}><span className="k">Karakter</span><input value={f.character} onChange={set('character')} disabled={locked} maxLength={40} placeholder="kosong: penonton jadi tokoh utama" title={CHARACTER_TIP} data-testid="w-character" />
+              <span className="muted small" data-testid="w-character-hint">{CHARACTER_TIP}</span></label>
             <label className="field"><span className="k">Objek personal</span><input value={f.object} onChange={set('object')} disabled={locked} maxLength={40} placeholder="mis. kedelai (kembali di penutup)" data-testid="w-object" /></label>
           </div>
           <label className="field"><span className="k">Twist</span><input value={f.twist} onChange={set('twist')} disabled={locked} maxLength={200} placeholder="pihak yang justru untung, mis. petani kopi yang menjual ke luar negeri" data-testid="w-twist" /></label>
