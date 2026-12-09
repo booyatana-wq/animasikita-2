@@ -206,7 +206,7 @@ try {
   const wbrief = fs.readFileSync(path.join(root, 'films', WSLUG, 'brief.txt'), 'utf8');
   fs.writeFileSync(path.join(out, 'brief-whatif.txt'), wbrief);
   step('the brief: the what-if rubric, the golden example, no web research, FACTS.md types, the engine helpers',
-    ['## Script rubric: Bagaimana Jika', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', '"Bu Tuti" (use exactly this name)', '| Angka | Jenis |', '"contoh": true', 'makePriceMontage',
+    ['## Script rubric: Bagaimana Jika', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', '"Bu Tuti" (use exactly this name)', '| Angka | Jenis |', 'No film shows a CONTOH label or stamp on screen', 'makePriceMontage',
       '- Kind of scenario (beats.json "scenario"): KEJUTAN', 'spoken word for word): "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."', 'Channel name on the end card: "AnimasiKita"', 'makeEndCard', 'never copy their phrases'].every(x => wbrief.includes(x)));
   await win.screenshot({ path: path.join(out, '7b-wizard-whatif-done.png') });
 
@@ -244,8 +244,8 @@ try {
     await win.getByTestId('log').filter({ hasText: 'SCRIPT FAIL' }).waitFor({ timeout: 15000 });
     const flog = await win.getByTestId('log').innerText();
     fs.writeFileSync(path.join(out, 'whatif-gate.log'), flog);
-    step('the dollar film\'s script: SCRIPT FAIL stops the build (twist missing, the character never named, illustration without CONTOH, 4 external facts)',
-      /build tidak dijalankan/.test(flog) && /twist: twist hilang/.test(flog) && flog.includes('tokoh: "Bu Tuti" (beats.json) tidak disebut') && /ilustrasi: v1: 1 \(ilustrasi\) tanpa label CONTOH/.test(flog) && /fakta: 4 fakta eksternal/.test(flog) && !(await win.getByTestId('stop').count()), flog.slice(0, 240));
+    step('the dollar film\'s script: SCRIPT FAIL stops the build (twist missing, the character never named, no penutup, 4 external facts)',
+      /build tidak dijalankan/.test(flog) && /twist: twist hilang/.test(flog) && flog.includes('tokoh: "Bu Tuti" (beats.json) tidak disebut') && /penutup: tidak ada baris beat "penutup"/.test(flog) && /fakta: 4 fakta eksternal/.test(flog) && !(await win.getByTestId('stop').count()), flog.slice(0, 240));
     await win.getByTestId('t-script').uncheck();
     await win.getByTestId('run').click();
     await win.getByTestId('log').filter({ hasText: 'script lint: FAIL (SCRIPT_STRICT=0' }).waitFor({ timeout: 15000 });
@@ -253,7 +253,8 @@ try {
     const xlog = await win.getByTestId('log').innerText(), xcode = await win.getByTestId('exit-code').innerText();
     step('SCRIPT_STRICT off: the dollar script is reported FAIL and the build runs', xlog.includes('[studio] script lint: FAIL (SCRIPT_STRICT=0') && /^exit 0\b/.test(xcode), `${xcode} | ${(xlog.match(/\[studio\] script lint: .*/) || [''])[0]}`);
     await win.getByTestId('script-twist').filter({ hasText: 'FAIL' }).waitFor({ timeout: 30000 });
-    step('the report: twist FAIL, ilustrasi FAIL, tanya WARN', (await win.getByTestId('script-ilustrasi').innerText()) === 'ilustrasi FAIL' && (await win.getByTestId('script-tanya').innerText()) === 'tanya WARN', await win.getByTestId('script-report').innerText());
+    const rep = async id => win.getByTestId(`script-${id}`).innerText();
+    step('the report: twist FAIL, penutup FAIL, tanya WARN, ilustrasi PASS (no CONTOH label needed)', (await rep('twist')) === 'twist FAIL' && (await rep('penutup')) === 'penutup FAIL' && (await rep('tanya')) === 'tanya WARN' && (await rep('ilustrasi')) === 'ilustrasi PASS', await win.getByTestId('script-report').innerText());
     await win.screenshot({ path: path.join(out, '8-whatif-lint-fail.png') });
     await win.getByTestId('t-script').check();
   } else step('the dollar film (46cfb5f) is not in this clone: its gate step skipped', true);

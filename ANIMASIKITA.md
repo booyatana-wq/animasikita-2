@@ -319,7 +319,7 @@ Dropdown **TUJUAN** menentukan isi wajib, dua kali: di prompt **Buatkan 3 topik*
 | **Marketing & Promosi** | masalah nyata → produk sebagai solusi (**nama produk wajib**, tidak mengarang merek) → 2 fitur/bukti konkret, masing-masing berupa benda/aksi → **CTA persis** |
 | **Edukasi & Fakta** | **hook ≤ 3 dtk** (fakta mengejutkan atau pertanyaan) → **2–3 fakta terverifikasi** (angka + sumber kredibel; "perlu dicek" bila ragu) → mekanisme sebab-akibat lewat **analogi benda** → **satu takeaway** yang mudah diingat → penutup yang mengikat fakta, bukan basa-basi |
 | **Storytelling & Hiburan** | tokoh (nama, satu sifat) + tujuan → konflik → twist/resolusi → emosi naik-turun → pesan tersirat → penutup yang memuaskan |
-| **Bagaimana Jika** | **pertanyaan imajinatif ≤ 4 dtk** ("Bagaimana jika …?" / "Bayangkan …") → skenario dengan **tokoh bernama** dan **objek personal** → eskalasi: montage **3 dampak** → **twist**: pihak yang justru untung, sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **"contoh, bukan ramalan"** → **CTA** follow/subscribe yang diucapkan persis di 5 dtk terakhir. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi berlabel **CONTOH**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
+| **Bagaimana Jika** | **pertanyaan imajinatif ≤ 4 dtk** ("Bagaimana jika …?" / "Bayangkan …") → skenario dengan **tokoh bernama** dan **objek personal** → eskalasi: montage **3 dampak** → **twist**: pihak yang justru untung, sebagai kontras → **insight ≤ 14 kata** → penutup: objek kembali + **"contoh, bukan ramalan"** → **CTA** follow/subscribe yang diucapkan persis di 5 dtk terakhir. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi bulat, dicatat di `FACTS.md`, **tanpa label di layar** (penutup mengucapkan "contoh, bukan ramalan"); paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
 
 Untuk semua tujuan:
 
@@ -327,7 +327,7 @@ Untuk semua tujuan:
 - **dilarang** kalimat pengisi tanpa informasi;
 - setiap baris narasi menambah informasi atau menggerakkan cerita;
 - hook jatuh di 3 detik pertama;
-- **setiap angka** yang diucapkan atau tampil wajib tercatat di `FACTS.md` beserta sumbernya (harga ilustratif diberi label "contoh");
+- **setiap angka** yang diucapkan atau tampil wajib tercatat di `FACTS.md` beserta sumbernya (harga ilustratif dicatat sebagai `ilustrasi`); **tidak ada label atau stempel "CONTOH" di layar, di film apa pun**;
 - sebelum membuat suara, agent menulis tabel **"Baris → fungsi"** di `TREATMENT.md`: satu baris per kalimat di `lines.json` dengan fungsinya (hook / fakta / mekanisme / takeaway / penutup, problem / produk / bukti / CTA, atau beat cerita) dan apa yang ditambahkannya. Ini self-check terhadap rubrik; naskah diperbaiki dulu, baru suara dibuat.
 
 **Rubrik ini melengkapi, bukan menggantikan, pemeriksa yang sudah ada.** Coverage narasi (`narration_coverage.py`, tier T1/T2/T3), `readcheck.mjs` dan ASR (`asr_check.py`) tetap wajib lulus. Rubrik menjaga *isi* naskah; pemeriksa menjaga *waktu, keterbacaan dan ucapan*.
@@ -348,14 +348,12 @@ Untuk semua tujuan:
 
   Hook contoh di `CONTOH.md` dan `hooks.json` hanya contoh struktur; frasanya tidak boleh disalin.
 - **Tanpa riset web:** agent dijalankan dengan `curl`, `wget`, `Invoke-WebRequest` dan sejenisnya diblokir (`agent.cjs`, `NO_WEB`); WebFetch dan WebSearch memang sudah diblokir untuk semua film. Riset diizinkan hanya lewat centang wizard atau `WHATIF_RESEARCH=1` di lingkungan Render Studio, dan aturan ini ikut saat **Lanjutkan agent**.
-- **FACTS.md** memakai kolom **Jenis**: `ilustrasi` (diberi label layar CONTOH) atau `fakta` (wajib bersumber, paling banyak 2).
-- **lines.json** punya field tambahan: `"contoh": true` untuk baris yang mengucapkan angka ilustrasi, `"screen"` untuk teks di layar yang dibaca linter (nama tokoh di papan, "CONTOH, BUKAN RAMALAN"), dan `"quote": true` untuk kalimat insight.
+- **FACTS.md** memakai kolom **Jenis**: `ilustrasi` (catatan internal; di film tidak diberi label apa pun, penutup mengucapkan "contoh, bukan ramalan") atau `fakta` (wajib bersumber, paling banyak 2).
+- **lines.json** punya field tambahan: `"screen"` untuk teks di layar yang dibaca linter (nama tokoh di papan; tidak pernah label CONTOH), dan `"quote": true` untuk kalimat insight.
 - **Engine Doodle Cerita** (`styles/doodle-cerita/engine/whatif.js`, file baru; modul lama tidak berubah):
-  - `makePriceMontage`: montage label harga naik, setiap kartu berstempel CONTOH;
+  - `makePriceMontage`: montage label harga naik;
   - `makeSplit`: split-screen kontras, YANG RUGI dan YANG UNTUNG;
-  - `contohSign` dan `contohStamp`: papan atau kanvas berstempel CONTOH;
   - `makeEndCard`: end card CTA (nama channel, tombol follow dan subscribe) di atas pita subtitle;
-  - `makeSubs(..., { contoh: [id] })` di `captions.js`: stempel CONTOH di atas subtitle baris itu.
 
 **Brief level 2: beat sheet dan linter naskah.** Rubrik di atas kini juga diperiksa mesin.
 
@@ -391,9 +389,9 @@ Untuk semua tujuan:
   | `objek` (Bagaimana Jika) | objek personal tidak muncul sama sekali | objek belum diisi di `beats.json`, atau tidak kembali di penutup |
   | `twist` (Bagaimana Jika) | twist hilang, atau berisi fakta eksternal tambahan | tanpa kata kontras ("tapi", "justru", "malah", …) |
   | `insight` (Bagaimana Jika) | tidak ada baris insight | baris `"quote"` > 14 kata |
-  | `ilustrasi` (Bagaimana Jika) | angka tanpa baris `FACTS.md`, atau angka ilustrasi tanpa label CONTOH (`"contoh": true`) | – |
+  | `ilustrasi` (Bagaimana Jika) | angka tanpa baris `FACTS.md`, atau label CONTOH di teks layar (`"screen"`) | – |
   | `fakta` (Bagaimana Jika) | > 2 fakta eksternal, fakta tanpa sumber, atau sumber bertanda belum dicek | – |
-  | `penutup` (Bagaimana Jika) | tidak ada baris penutup | tanpa "contoh, bukan ramalan" (diucapkan atau di `"screen"`) |
+  | `penutup` (Bagaimana Jika) | tidak ada baris penutup; "contoh, bukan ramalan" tidak diucapkan di film berangka ilustrasi **bila SCRIPT_STRICT** | "contoh, bukan ramalan" tidak diucapkan (teks layar tidak dihitung) |
   | `framing` (Bagaimana Jika) | frasa lompat waktu ("besok pagi", "tiba-tiba") pada jenis selain `KEJUTAN`; hook tanpa frasa jenisnya **bila SCRIPT_STRICT** | hook tanpa frasa jenisnya (SCRIPT_STRICT=0); jenis skenario belum diisi; frasa framing juga ada di hook film what-if lain atau contoh ("hook monoton") |
   | `cta` (Bagaimana Jika) | CTA hilang, tidak diucapkan persis, atau bukan beat terakhir, **bila SCRIPT_STRICT** | sama, dengan SCRIPT_STRICT=0 |
 

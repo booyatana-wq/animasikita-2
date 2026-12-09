@@ -42,7 +42,7 @@
   { "id": "notes", "style": "doodle-cerita", "cat": "props", "label": "Tumpukan uang", "module": "scenes.js", "fn": "makeNotes", "args": [12], "uset": [12] },
   { "id": "scale", "style": "doodle-cerita", "cat": "props", "label": "Timbangan", "module": "scenes.js", "fn": "makeScale", "args": [] },
   { "id": "priceboard", "style": "doodle-cerita", "cat": "props", "label": "Papan harga", "module": "scenes.js", "fn": "makePriceBoard",
-    "args": [["Rp 5.000", "per kg · contoh"], ["Rp 6.500", "per kg · contoh"]] },
+    "args": [["Rp 5.000", "per kg"], ["Rp 6.500", "per kg"]] },
   { "id": "tag", "style": "doodle-cerita", "cat": "props", "label": "Label", "module": "scenes.js", "fn": "makeTag", "args": ["Rp"] },
   { "id": "ricebag", "style": "doodle-cerita", "cat": "props", "label": "Karung beras", "module": "scenes.js", "fn": "makeRiceBag", "args": [] },
   { "id": "jerrycan", "style": "doodle-cerita", "cat": "props", "label": "Jeriken", "module": "scenes.js", "fn": "makeJerrycan", "args": [] },

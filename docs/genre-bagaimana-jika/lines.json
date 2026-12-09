@@ -3,7 +3,6 @@
   "id": "v1",
   "beat": "hook",
   "text": "Bagaimana jika besok pagi, satu dolar jadi dua puluh ribu rupiah?",
-  "contoh": true,
   "screen": [
    "US$1 = Rp20.000"
   ]
@@ -12,7 +11,6 @@
   "id": "v2",
   "beat": "skenario",
   "text": "Bu Tuti buka warung. Kemarin, seratus ribu cukup buat belanja kedelai seminggu.",
-  "contoh": true,
   "screen": [
    "WARUNG BU TUTI"
   ]
@@ -20,8 +18,7 @@
  {
   "id": "v3",
   "beat": "skenario",
-  "text": "Hari ini, uang yang sama cuma dapat lima karung. Bukan tujuh.",
-  "contoh": true
+  "text": "Hari ini, uang yang sama cuma dapat lima karung. Bukan tujuh."
  },
  {
   "id": "v4",
@@ -65,10 +62,7 @@
  {
   "id": "v11",
   "beat": "penutup",
-  "text": "Karena kedelainya impor, kurs bisa terasa sampai ke meja makan.",
-  "screen": [
-   "CONTOH, BUKAN RAMALAN"
-  ]
+  "text": "Ini contoh, bukan ramalan: kedelainya impor, jadi kurs terasa sampai ke meja makan."
  },
  {
   "id": "v12",

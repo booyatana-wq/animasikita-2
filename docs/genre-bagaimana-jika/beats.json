@@ -22,7 +22,7 @@
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "tokoh bernama di dunianya, dengan satu objek personal; angka ilustrasi berlabel CONTOH",
+   "hint": "tokoh bernama di dunianya, dengan satu objek personal; angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     4,
     14
@@ -74,7 +74,7 @@
    "id": "penutup",
    "fn": "penutup",
    "label": "Penutup: objek",
-   "hint": "objek personal kembali + \"contoh, bukan ramalan\" (diucapkan atau tampil)",
+   "hint": "objek personal kembali + \"contoh, bukan ramalan\" diucapkan (tanpa label layar)",
    "t": [
     46,
     55

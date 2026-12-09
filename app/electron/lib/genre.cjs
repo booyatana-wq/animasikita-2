@@ -104,7 +104,7 @@ const TOPIC_PARTS = {
     'insight: satu kalimat yang bisa dikutip, paling banyak 14 kata;',
     'penutup: objek personal tadi kembali, dengan pernyataan bahwa ini contoh, bukan ramalan; lalu ajakan follow/subscribe (CTA) sebagai baris terakhir;',
     'pertanyaan pembuka mengikuti jenis skenario: KEJUTAN boleh lompat waktu ("besok pagi"), KEMAMPUAN personal ("kamu bisa …"), SEJARAH_ALTERNATIF masa lalu yang berbeda (tanpa "besok"), SKALA perbandingan ukuran, HILANG_ADA sesuatu lenyap;',
-    'angka hanya ilustrasi bulat yang berlabel CONTOH; paling banyak 2 fakta eksternal, masing-masing dengan sumber; jangan mengarang data dan jangan jadi laporan statistik;',
+    'angka hanya ilustrasi bulat (dicatat di FACTS.md, tanpa label di layar); paling banyak 2 fakta eksternal, masing-masing dengan sumber; jangan mengarang data dan jangan jadi laporan statistik;',
   ],
 };
 // the style's rule for concrete objects (anti-abstract): where things happen and what they are made of
@@ -152,10 +152,10 @@ const SCRIPT_RUBRIC = {
     'Escalation: a montage of three consequences, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
     'Twist: the side that gains instead, told as a contrast ("Tapi …", "Justru …"; the split-screen helper, makeSplit), never one more fact or number.',
     'Insight: one quotable sentence of at most 14 words; mark its line "quote": true.',
-    'Closing (penutup): the personal object comes back, and the film says it is an example, not a forecast ("contoh, bukan ramalan", spoken or shown; put shown text in the line\'s "screen").',
+    'Closing (penutup): the personal object comes back, and the film says it is an example, not a forecast ("contoh, bukan ramalan"), said in the narration: no label on screen.',
     'CTA (the last beat, the last 5 s): the call to follow, spoken word for word as beats.json "cta" says, over the end card.',
     'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → warm (closing) → inviting (CTA), as in beats.json "emo".',
-    'Numbers are illustrations, not research: every illustrative number has a FACTS.md row of type "ilustrasi" and carries the CONTOH label on screen ("contoh": true on its line in lines.json; the engine\'s helpers stamp it). At most 2 external facts (type "fakta"), each with its source.',
+    'Numbers are illustrations, not research: every illustrative number has a FACTS.md row of type "ilustrasi" (an internal record); nothing on screen labels it CONTOH. At most 2 external facts (type "fakta"), each with its source.',
   ],
 };
 function scriptRubric(genre) {
@@ -166,7 +166,7 @@ function scriptRubric(genre) {
     rules: [
       'Every narration line adds information or moves the story; cut any line that only fills time ("di era modern ini", "tahukah kamu", "semoga bermanfaat", "yuk simak").',
       'The hook lands in the first 3 s of the film (the first line, or a visual hook under it).',
-      'Every number that is spoken or shown is recorded in FACTS.md with its source (illustrative prices are labelled "contoh" on screen and in FACTS.md).',
+      'Every number that is spoken or shown is recorded in FACTS.md with its source (illustrative prices are typed "ilustrasi" there; no film labels a number CONTOH on screen).',
       `Before generating any voice, write a table "Baris → fungsi" in TREATMENT.md: one row per line in lines.json with its function (${fn}) and what it adds; check it against the required parts above, fix the script, then generate the voice.`,
       'This rubric adds to the existing checks (narration coverage, readcheck, ASR); it replaces none of them.',
     ],

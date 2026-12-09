@@ -93,10 +93,11 @@ describe('the genre, the wizard and the brief', () => {
     for (const t of ['Cara menyimpan biji kopi', 'Kenapa petani miskin', 'Jika Anda lapar']) expect(G.looksWhatIf(t), t).toBe(false);
     expect(new RegExp(G.WHATIF_TITLE.source, 'i').test('Bagaimana jika X')).toBe(true);       // the renderer gets the source via styles:list
   });
-  it('the topic prompt: an imaginative question, a named character and object, the twist as a contrast, illustrations labelled', () => {
+  it('the topic prompt: an imaginative question, a named character and object, the twist as a contrast, illustrations without a label', () => {
     const p = topicPrompt({ title: form.title, dur: 60, style: styles.find(s => s.slug === 'doodle-cerita'), genre: W });
-    for (const x of ['Tujuan konten: Bagaimana Jika', '"Bagaimana jika …?"', 'tokoh bernama', 'objek personal', 'JUSTRU untung', 'paling banyak 14 kata', 'contoh, bukan ramalan', 'berlabel CONTOH', 'Tokoh: <nama>; Objek: <objek personal>; Twist:'])
+    for (const x of ['Tujuan konten: Bagaimana Jika', '"Bagaimana jika …?"', 'tokoh bernama', 'objek personal', 'JUSTRU untung', 'paling banyak 14 kata', 'contoh, bukan ramalan', 'tanpa label di layar', 'Tokoh: <nama>; Objek: <objek personal>; Twist:'])
       expect(p, x).toContain(x);
+    expect(p).not.toMatch(/berlabel CONTOH|label CONTOH di layar/);
   });
   it('validate keeps the what-if fields (trimmed), checks their length, and research is off unless asked', () => {
     const v = validate(form, styles, {});
@@ -115,7 +116,7 @@ describe('the genre, the wizard and the brief', () => {
     const b = buildBrief(validate(form, styles, {}), 'bagaimana-jika-satu-dolar');
     for (const x of ['Content purpose (TUJUAN KONTEN): Bagaimana Jika', '## Script rubric: Bagaimana Jika', 'imaginative question', 'never one more fact', 'at most 14 words',
       '- Character (named, the same person all film long): "Bu Tuti"', '"kedelai"', 'petani kopi eksportir', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', 'curl, wget',
-      '| Angka | Jenis | Dipakai di | Sumber | Label layar |', '"contoh": true', '"screen"', '"quote": true', 'styles/doodle-cerita/engine/whatif.js', 'makePriceMontage', 'makeSplit', '{ contoh: [line ids] }',
+      '| Angka | Jenis | Dipakai di | Sumber |, Jenis', 'No film shows a CONTOH label or stamp on screen', '"screen"', '"quote": true', 'styles/doodle-cerita/engine/whatif.js', 'makePriceMontage', 'makeSplit', 'None of them draws a CONTOH label',
       'hook / skenario / eskalasi / twist / insight / penutup / cta', '- twist (twist, 25–36 s, <= 157 chars, emotion kaget)', '- cta (cta, 55–60 s, <= 71 chars, emotion mengajak)',
       '- Kind of scenario (beats.json "scenario"): KEJUTAN (Kejutan)', `spoken word for word): "${G.WHATIF_CTA}"`, 'the end card shows the follow and subscribe icons only',
       'SEJARAH_ALTERNATIF: a different past', 'never a jump in time', 'never copy their phrases', 'hook monoton', 'makeEndCard', 'cta (the exact CTA spoken in the last beat)']) expect(b, x).toContain(x);
@@ -172,26 +173,45 @@ describe('the what-if lint', () => {
     expect(r.checks.map(c => c.id)).toEqual(['beats', 'hook', 'numbers', 'filler', 'length', 'tanya', 'tokoh', 'objek', 'twist', 'insight', 'ilustrasi', 'fakta', 'penutup', 'framing', 'cta']);
     expect(lintScript(GOLD).status).not.toBe('FAIL');                                            // with the repo's own what-if films too
     expect(check(r, 'tokoh').detail).toMatch(/"Bu Tuti" di 2 baris/);
-    expect(check(r, 'ilustrasi').detail).toMatch(/4 angka ilustrasi, semua berlabel CONTOH/);
+    expect(check(r, 'ilustrasi').detail).toMatch(/4 angka ilustrasi, semua di FACTS\.md jenis ilustrasi, tanpa label layar/);
+    expect(check(r, 'penutup').detail).toBe('"contoh, bukan ramalan" diucapkan di v10+v11');
+    const L = JSON.parse(fs.readFileSync(path.join(GOLD, 'lines.json'), 'utf8'));
+    expect(L.some(l => 'contoh' in l || [].concat(l.screen || []).some(x => /contoh/i.test(x)))).toBe(false);   // no label anywhere in the golden film
   });
   it('the golden example\'s CONTOH.md holds the appendix script word for word', () => {
     const md = fs.readFileSync(path.join(GOLD, 'CONTOH.md'), 'utf8');
-    for (const s of ['Bagaimana jika besok pagi, satu dolar jadi dua puluh ribu rupiah?', 'Bu Tuti buka warung.', 'Bukan tujuh.', 'Sparepart motor naik.', 'Tapi ada yang tersenyum.', 'Yang untung: yang jual ke luar negeri.', 'kurs bisa terasa sampai ke meja makan.']) expect(md).toContain(s);
+    for (const s of ['Bagaimana jika besok pagi, satu dolar jadi dua puluh ribu rupiah?', 'Bu Tuti buka warung.', 'Bukan tujuh.', 'Sparepart motor naik.', 'Tapi ada yang tersenyum.', 'Yang untung: yang jual ke luar negeri.', 'Ini contoh, bukan ramalan: kedelainya impor, jadi kurs terasa sampai ke meja makan.']) expect(md).toContain(s);
+    expect(md).not.toMatch(/contohSign|contohStamp|berstempel|"contoh": true|\{ contoh:/);
   });
-  it('an illustrative number without the CONTOH label fails; SCRIPT_STRICT=0 only reports it', () => {
-    write('lines.json', edit(gold(), 'v3', { contoh: false }));
+  it('illustrative numbers pass with no label at all; a CONTOH label on screen fails; SCRIPT_STRICT=0 only reports it', () => {
+    const L = gold();
+    expect(check(lintScript(dir, { others: [] }), 'ilustrasi').status).toBe('PASS');
+    write('lines.json', edit(L, 'v3', { contoh: true }));                                          // the old field means nothing now
+    expect(check(lintScript(dir, { others: [] }), 'ilustrasi').status).toBe('PASS');
+    write('lines.json', edit(L, 'v3', { screen: ['5 KARUNG · CONTOH'] }));
     const r = lintScript(dir);
-    expect(check(r, 'ilustrasi')).toMatchObject({ status: 'FAIL', detail: 'v3: 5 (ilustrasi) tanpa label CONTOH di layar; v3: 7 (ilustrasi) tanpa label CONTOH di layar' });
+    expect(check(r, 'ilustrasi')).toMatchObject({ status: 'FAIL', detail: expect.stringMatching(/^v3: label "5 KARUNG · CONTOH" di layar/) });
+    write('lines.json', edit(L, 'v11', { screen: ['CONTOH, BUKAN RAMALAN'] }));
+    expect(check(lintScript(dir), 'ilustrasi').detail).toMatch(/v11: label "CONTOH, BUKAN RAMALAN" di layar/);
     const run = env => spawnSync(process.execPath, [TOOL, dir], { encoding: 'utf8', env: { ...process.env, ...env } });
     expect(run({}).status).toBe(1);
     expect(run({ SCRIPT_STRICT: '0' }).status).toBe(0);
   });
-  it('a number with no FACTS.md row fails; "CONTOH" in the line\'s screen text counts as the label', () => {
+  it('a number with no FACTS.md row fails', () => {
     const L = gold();
     write('lines.json', edit(L, 'v4', { text: 'Bensin naik jadi tiga belas ribu.' }));
     expect(check(lintScript(dir), 'ilustrasi').detail).toMatch(/v4: 13000 tanpa entri FACTS\.md/);
-    write('lines.json', edit(L, 'v3', { contoh: undefined, screen: ['5 KARUNG · CONTOH'] }));
-    expect(check(lintScript(dir), 'ilustrasi').status).toBe('PASS');
+  });
+  it('the penutup must say "contoh, bukan ramalan": shown text does not count; with illustrative numbers it fails under SCRIPT_STRICT', () => {
+    const L = gold(), unsaid = edit(L, 'v11', { text: 'Karena kedelainya impor, kurs bisa terasa sampai ke meja makan.' });
+    write('lines.json', unsaid);
+    expect(check(lintScript(dir, { strict: true }), 'penutup')).toMatchObject({ status: 'FAIL', detail: 'v10+v11 tidak mengucapkan "contoh, bukan ramalan"; film memakai 4 angka ilustrasi' });
+    expect(check(lintScript(dir, { strict: false }), 'penutup').status).toBe('WARN');
+    write('lines.json', edit(unsaid, 'v11', { screen: ['contoh, bukan ramalan'] }));
+    expect(check(lintScript(dir, { strict: true }), 'penutup').detail).toMatch(/\(hanya di layar: teks layar tidak dihitung\)/);
+    write('lines.json', unsaid.map(l => ({ ...l, text: l.text.replace(/dua puluh ribu|seratus ribu|tujuh|lima/g, 'lebih') })));
+    write('FACTS.md', '# x\n');
+    expect(check(lintScript(dir, { strict: true }), 'penutup').status).toBe('WARN');                // no illustrative numbers: a warning only
   });
   it('the twist: missing fails, a new fact fails, no contrast word warns', () => {
     const L = gold();
@@ -224,12 +244,12 @@ describe('the what-if lint', () => {
   });
   it('the object, the insight, the closing line', () => {
     const L = gold();
-    write('lines.json', edit(L, 'v11', { text: 'Karena barangnya impor, kurs bisa terasa sampai ke meja makan.' }));
+    write('lines.json', edit(L, 'v11', { text: 'Ini contoh, bukan ramalan: barangnya impor, jadi kurs terasa sampai ke meja makan.' }));
     expect(check(lintScript(dir), 'objek')).toMatchObject({ status: 'WARN', detail: expect.stringMatching(/tidak kembali di penutup/) });
     write('lines.json', edit(L, 'v9', { text: 'Yang rugi adalah semua orang yang membeli barang impor, dan yang untung adalah semua yang menjual ke luar negeri.' }));
     expect(check(lintScript(dir), 'insight')).toMatchObject({ status: 'WARN', detail: expect.stringMatching(/v9 \(quote\): 19 kata/) });
-    write('lines.json', edit(L, 'v11', { screen: [] }));
-    expect(check(lintScript(dir), 'penutup').status).toBe('WARN');
+    write('lines.json', edit(L, 'v11', { text: 'Kedelainya impor, jadi kurs terasa sampai ke meja makan.' }));
+    expect(check(lintScript(dir, { strict: false }), 'penutup').status).toBe('WARN');
   });
   it('external facts: more than two, one without a source, one marked unchecked: each fails', () => {
     gold();
@@ -377,14 +397,15 @@ describe.skipIf(!hasDollar)('the dollar film (46cfb5f) is the test case', () => 
   it('as made (Edukasi): every check passes; that is the systemic gap', () => {
     expect(lintScript(dir).status).toBe('PASS');
   });
-  it('as Bagaimana Jika (--genre): FAIL, with the reasons for statistics, research, twist, character and the unlabelled illustration', () => {
+  it('as Bagaimana Jika (--genre): FAIL, with the reasons for statistics, research, twist, character and the missing closing', () => {
     const r = lintScript(dir, { genre: W });
     expect(r).toMatchObject({ status: 'FAIL', genre: W, relinted: 'edukasi' });
-    expect(statuses(r)).toMatchObject({ beats: 'FAIL', tanya: 'WARN', tokoh: 'FAIL', objek: 'WARN', twist: 'FAIL', insight: 'FAIL', ilustrasi: 'FAIL', fakta: 'FAIL', penutup: 'FAIL', cta: 'FAIL' });
+    expect(statuses(r)).toMatchObject({ beats: 'FAIL', tanya: 'WARN', tokoh: 'FAIL', objek: 'WARN', twist: 'FAIL', insight: 'FAIL', ilustrasi: 'PASS', fakta: 'FAIL', penutup: 'FAIL', cta: 'FAIL' });
     expect(check(r, 'framing').detail).toMatch(/jenis skenario belum diisi/);
     expect(check(r, 'beats').detail).toMatch(/beat tanpa baris: skenario, eskalasi, twist, insight, penutup/);
     expect(check(r, 'tanya').detail).toMatch(/v1: hook bukan pertanyaan/);
-    expect(check(r, 'ilustrasi').detail).toMatch(/v1: 20000 \(ilustrasi\) tanpa label CONTOH/);
+    expect(check(r, 'ilustrasi').detail).toMatch(/2 angka ilustrasi, semua di FACTS\.md jenis ilustrasi/);   // no label needed any more
+    expect(check(r, 'penutup').detail).toBe('tidak ada baris beat "penutup"');
     expect(check(r, 'fakta').detail).toMatch(/^4 fakta eksternal \(paling banyak 2: .*2,27 juta.*86%.*77,63%/);
     expect(check(r, 'fakta').detail).toMatch(/sumber belum terverifikasi: Inflasi 1998: 77,63%/);
     const cli = spawnSync(process.execPath, [TOOL, dir, '--genre', W], { encoding: 'utf8' });
@@ -399,16 +420,23 @@ describe.skipIf(!hasDollar)('the dollar film (46cfb5f) is the test case', () => 
 
 describe('the Doodle Cerita helpers (styles/ keeps its folders; the old modules are untouched)', () => {
   const E = path.join(ROOT, 'styles', 'doodle-cerita', 'engine');
-  it('whatif.js exports the stamp, the montage and the split; captions.js takes the contoh lines', () => {
+  it('whatif.js exports the montage, the split and the end card; nothing draws a CONTOH stamp', () => {
     const w = fs.readFileSync(path.join(E, 'whatif.js'), 'utf8');
-    for (const fn of ['contohStamp', 'contohSign', 'makePriceMontage', 'makeSplit', 'makeEndCard']) expect(w).toMatch(new RegExp(`export function ${fn}\\b`));
+    for (const fn of ['makePriceMontage', 'makeSplit', 'makeEndCard']) expect(w).toMatch(new RegExp(`export function ${fn}\\b`));
+    expect(w).not.toMatch(/contohStamp|contohSign|export const CONTOH|contoh = (true|false)/);
     expect(w).toMatch(/makeEndCard\(\{ channel = '', follow = 'FOLLOW', subscribe = 'SUBSCRIBE'/);
     expect(w).toMatch(/target: V3\(0, 1\.4, 0\), cam: V3\(0, 1\.55, 5\)/);                     // the camera that keeps it above the subtitles
-    expect(fs.readFileSync(path.join(E, 'captions.js'), 'utf8')).toMatch(/contoh = \[\] \} = \{\}\) \{/);
+    expect(fs.readFileSync(path.join(E, 'captions.js'), 'utf8')).toMatch(/h = 1920 \} = \{\}\) \{/);   // makeSubs has no contoh option
+  });
+  it('no engine module, film source or catalog entry renders the word CONTOH (any style, any genre)', () => {
+    const files = spawnSync('git', ['ls-files', 'styles/*/engine/*.js', 'styles/*/demo/**/*.js', 'app/preview/catalog.json'], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+    expect(files.length).toBeGreaterThan(5);
+    const hits = files.filter(f => /['"`][^'"`\n]*\bCONTOH\b[^'"`\n]*['"`]|·\s*contoh\b/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\s*\/\/.*$/gm, '')));
+    expect(hits).toEqual([]);
   });
   it('no other engine module changed (the asset catalog builds from them)', () => {
     const r = spawnSync('git', ['diff', '--name-only', 'main', '--', 'styles/'], { cwd: ROOT, encoding: 'utf8' });
     if (r.status !== 0) return;
-    expect(r.stdout.split('\n').filter(f => f && !/engine\/(captions\.js|README\.md|whatif\.js)$/.test(f))).toEqual([]);
+    expect(r.stdout.split('\n').filter(f => /\/engine\//.test(f) && !/engine\/(captions\.js|README\.md|whatif\.js)$/.test(f))).toEqual([]);
   });
 });

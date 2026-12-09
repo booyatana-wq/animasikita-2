@@ -85,7 +85,7 @@ const GENRE_HINT = {
   marketing: 'masalah nyata → produk (nama wajib) → 2 bukti konkret → CTA persis',
   edukasi: 'hook ≤ 3 dtk → 2–3 fakta + sumber → mekanisme lewat benda → takeaway → penutup',
   cerita: 'tokoh + tujuan → konflik → twist/resolusi · emosi naik-turun · pesan tersirat',
-  'bagaimana-jika': 'pertanyaan "bagaimana jika" ≤ 4 dtk → tokoh bernama + objek → 3 dampak → twist (yang justru untung) → insight ≤ 14 kata → objek kembali + "contoh, bukan ramalan" → CTA follow/subscribe · angka ilustrasi berlabel CONTOH · tanpa riset web',
+  'bagaimana-jika': 'pertanyaan "bagaimana jika" ≤ 4 dtk → tokoh bernama + objek → 3 dampak → twist (yang justru untung) → insight ≤ 14 kata → objek kembali + "contoh, bukan ramalan" → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
 };
 const WHATIF = 'bagaimana-jika';
 const DUR_LABEL = d => (d >= 120 ? `${d / 60} menit` : `${d} dtk`);
@@ -187,7 +187,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
             <label className="field"><span className="k">Nama channel</span><input value={f.channel} onChange={set('channel')} disabled={locked} maxLength={40} placeholder="opsional, tampil di end card" data-testid="w-channel" /></label>
           </div>
           <label className="check small"><input type="checkbox" checked={f.research} onChange={e => setF(x => ({ ...x, research: e.target.checked }))} disabled={locked} data-testid="w-research" />
-            Izinkan riset web untuk fakta spesifik (WHATIF_RESEARCH). Bawaan: mati, skenario ditulis tanpa riset, angka ilustrasi berlabel CONTOH.</label>
+            Izinkan riset web untuk fakta spesifik (WHATIF_RESEARCH). Bawaan: mati, skenario ditulis tanpa riset, angka ilustrasi hanya dicatat di FACTS.md (tanpa label di layar).</label>
         </div>}
         {f.genre === 'marketing' && <div className="row2" data-testid="w-marketing">
           <label className="field"><span className="k">Produk</span><input value={f.product} onChange={set('product')} disabled={locked} maxLength={60} placeholder="nama produk persis (kosong: dari topik)" data-testid="w-product" /></label>

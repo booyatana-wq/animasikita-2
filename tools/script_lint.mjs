@@ -18,15 +18,17 @@
 //   objek     the personal object (beats.json "object") in the scenario and again in the penutup        (absent: FAIL, no return: WARN)
 //   twist     a twist line exists (FAIL), reads as a contrast ("tapi", "justru", WARN) and adds no external fact (FAIL)
 //   insight   the quote line ("quote": true, else the shortest insight line) has at most 14 words                       (WARN)
-//   ilustrasi every spoken number has a FACTS.md row; an "ilustrasi" number's line carries the CONTOH label ("contoh")   (FAIL)
+//   ilustrasi every spoken number has a FACTS.md row (an illustration is typed "ilustrasi" there, internal), and no line shows a
+//             CONTOH label on screen: no film carries a visual CONTOH label or stamp                                     (FAIL)
 //   fakta     at most 2 external facts ("fakta" rows), each with a source that is not marked unchecked                   (FAIL)
-//   penutup   the penutup says or shows "contoh, bukan ramalan"                                                          (WARN)
+//   penutup   the penutup says "contoh, bukan ramalan" in the narration (shown text does not count). With illustrative
+//             numbers in the film: WARN, FAIL under SCRIPT_STRICT; without: WARN
 //   framing   the hook's framing fits the kind of scenario (beats.json "scenario": KEJUTAN, KEMAMPUAN, SEJARAH_ALTERNATIF, SKALA,
 //             HILANG_ADA; the kinds and their phrases are in app/electron/lib/genre.cjs). A jump in time ("besok pagi", "tiba-tiba")
 //             outside KEJUTAN: FAIL. No phrase of the kind: WARN, FAIL under SCRIPT_STRICT. The hook's framing phrase also in the hook of
 //             another what-if film in films/ or of an example in docs/genre-bagaimana-jika/hooks.json: WARN ("hook monoton")
 //   cta       the exact CTA (beats.json "cta") is spoken in the cta beat, the last of the film: else WARN, FAIL under SCRIPT_STRICT
-// opts.strict (default: SCRIPT_STRICT is not 0) decides those WARN-or-FAIL checks; opts.root is the repository root the hooks of the
+// opts.strict (default: SCRIPT_STRICT is not 0) decides those WARN-or-FAIL checks (and penutup's); opts.root is the repository root the hooks of the
 // other what-if films are read from (default: the one this file is in); opts.others ([{ name, text }]) replaces those hooks.
 // FACTS.md rows are read from its tables: the "Angka" cell (else the first) holds the numbers, "Jenis" says ilustrasi or fakta (a
 // table without that column: a row that says ilustrasi, pengandaian or contoh is an illustration, any other row an external fact).
@@ -255,15 +257,16 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
     add('insight', n <= LIMITS.takeawayWords ? 'PASS' : 'WARN', `${qt.id}${qt.quote ? ' (quote)' : ''}: ${n} kata (paling banyak ${LIMITS.takeawayWords})`);
   }
 
-  // ilustrasi: every number has its row; an illustrative number's line shows CONTOH
+  // ilustrasi: every number has its row in FACTS.md (internal); nothing on screen labels a number CONTOH
   const bad = [], illus = [];
   for (const l of lines) for (const n of numbersIn(text(l))) {
     const rs = rowsFor(n);
     if (!rs.length) bad.push(`${l.id}: ${n} tanpa entri FACTS.md`);
-    else if (rs.every(r => r.jenis === 'ilustrasi')) { if (l.contoh || /contoh/i.test(seen(l).replace(text(l), ''))) illus.push(`${l.id}: ${n}`); else bad.push(`${l.id}: ${n} (ilustrasi) tanpa label CONTOH di layar`); }
+    else if (rs.every(r => r.jenis === 'ilustrasi')) illus.push(`${l.id}: ${n}`);
   }
+  for (const l of lines) for (const sc of [].concat(l.screen || [])) if (/\bcontoh\b/i.test(String(sc))) bad.push(`${l.id}: label "${String(sc).trim()}" di layar (angka ilustrasi tidak diberi label CONTOH; cukup FACTS.md jenis ilustrasi dan penutup yang diucapkan)`);
   if (facts == null && lines.some(l => numbersIn(text(l)).length)) add('ilustrasi', 'FAIL', 'tidak ada FACTS.md untuk angka di naskah');
-  else add('ilustrasi', bad.length ? 'FAIL' : 'PASS', bad.length ? bad.join('; ') : illus.length ? `${illus.length} angka ilustrasi, semua berlabel CONTOH (${illus.join(', ')})` : 'tidak ada angka ilustrasi');
+  else add('ilustrasi', bad.length ? 'FAIL' : 'PASS', bad.length ? bad.join('; ') : illus.length ? `${illus.length} angka ilustrasi, semua di FACTS.md jenis ilustrasi, tanpa label layar (${illus.join(', ')})` : 'tidak ada angka ilustrasi');
 
   // fakta: at most two external facts, each sourced and checked
   const fk = rows.filter(r => r.jenis === 'fakta'), short = r => r.angka.replace(/\s+/g, ' ').slice(0, 40);
@@ -272,11 +275,14 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
     noSrc.length && `tanpa sumber: ${noSrc.map(short).join('; ')}`, unc.length && `sumber belum terverifikasi: ${unc.map(short).join('; ')}`].filter(Boolean);
   add('fakta', why.length ? 'FAIL' : 'PASS', why.length ? why.join('; ') : `${fk.length} fakta eksternal, bersumber`);
 
-  // penutup: an example, not a forecast
-  if (!end.length) add('penutup', 'FAIL', 'tidak ada baris beat "penutup"');
-  else { const e = norm(end.map(seen).join(' ')), ok = e.includes('contoh') && e.includes('ramalan'); add('penutup', ok ? 'PASS' : 'WARN', ok ? `"contoh, bukan ramalan" di ${list(end)}` : `${list(end)} tanpa "contoh, bukan ramalan" (diucapkan atau di "screen")`); }
-
   const soft = strict ? 'FAIL' : 'WARN', GL = genreLib();
+  // penutup: an example, not a forecast, said in the narration (the film shows no label for it)
+  if (!end.length) add('penutup', 'FAIL', 'tidak ada baris beat "penutup"');
+  else {
+    const said = s => { const e = norm(s); return e.includes('contoh') && e.includes('ramalan'); }, ok = said(end.map(text).join(' '));
+    const shown = !ok && said(end.map(seen).join(' ')), miss = illus.length ? soft : 'WARN';
+    add('penutup', ok ? 'PASS' : miss, ok ? `"contoh, bukan ramalan" diucapkan di ${list(end)}` : `${list(end)} tidak mengucapkan "contoh, bukan ramalan"${shown ? ' (hanya di layar: teks layar tidak dihitung)' : ''}${illus.length ? `; film memakai ${illus.length} angka ilustrasi` : ''}`);
+  }
   // framing: the signature stays, the framing follows the kind of scenario
   if (!GL) add('framing', 'SKIP', 'app/electron/lib/genre.cjs tidak ada: jenis skenario tidak bisa diperiksa');
   else {

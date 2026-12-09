@@ -49,11 +49,11 @@ const SHEETS = {
     tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'ajakan follow/subscribe, diucapkan persis seperti beats.json "cta", di atas end card (makeEndCard)' },
     hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: pertanyaan imajinatif', hint: '"Bagaimana jika …?" atau "Bayangkan …", diucapkan di baris pertama, paling lama 4 detik' },
     beats: [
-      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'tokoh bernama di dunianya, dengan satu objek personal; angka ilustrasi berlabel CONTOH' },
+      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'tokoh bernama di dunianya, dengan satu objek personal; angka ilustrasi bulat (FACTS.md: ilustrasi)' },
       { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'montage 3 dampak yang makin luas, masing-masing benda atau aksi (montage label harga naik)' },
       { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: 'pihak yang justru untung, sebagai kontras ("Tapi …"), bukan fakta tambahan (split-screen kontras)' },
       { id: 'insight', fn: 'insight', w: 10, emo: 'paham', label: 'Insight', hint: 'satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
-      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: objek', hint: 'objek personal kembali + "contoh, bukan ramalan" (diucapkan atau tampil)' },
+      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: objek', hint: 'objek personal kembali + "contoh, bukan ramalan" diucapkan (tanpa label layar)' },
     ],
   },
 };
