@@ -9,6 +9,7 @@ const { command, agentEnv } = require('./agent.cjs');
 
 const MODEL = 'sonnet';                                               // cheaper on the Pro quota than the film agent's default
 const TIMEOUT_S = 60;
+const WHATIF_TIMEOUT_S = 120;                                         // a what-if answer holds three seven-step scripts: ~45 s a call
 
 // the title's domain for this genre: a marketing film sells something, so it is always the economy; any other genre takes the
 // domain of its title (domain.cjs)
@@ -17,11 +18,203 @@ function topicDomain(title, genre) {
   return D.detectDomain(title);
 }
 
+// —— Bagaimana Jika: the owner's universal formula, seven steps, the same for every title ——
+// Every what-if option is written in these seven labelled steps, in this order, whatever the domain. The formula lives here, in
+// code: the prompt is built from it and validateOption() checks every option against it, so no title ever needs a patch of its
+// own. starts: the words a step opens with (compared lower case, without punctuation); must: what else it has to say.
+const FORMULA = [
+  { id: 'hook', label: 'Hook', template: 'Bagaimana jika [waktu dekat] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]?',
+    example: 'Bagaimana jika besok pagi kamu buka HP, dan tidak ada sinyal?', starts: 'Bagaimana jika' },
+  { id: 'skenario', label: 'Skenario', template: 'Awalnya kamu mungkin [reaksi meremehkan atau lega]. [Satu sisi positif kecil]. [Benda dari hook muncul lagi].',
+    example: 'Awalnya kamu mungkin tidak peduli. Toh kamu tidak pernah ke Mars.', starts: 'Awalnya kamu mungkin' },
+  { id: 'eskalasi', label: 'Eskalasi', template: 'Tapi tunggu dulu. Beberapa [waktu] kemudian, [akibat 1 yang makin berat]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung].',
+    example: 'Orbit berubah. Musim kacau. Meteor menuju kita.', starts: 'Tapi tunggu dulu', must: [[/\bkemudian\b/, '"Beberapa … kemudian"']] },
+  { id: 'twist', label: 'Twist', template: 'Tapi anehnya, ada yang justru [diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2].',
+    example: 'Astronomer senang. Wisata antariksa kebanjiran order.', starts: 'Tapi anehnya', must: [[/\bjustru\b/, '"ada yang justru …"']] },
+  { id: 'insight', label: 'Insight', template: 'Jadi [topik] bukan cuma soal [hal permukaan]. Ia adalah [peran tersembunyi yang baru terlihat].',
+    example: 'Planet bukan cuma soal langit sepi. Mereka penjaga tak terlihat.', starts: 'Jadi', must: [[/\bbukan (?:cuma|hanya|sekadar) soal\b/, '"bukan cuma soal …"']] },
+  { id: 'penutup', label: 'Penutup', template: 'Sekarang coba kamu lihat [benda dari hook]. [Benda itu jadi bermakna baru].',
+    example: 'Poster tata surya di kamarmu jadi sangat kosong.', starts: 'Sekarang coba kamu lihat' },
+  { id: 'cta', label: 'CTA', template: 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau [premis]? Komen di bawah, dan jangan lupa follow.',
+    example: 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow.',
+    starts: 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau', must: [[/\bkomen di bawah\b/, '"Komen di bawah"'], [/\bjangan lupa follow\b/, '"jangan lupa follow"']] },
+];
+// step 1 by the kind of scenario (genre.cjs SCENARIOS): only KEJUTAN and HILANG_ADA may jump in time; KEMAMPUAN starts "mulai …";
+// the other two keep the hook in the present, with no "besok pagi" or "tiba-tiba"
+const HOOK_BY_KIND = {
+  KEJUTAN: FORMULA[0].template.replace('[waktu dekat]', '[waktu dekat, mis. besok pagi atau malam ini]'),
+  HILANG_ADA: FORMULA[0].template.replace('[waktu dekat]', '[waktu dekat, mis. besok pagi atau malam ini]'),
+  KEMAMPUAN: 'Bagaimana jika mulai [waktu dekat, mis. malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata kamu [bisa atau tidak bisa …]? (waktu hanya tepat setelah "mulai")',
+  SEJARAH_ALTERNATIF: 'Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata [masa lalunya berbeda]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba")',
+  SKALA: 'Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [sesuatu itu] [sebesar atau sekecil …]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba")',
+};
+// the owner's own scripts, word for word, as examples of the STRUCTURE (docs/genre-bagaimana-jika/CONTOH.md holds them too, with
+// the dollar script). objek: the thing from the hook that comes back in the penutup.
+const EXAMPLES = [
+  { title: 'Bagaimana jika semut tiba-tiba menghilang', domain: 'Ekologi', objek: 'halaman', subject: ['semut'], borrow: ['toples'], steps: {
+    hook: 'Bagaimana jika besok pagi kamu bangun, jalan ke halaman, dan tidak ada satu pun semut di tanah?',
+    skenario: 'Awalnya kamu mungkin lega. Tidak ada lagi semut yang merayap di kaki, tidak ada yang masuk ke toples gula di dapur. Kamu bahkan bisa makan di teras tanpa khawatir.',
+    eskalasi: 'Tapi tunggu dulu. Beberapa minggu kemudian, tanaman di potmu mulai layu. Sampah organik di taman menumpuk dan membusuk, tidak ada yang menguraikannya. Burung-burung kecil di halaman mulai kelaparan karena kehilangan makanannya.',
+    twist: 'Tapi anehnya, ada yang justru berkembang biak dengan cepat. Kutu daun. Tanpa semut yang memburu mereka, kutu daun merusak semua tanaman di sekitarmu.',
+    insight: 'Jadi semut yang hilang bukan cuma soal halaman yang bersih. Mereka adalah pasukan kebersihan dan rantai makanan yang menjaga keseimbangan di sekitarmu.',
+    penutup: "Sekarang coba kamu lihat toples gula di dapurmu. Tanpa semut, toples itu aman, tapi halaman di luar sana sedang 'mati' perlahan.",
+    cta: 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semut benar-benar punah? Komen di bawah, dan jangan lupa follow.' } },
+  { title: 'Bagaimana jika di tata surya hanya ada planet Bumi', domain: 'Astronomi', objek: 'poster tata surya', subject: ['planet', 'tata surya'], borrow: ['poster'], steps: {
+    hook: 'Bagaimana jika kamu menatap poster tata surya di kamarmu malam ini, dan tiba-tiba... semua planet lain menghilang? Hanya Bumi yang tersisa.',
+    skenario: 'Awalnya kamu mungkin tidak peduli. Toh, kamu tidak pernah berkunjung ke Mars atau Jupiter. Langit malam malah jadi lebih terang, bintang-bintang terlihat lebih jelas tanpa gangguan. Kamu keluar rumah, mendongak, dan merasa seperti astronot.',
+    eskalasi: "Tapi tunggu dulu. Beberapa bulan kemudian, hal aneh mulai terjadi. Orbit Bumi berubah — tidak ada gravitasi Jupiter yang 'menjaga' kita dari asteroid. Musim jadi kacau, tidak ada yang menstabilkan kemiringan poros Bumi. Dan meteor yang dulu 'ditangkap' oleh planet lain, sekarang langsung menuju kita.",
+    twist: "Tapi anehnya, ada yang justru tersenyum. Astronomer. Langit mereka bebas polusi cahaya dari planet lain — teleskop bisa melihat galaksi yang lebih jauh dari sebelumnya. Dan perusahaan wisata antariksa? Kebanjiran order, karena orang-orang penasaran ingin melihat 'Bumi satu-satunya' dari luar angkasa.",
+    insight: 'Jadi planet yang hilang bukan cuma soal langit yang sepi. Mereka adalah penjaga tak terlihat yang membuat Bumi layak huni. Tanpa mereka, kita mungkin tidak akan ada di sini.',
+    penutup: 'Sekarang coba kamu lihat poster tata surya di kamarmu. Tanpa planet lain, poster itu jadi sangat... kosong.',
+    cta: 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow.' } },
+];
+const EXAMPLE_NOTE = 'Ini contoh dari domain yang berbeda. Ikuti STRUKTURNYA, bukan kalimat, objek, atau adegannya.';
+// subject: a title about the same thing gets no example of it (the owner's own script would block its own objects); borrow: the
+// example's things that a new option must not take as its own object (unless the title names them)
+const examplesFor = title => EXAMPLES.filter(e => !e.subject.some(w => has(title, w)));
+const EXAMPLE_OBJECTS = EXAMPLES.flatMap(e => e.borrow);
+// the scenery of a lab and the style's name: never in a what-if option, unless the title itself names it
+const SCIENCE_ONLY = ['doodle', 'lab', 'laboratorium', 'observatorium', 'peneliti', 'ilmuwan'];
+// the viewer's home: a place or a thing in it, or anything "-mu" (kamarmu, HP-mu)
+const HOME = ['rumah', 'kamar', 'dapur', 'halaman', 'teras', 'ruang tamu', 'kamar mandi', 'meja', 'jendela', 'kulkas', 'lemari', 'kasur', 'ranjang',
+  'dinding', 'balkon', 'garasi', 'kebun', 'pekarangan', 'atap', 'pintu', 'sofa', 'rak', 'laci', 'wastafel', 'keran', 'dompet', 'saku', 'tas', 'cermin'];
+const NOT_MU = ['kamu', 'ilmu', 'jamu', 'temu', 'bertemu', 'ketemu', 'menemu', 'tamu', 'rumu', 'mu'];
+const STOP = ['di', 'ke', 'dari', 'yang', 'dan', 'atau', 'untuk', 'dengan', 'sebuah', 'satu', 'para', 'si', 'milik', 'punya', 'itu', 'ini', 'kecil', 'besar', 'tua', 'lama', 'baru'];
+
+const lnorm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[“”"'‘’«»]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
+const stem = w => w.length > 5 ? w.replace(/(?:nya|mu|ku)$/, '') : w;
+const wordsOf = s => lnorm(s).split(' ').filter(Boolean);
+const has = (s, phrase) => ` ${lnorm(s)} `.includes(` ${lnorm(phrase)} `);
+// the content words of the object ("toples gula di dapurmu" → toples, gula, dapur)
+const keyWords = s => wordsOf(s).map(stem).filter(w => w.length >= 3 && !STOP.includes(w));
+
+// one option → { steps: { hook … cta }, order: [the step ids in the order written], objek }
+const LABELS = { hook: 'hook', skenario: 'skenario', eskalasi: 'eskalasi', twist: 'twist', insight: 'insight', penutup: 'penutup', cta: 'cta', objek: 'objek' };
+function parseSteps(text) {
+  // a label may come in markdown ("**Hook:**", "_Twist_:")
+  const src = String(text || ''), re = /(^|[\s.;|])[*_]{0,2}(hook|skenario|eskalasi|twist|insight|penutup|cta|objek)[*_]{0,2}\s*:[*_]{0,2}/gi, at = [];
+  let m; while ((m = re.exec(src))) at.push({ id: LABELS[m[2].toLowerCase()], from: m.index + m[1].length, body: re.lastIndex });
+  const steps = {}, order = [];
+  at.forEach((a, i) => {
+    const body = src.slice(a.body, i + 1 < at.length ? at[i + 1].from : src.length).replace(/\s+/g, ' ').replace(/^[\s|;*_]+|[\s|;*_]+$/g, '').trim();
+    if (a.id === 'objek') { steps.objek = body.replace(/[.;]+$/, '').replace(/^["'“]|["'”]$/g, '').trim(); return; }
+    order.push(a.id); if (!(a.id in steps)) steps[a.id] = body;
+  });
+  const { objek = '', ...rest } = steps;
+  return { steps: rest, order, objek };
+}
+// the option as the wizard shows it: one step per line, then the object
+const formatOption = ({ steps, objek }) => [...FORMULA.map(f => `${f.label}: ${steps[f.id]}`), `Objek: ${objek}`].join('\n');
+
+// the time jumps a hook uses that its kind does not allow (the same rule as tools/script_lint.mjs "framing")
+function badJumps(hook, kind) {
+  const sc = G.scenarioOf(kind); if (!sc || sc.jump) return [];
+  const pad = ` ${lnorm(hook)} `, found = G.TIME_JUMP.filter(p => pad.includes(` ${p} `));
+  const jumps = found.filter(p => !found.some(q => q !== p && ` ${q} `.includes(` ${p} `)));
+  return sc.onset ? jumps.filter(p => !(p.startsWith('mulai ') || pad.includes(` mulai ${p} `))) : jumps;
+}
+
+// one option against the formula → { ok, problems: [Bahasa Indonesia, for the correction], steps, objek, head }. ctx: { title,
+// dom (detectDomain), kind (the scenario), taken: the object words of options already accepted, borrowed: the examples' objects }
+function validateOption(text, { title = '', dom = null, kind = 'KEJUTAN', taken = [], borrowed = EXAMPLE_OBJECTS } = {}) {
+  const { steps, order, objek } = parseSteps(text), P = [];
+  const missing = FORMULA.filter(f => !steps[f.id]).map(f => f.label);
+  if (missing.length) P.push(`langkah ${missing.join(', ')} tidak ada (tulis ketujuh langkah dengan labelnya)`);
+  else if (order.join(' ') !== FORMULA.map(f => f.id).join(' ')) P.push(`urutan langkah harus ${FORMULA.map(f => f.label).join(' → ')}`);
+  for (const f of FORMULA) {
+    const s = steps[f.id]; if (!s) continue;
+    if (!(lnorm(s) + ' ').startsWith(lnorm(f.starts) + ' ')) P.push(`${f.label} harus dibuka dengan "${f.starts}"`);
+    for (const [re, say] of f.must || []) if (!re.test(lnorm(s))) P.push(`${f.label} harus memuat ${say}`);
+  }
+  const hook = steps.hook || '', pen = steps.penutup || '';
+  if (hook) {
+    if (!has(hook, 'kamu')) P.push('Hook harus menyebut "kamu"');
+    if (!hook.includes('?')) P.push('Hook harus berupa pertanyaan ("…?")');
+    const hw = wordsOf(hook), mine = hw.some(w => w.length > 3 && w.endsWith('mu') && !NOT_MU.includes(w)) || / mu /.test(` ${lnorm(hook)} `);
+    if (!mine && !HOME.some(h => has(hook, h))) P.push('Hook harus memakai benda atau tempat di rumahmu (mis. "… di kamarmu", "… di dapur")');
+    const j = badJumps(hook, kind); if (j.length) P.push(`Hook memakai lompat waktu "${j.join('", "')}", padahal jenis ${kind} tidak boleh lompat waktu`);
+  }
+  const key = keyWords(objek), inText = s => { const w = wordsOf(s).map(stem); return key.filter(k => w.includes(k)); };
+  if (!objek) P.push('baris "Objek: <benda dari hook>" tidak ada');
+  else if (key.length) {
+    if (hook && !inText(hook).length) P.push(`objek "${objek}" tidak ada di Hook`);
+    if (pen && !inText(pen).length) P.push(`objek "${objek}" tidak kembali di Penutup`);
+    const ex = borrowed.filter(e => key.includes(e) && !has(title, e));
+    if (ex.length) P.push(`objek "${objek}" diambil dari contoh: pilih benda lain yang mewakili judul ini`);
+    if (taken.includes(key[0])) P.push(`objek "${objek}" sudah dipakai opsi lain: pilih benda lain`);
+  }
+  const body = FORMULA.map(f => steps[f.id] || '').join(' ') + ' ' + objek;
+  const banned = [...D.bannedIn(body, dom, title), ...SCIENCE_ONLY.filter(w => has(body, w) && !has(title, w))];
+  if (banned.length) P.push(`kata terlarang untuk judul ini: ${banned.join(', ')}`);
+  return { ok: !P.length, problems: P, steps, objek, head: key[0] || '' };
+}
+
+// the owner's own saved examples (docs/genre-bagaimana-jika/user-examples.json in the library): those that follow the formula,
+// the newest first, at most `max`. A missing or broken file is no examples.
+function userExamples(file, max = 3) {
+  let j = null; try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return []; }
+  const list = Array.isArray(j && j.examples) ? j.examples : [];
+  return list.filter(e => e && e.steps && validateOption(formatOption({ steps: e.steps, objek: e.objek || '' }), { title: e.title || '', kind: G.scenarioFor(e.title || ''), borrowed: [] }).ok)
+    .slice(-max).reverse();
+}
+// phase 2 (the wizard's "Simpan sebagai contoh"): add one option to the file, as { title, steps, objek, saved }
+function addUserExample(file, { title, option, saved = new Date().toISOString().slice(0, 10) }) {
+  const { steps, objek } = parseSteps(option);
+  if (!validateOption(option, { title, kind: G.scenarioFor(title), borrowed: [] }).ok) throw new Error('Opsi ini belum mengikuti rumus 7 langkah.');
+  let j = { version: 1, examples: [] }; try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* a new file */ }
+  if (!Array.isArray(j.examples)) j.examples = [];
+  j.examples.push({ title: String(title).trim(), steps, objek, saved });
+  fs.writeFileSync(file, JSON.stringify(j, null, 1) + '\n');
+  return j.examples.length;
+}
+
+// the what-if prompt: the formula, step by step, the hook for the title's kind of scenario, the rules the validator checks, the
+// examples (the owner's, then their saved ones), and the answer's format
+function whatifPrompt({ title, dur, style, scenario, examples = [] }) {
+  const t = tier(dur), doodle = style && style.slug === 'doodle-cerita', flat = style && style.slug === 'kafekita-flat';
+  const dom = D.detectDomain(title), kind = G.isScenario(scenario) ? scenario : G.scenarioFor(title), sc = G.scenarioOf(kind);
+  const chars = Math.round(dur * 13), L = [];
+  L.push('Kamu membantu pemilik channel "Bagaimana Jika" menulis 3 opsi topik untuk satu film pendek vertikal berbahasa Indonesia.');
+  L.push('');
+  L.push(`Judul film: ${String(title).replace(/\s+/g, ' ').trim()}`);
+  L.push(`Durasi: ${dur} detik (tier narasi ${t.name}); setiap langkah 1 sampai 2 kalimat pendek, total sekitar ${chars} sampai ${Math.round(chars * 1.4)} karakter per opsi.`);
+  L.push(`Gaya visual: ${style ? style.name : 'bebas'}${doodle ? ' (kata "doodle" hanya untuk gambar, jangan diucapkan di narasi)' : flat ? ' (KafeKita Flat)' : ''}.`);
+  L.push(`Tujuan konten: ${G.labelOf(G.WHATIF)}. Jenis skenario: ${kind} (${sc.hint}).`);
+  L.push('');
+  L.push('RUMUS 7 LANGKAH (wajib untuk setiap opsi, urut, dengan label persis seperti ini):');
+  FORMULA.forEach((f, i) => L.push(`${i + 1}) ${f.label}: ${f.id === 'hook' ? HOOK_BY_KIND[kind] : f.template}`));
+  L.push('');
+  L.push('Aturan:');
+  L.push('- Penonton ("kamu") adalah tokohnya, di rumah dan hidupnya sendiri; tanpa tokoh ketiga bernama, tanpa profesi (bukan peneliti, ilmuwan atau dokter) kecuali judulnya meminta.');
+  L.push('- Benda di Hook: satu benda nyata di rumah penonton yang mewakili topik judul ini; benda yang sama muncul lagi di Penutup ("Sekarang coba kamu lihat …"). Ketiga opsi memakai tiga benda berbeda dan sudut pandang berbeda. HP hanya bila judulnya tentang HP atau internet.');
+  L.push('- Eskalasi: tiga akibat yang masuk akal secara ilmiah, makin berat, dan yang terakhir menyentuh hidup penonton langsung.');
+  L.push(`- Twist: pihak tak terduga yang justru ${dom.economy ? 'untung' : 'diuntungkan atau berkembang'} karena premisnya, dua pihak bila bisa.`);
+  L.push('- Jangan mengarang fakta sains atau angka. Skenarionya hipotetis, tetapi akibat dan twist-nya harus sesuai pengetahuan ilmiah umum; tanpa statistik.');
+  L.push(`- ${dom.economy ? 'Domain judul ini EKONOMI.' : `${D.BAN_RULE} Domain judul ini ${dom.label.toUpperCase()}.`} Kata "doodle", "lab", "laboratorium", "observatorium", "peneliti" dan "ilmuwan" juga dilarang kecuali judulnya menyebutnya.`);
+  L.push('- Nada santai, tanpa kata gaul berawalan "ng-" (mis. "ngopi"); tanpa kalimat pengisi ("di era modern ini", "tahukah kamu", "yuk simak").');
+  L.push('');
+  const ex = [...examplesFor(title), ...examples];
+  L.push(`CONTOH (${ex.length} naskah utuh). ${EXAMPLE_NOTE} Jangan memakai benda, adegan atau pihak twist dari contoh.`);
+  ex.forEach((e, i) => { L.push(''); L.push(`Contoh ${i + 1}${e.domain ? ` (${e.domain})` : ''}: ${e.title}`); L.push(formatOption({ steps: e.steps, objek: e.objek })); });
+  L.push('');
+  L.push('Format jawaban: hanya tiga opsi bernomor, tanpa pengantar, tanpa penutup, tanpa markdown. Setiap opsi: nomornya sendiri di satu baris, lalu tujuh baris berlabel, lalu baris Objek:');
+  L.push('1.');
+  FORMULA.forEach(f => L.push(`${f.label}: …`));
+  L.push('Objek: <benda dari hook>');
+  L.push('2.');
+  L.push('…');
+  L.push('3.');
+  L.push('…');
+  return L.join('\n');
+}
+
 // the prompt: title, duration, style and genre in; exactly three numbered options out, each carrying the genre's required parts.
 // Step 1 is the title's domain (detected here, given to the model with its setting, its objects and, outside the economy, the ban).
-function topicPrompt({ title, dur, style, genre }) {
+// Bagaimana Jika has its own prompt: the seven-step formula (whatifPrompt).
+function topicPrompt({ title, dur, style, genre, scenario, examples }) {
   const t = tier(dur), flat = style && style.slug === 'kafekita-flat', doodle = style && style.slug === 'doodle-cerita';
   const g = G.isGenre(genre) ? genre : G.defaultGenre(style), dom = topicDomain(title, g);
+  if (g === G.WHATIF) return whatifPrompt({ title, dur, style, scenario, examples });
   const chars = Math.round(dur * 13);                                 // ~15 characters per second of speech, a little air between lines
   const points = dur <= 30 ? '2 sampai 3' : dur <= 60 ? '3 sampai 4' : dur <= 120 ? '4 sampai 6' : '6 sampai 8';
   const L = [];
@@ -35,7 +228,6 @@ function topicPrompt({ title, dur, style, genre }) {
   L.push(`Tahap 1, deteksi domain (dari judul): domain ${dom.label.toUpperCase()}${dom.hits.length ? ` (kata kunci: ${dom.hits.join(', ')})` : ''}.`);
   L.push(`Setting yang disarankan: ${dom.setting}. Benda yang cocok: ${dom.objects}. Ambil adegan, benda dan contoh dari dunia ini.`);
   if (!dom.economy) L.push(`Aturan keras: ${D.BAN_RULE} Domain judul ini bukan EKONOMI.`);
-  if (g === G.WHATIF) L.push(D.STYLE_ONLY);
   L.push('');
   L.push('Tahap 2, tulis topiknya.');
   L.push(`Tulis TEPAT 3 opsi brief topik yang berbeda sudut pandangnya. Setiap opsi 3 sampai 5 kalimat padat dan WAJIB memuat isi wajib ${G.labelOf(g)}:`);
@@ -44,7 +236,6 @@ function topicPrompt({ title, dur, style, genre }) {
     `nada santai (tanpa kata gaul berawalan "ng-" seperti "ngopi"), dan isi yang cukup padat untuk ${dur} detik, tidak lebih.`];
   parts.forEach((p, i) => L.push(`${i + 1}) ${p}`));
   for (const b of G.TOPIC_BANS) L.push(b);
-  if (g === G.WHATIF) L.push(`Bagaimana Jika adalah skenario hipotetis: jangan menulis laporan statistik dan jangan mengutip data yang tidak pasti. Penonton ("kamu") adalah tokohnya: jangan menulis tokoh ketiga bernama. Akhiri setiap opsi dengan "Objek: <objek personal penonton>; Twist: <${dom.economy ? 'pihak yang justru untung' : 'yang justru berkembang atau diuntungkan'}>."`);
   L.push('');
   L.push('Format jawaban: hanya tiga baris bernomor, tanpa pengantar, tanpa penutup, tanpa judul, tanpa markdown:');
   L.push('1. <opsi pertama>');
@@ -58,20 +249,20 @@ function topicArgs() {
   return ['-p', '--model', MODEL, '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence'];
 }
 
-const MAX_OPT = 1200;
+const MAX_OPT = 1200, MAX_WHATIF = 2400;                             // a what-if option holds the seven steps: longer
 // tidy one option: no markdown, no "Opsi 1:" label, one paragraph
-function clean(s) {
+function clean(s, max = MAX_OPT) {
   return String(s)
     .replace(/```[a-z]*|```/gi, ' ')
     .replace(/\*\*|__|(^|\s)[*_](?=\S)|(?<=\S)[*_](?=\s|$)/g, '$1')
     .replace(/^\s*(?:opsi|pilihan|option|topik)\s*\d*\s*[:.\-–—)]\s*/i, '')
     .replace(/^\s*[-–—:]\s*/, '')
-    .replace(/\s+/g, ' ').trim().slice(0, MAX_OPT).trim();
+    .replace(/\s+/g, ' ').trim().slice(0, max).trim();
 }
 // "1. …", "1) …", "**1.** …", "### Opsi 1", "Opsi 2: …", "Pilihan 3 —" at the start of a line opens an option
 const HEAD = /^\s*(?:#{1,6}\s*)?(?:[*_]{1,2})?\s*(?:(?:opsi|pilihan|option|topik)\s*)?([1-9])\s*(?:[*_]{1,2})?\s*(?:[.):\-–—]|(?=\s*$))(?:[*_]{1,2})?\s*(.*)$/i;
 // the model's text → { ok, options: [≤ 3 strings], count, error }. ok only when there are three usable options.
-function parseTopics(text) {
+function parseTopics(text, max = MAX_OPT) {
   const src = String(text || '').replace(/\r/g, '').replace(/^\s*```[a-z]*\s*$/gim, '');
   const opts = []; let cur = null, seen = 0, indent0 = 0;
   for (const raw of src.split('\n')) {
@@ -85,9 +276,9 @@ function parseTopics(text) {
       cur.push(raw.trim());
     }
   }
-  let list = opts.map(o => clean(o.join(' '))).filter(o => o.length >= 20);
+  let list = opts.map(o => clean(o.join(' '), max)).filter(o => o.length >= 20);
   if (list.length < 2) {                                              // no numbering: paragraphs separated by blank lines
-    const paras = src.split(/\n\s*\n/).map(clean).filter(o => o.length >= 40 && !/:$/.test(o));
+    const paras = src.split(/\n\s*\n/).map(p => clean(p, max)).filter(o => o.length >= 40 && !/:$/.test(o));
     if (paras.length > list.length) list = paras;
   }
   const count = list.length;
@@ -107,7 +298,7 @@ function resultText(stdout) {
 }
 
 // run the CLI once: resolves { ok, options, count, error, seconds }. cwd: an empty folder, so no project CLAUDE.md is loaded.
-function run(cli, input, { cwd, timeoutS = TIMEOUT_S, base = process.env } = {}) {
+function run(cli, input, { cwd, timeoutS = TIMEOUT_S, base = process.env, max = MAX_OPT } = {}) {
   return new Promise(resolve => {
     const started = Date.now(), secs = () => Math.round((Date.now() - started) / 100) / 10;
     fs.mkdirSync(cwd, { recursive: true });
@@ -127,7 +318,7 @@ function run(cli, input, { cwd, timeoutS = TIMEOUT_S, base = process.env } = {})
     p.on('close', code => {
       const r = resultText(out);
       if (r.error) return finish({ ok: false, options: [], count: 0, error: code ? `${r.error} (exit ${code})` : r.error });
-      finish(parseTopics(r.text));
+      finish(parseTopics(r.text, max));
     });
   });
 }
@@ -135,9 +326,12 @@ function run(cli, input, { cwd, timeoutS = TIMEOUT_S, base = process.env } = {})
 // "Buatkan 3 topik" with the domain rule enforced: one call; when an option uses a banned word (warung, petani, karung, papan
 // harga, dolar) outside the economy, one more call with a correction; whatever still breaks the ban is dropped. Resolves the
 // run() result plus { domain: { id, label, hits }, retried, dropped: [the words of each dropped option] }.
-async function suggest(cli, { title, dur, style, genre }, opts = {}) {
-  const g = G.isGenre(genre) ? genre : G.defaultGenre(style), dom = topicDomain(title, g), prompt = topicPrompt({ title, dur, style, genre: g });
+// Bagaimana Jika goes through suggestWhatIf (the seven-step formula, checked option by option).
+async function suggest(cli, { title, dur, style, genre, scenario }, opts = {}) {
+  const g = G.isGenre(genre) ? genre : G.defaultGenre(style), dom = topicDomain(title, g);
   const info = { domain: { id: dom.id, label: dom.label, hits: dom.hits }, retried: false, dropped: [] };
+  if (g === G.WHATIF) return suggestWhatIf(cli, { title, dur, style, scenario, dom }, opts, info);
+  const prompt = topicPrompt({ title, dur, style, genre: g });
   let r = await run(cli, prompt, opts), secs = r.seconds || 0;
   let bad = r.options && r.options.length ? D.checkOptions(r.options, dom, title) : [];
   if (bad.length) {
@@ -153,4 +347,40 @@ async function suggest(cli, { title, dur, style, genre }, opts = {}) {
     error: `${bad.length} opsi dibuang: memakai ${[...new Set(bad.flatMap(b => b.words))].join(', ')}, padahal domain judulnya ${dom.label}. Coba lagi.` };
 }
 
-module.exports = { topicPrompt, topicDomain, topicArgs, parseTopics, resultText, run, suggest, clean, MODEL, TIMEOUT_S };
+// "Buatkan 3 topik" for Bagaimana Jika: every option is checked against the formula (validateOption) before the owner sees it.
+// One call; the options that break a rule go back once with what each one broke (the one retry); when three still do not pass,
+// those are dropped and one more call writes new ones, with other objects. At most three calls; whatever passes is shown, in the
+// formula's layout (one step per line). Resolves { ok, options, count, error, seconds, domain, kind, calls, retried, dropped:
+// [the problems of each rejected option] }.
+async function suggestWhatIf(cli, { title, dur, style, scenario, dom }, opts, info) {
+  const kind = G.isScenario(scenario) ? scenario : G.scenarioFor(title);
+  const examples = opts.examplesFile ? userExamples(opts.examplesFile) : [];
+  const prompt = whatifPrompt({ title, dur, style, scenario: kind, examples }), ro = { ...opts, max: MAX_WHATIF, timeoutS: Math.max(opts.timeoutS || TIMEOUT_S, WHATIF_TIMEOUT_S) };
+  const pool = [], dropped = []; let secs = 0, calls = 0;
+  const call = async p => { const r = await run(cli, p, ro); secs += r.seconds || 0; calls++; return r; };
+  const take = r => (r.options || []).map((o, i) => {
+    if (pool.length >= 3) return null;
+    const v = validateOption(o, { title, dom, kind, taken: pool.map(p => p.head), borrowed: examplesFor(title).flatMap(e => e.borrow) });
+    if (v.ok) { pool.push({ text: formatOption(v), head: v.head, objek: v.objek }); return null; }
+    dropped.push(v.problems); return { i: i + 1, problems: v.problems };
+  }).filter(Boolean);
+  const used = () => pool.length ? ` Benda yang sudah dipakai opsi yang lolos: ${pool.map(p => `"${p.objek}"`).join(', ')}; pakai benda lain.` : '';
+  const done = (extra = {}) => {
+    const options = pool.map(p => p.text), n = options.length, ok = n === 3;
+    return { ok, options, count: n, ...info, kind, calls, retried: calls > 1, dropped, seconds: Math.round(secs * 10) / 10,
+      error: ok ? null : n ? `Hanya ${n} opsi yang lolos rumus 7 langkah setelah ${calls} percobaan. Klik Coba lagi untuk opsi lain.` : `Belum ada opsi yang lolos rumus 7 langkah setelah ${calls} percobaan. Coba lagi.`, ...extra };
+  };
+  const r1 = await call(prompt);
+  if (!r1.options || !r1.options.length) return done({ error: r1.error });   // the CLI failed (error, timeout, quota): say so
+  const bad = take(r1);
+  if (pool.length < 3) {                                              // the one retry, with what each option broke
+    const fix = bad.map(b => `- opsi ${b.i}: ${b.problems.join('; ')}`).join('\n');
+    await call(`${prompt}\n\nKoreksi: jawaban sebelumnya tidak mengikuti rumus 7 langkah.\n${fix}\n${used()}\nTulis 3 opsi yang memenuhi rumus, dengan label persis.`).then(take);
+  }
+  if (pool.length < 3)                                                // still short: those are dropped; new ones, other objects
+    await call(`${prompt}\n\nTulis 3 opsi BARU, dengan benda dan sudut pandang yang berbeda, tepat mengikuti rumus 7 langkah.${used()}`).then(take);
+  return done();
+}
+
+module.exports = { topicPrompt, whatifPrompt, topicDomain, topicArgs, parseTopics, parseSteps, validateOption, formatOption, userExamples, addUserExample,
+  resultText, run, suggest, clean, FORMULA, HOOK_BY_KIND, EXAMPLES, EXAMPLE_NOTE, examplesFor, SCIENCE_ONLY, MODEL, TIMEOUT_S, WHATIF_TIMEOUT_S, MAX_WHATIF };

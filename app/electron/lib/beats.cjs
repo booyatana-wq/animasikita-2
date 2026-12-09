@@ -45,14 +45,14 @@ const SHEETS = {
   // length; between them, the shares below (60 s: 5–14.7 skenario, … , penutup to 55, cta 55–60). 30 s keeps the shape, shorter.
   'bagaimana-jika': {
     hookEnd: 5,
-    tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'ajakan follow/subscribe, diucapkan persis seperti beats.json "cta", di atas end card (makeEndCard)' },
-    hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: ajakan berimajinasi', hint: 'diawali "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" atau "Andaikan …" (bukan pernyataan), diucapkan di baris pertama, paling lama 5 detik' },
+    tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'pertanyaan ke penonton lalu ajakan follow ("Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."), diucapkan persis seperti beats.json "cta", di atas end card (makeEndCard)' },
+    hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: ajakan berimajinasi', hint: '"Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis terjadi]?", diucapkan di baris pertama, paling lama 5 detik' },
     beats: [
-      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'kamu (penonton) sebagai tokoh di dunia sehari-harinya, dengan satu objek personal yang terhubung dengan topik dan satu momen indrawi ("kamu lihat …"); dibuka dengan sisi yang terasa enak dulu ("Awalnya kamu mungkin lega …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
-      { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'belokan ("Tapi tunggu dulu …"), lalu montage 3 dampak yang makin luas, masing-masing benda atau aksi (topik harga: montage label harga naik)' },
-      { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: 'yang justru untung atau berkembang (kabar baik atau ancaman baru), sebagai kontras dramatis ("Tapi anehnya …", "Tapi …"), bukan fakta tambahan (split-screen kontras)' },
-      { id: 'insight', fn: 'insight', w: 10, emo: 'paham', label: 'Insight', hint: 'satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
-      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: objek + pertanyaan', hint: 'objek personal kembali + satu pertanyaan langsung ke penonton ("…?"), di penutup atau di CTA; tanpa disclaimer dan tanpa label layar' },
+      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: '"Awalnya kamu mungkin [meremehkan atau lega]." lalu satu sisi positif kecil dan benda dari hook; satu momen indrawi ("kamu lihat …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
+      { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: '"Tapi tunggu dulu. Beberapa [waktu] kemudian, …" lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)' },
+      { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: '"Tapi anehnya, ada yang justru …": pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)' },
+      { id: 'insight', fn: 'insight', w: 10, emo: 'paham', label: 'Insight', hint: '"Jadi [topik] bukan cuma soal [hal permukaan]." lalu peran tersembunyinya; satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
+      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: benda dari hook', hint: '"Sekarang coba kamu lihat [benda dari hook]." dengan arti barunya; pertanyaan ke penonton ada di CTA; tanpa disclaimer dan tanpa label layar' },
     ],
   },
 };
@@ -98,8 +98,10 @@ function whatifFacts(form = {}) {
   const one = (k, max, name) => { const v = String(form[k] || '').replace(/\s+/g, ' ').trim(); if (v.length > max) throw new Error(`${name} paling banyak ${max} karakter.`); return v; };
   const sc = String(form.scenario || '').trim().toUpperCase();
   if (sc && !G.isScenario(sc)) throw new Error(`Jenis skenario harus salah satu dari ${G.SCENARIO_IDS.join(' / ')}.`);
-  return { character: one('character', 40, 'Karakter'), object: one('object', 40, 'Objek personal'), twist: one('twist', 200, 'Twist'), research: form.research === true || form.research === 'true',
-    scenario: sc || G.scenarioFor(form.title), cta: one('cta', 120, 'CTA') || G.WHATIF_CTA, channel: one('channel', 40, 'Nama channel') };
+  // a topic from "Buatkan 3 topik" carries the formula's lines "Objek: …" and "CTA: …": they fill the empty fields
+  const fromTopic = (k, max) => { const m = String(form.topic || '').match(new RegExp(`(?:^|\\n)\\s*${k}\\s*:\\s*([^\\n]+)`, 'i')), v = m ? m[1].replace(/\s+/g, ' ').trim() : ''; return v.length <= max ? v : ''; };
+  return { character: one('character', 40, 'Karakter'), object: one('object', 40, 'Objek personal') || fromTopic('Objek', 40), twist: one('twist', 200, 'Twist'), research: form.research === true || form.research === 'true',
+    scenario: sc || G.scenarioFor(form.title), cta: one('cta', 120, 'CTA') || fromTopic('CTA', 200) || G.WHATIF_CTA, channel: one('channel', 40, 'Nama channel') };
 }
 
 // the file Render Studio writes into the new film's folder

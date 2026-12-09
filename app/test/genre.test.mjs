@@ -52,7 +52,7 @@ describe('topic prompt per genre', () => {
     for (const s of ['Tujuan konten: Storytelling & Hiburan', 'tokoh (nama dan satu sifat) dan tujuannya', 'konflik', 'twist atau resolusi', 'emosi naik-turun', 'pesan tersirat', 'penutup yang memuaskan']) expect(p).toContain(s);
   });
   it('every genre keeps the concrete-object rule and bans filler; parts are numbered without gaps', () => {
-    for (const g of G.IDS) for (const st of [flat, doodle, lib]) {
+    for (const g of G.IDS.filter(x => x !== G.WHATIF)) for (const st of [flat, doodle, lib]) {   // Bagaimana Jika: its seven-step formula (rumus.test.mjs)
       const p = P(g, st);
       expect(p).toContain('anti-abstrak'); expect(p).toContain('Larangan: kalimat pengisi tanpa informasi');
       const nums = [...p.matchAll(/^(\d)\) /gm)].map(m => +m[1]); expect(nums).toEqual(nums.map((_, i) => i + 1));

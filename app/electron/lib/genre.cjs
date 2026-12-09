@@ -38,8 +38,8 @@ const SCENARIOS = [
     title: /(?:sebesar|sekecil|seukuran|setinggi|sepanjang|seberat|selebar|seluas|raksasa|kali lipat|kali lebih|menyusut|membesar|mengecil)/i,
     marks: ['sebesar', 'sekecil', 'seukuran', 'setinggi', 'sependek', 'sepanjang', 'seberat', 'seringan', 'selebar', 'seluas', 'raksasa', 'mini', 'kali lipat', 'kali lebih', 'menyusut', 'membesar', 'mengecil'] },
   { id: 'HILANG_ADA', label: 'Hilang / ada', hint: 'sesuatu lenyap (atau muncul) dari dunia: disappearance; boleh lompat waktu ("besok pagi kamu bangun, dan …")', jump: true,
-    title: /(?:tidak ada|tak ada|hilang|lenyap|menghilang|berhenti|\bmati\b|tanpa|habis|dihapus|tidak minum|tidak makan|tidak tidur)/i,
-    marks: ['tidak ada', 'tak ada', 'hilang', 'lenyap', 'menghilang', 'berhenti', 'mati', 'tanpa', 'habis', 'dihapus', 'sirna', 'tidak minum', 'tidak makan', 'tidak tidur'] },
+    title: /(?:tidak ada|tak ada|hilang|lenyap|menghilang|berhenti|\bmati\b|\bpadam\b|mengering|tanpa|habis|dihapus|tidak minum|tidak makan|tidak tidur|hanya ada|cuma ada|tinggal|satu-satunya)/i,
+    marks: ['tidak ada', 'tak ada', 'hilang', 'lenyap', 'menghilang', 'berhenti', 'mati', 'padam', 'mengering', 'kering', 'tanpa', 'habis', 'dihapus', 'sirna', 'tidak minum', 'tidak makan', 'tidak tidur', 'hanya ada', 'cuma ada', 'tinggal', 'tersisa', 'satu satunya'] },
 ];
 const SCENARIO_IDS = SCENARIOS.map(x => x.id);
 const SUGGEST = ['SEJARAH_ALTERNATIF', 'HILANG_ADA', 'SKALA', 'KEMAMPUAN', 'KEJUTAN'];   // the most specific first
@@ -97,17 +97,7 @@ const TOPIC_PARTS = {
     'pesan tersirat (ditunjukkan lewat kejadian, tidak dikhotbahkan);',
     'penutup yang memuaskan, dengan momen yang terlihat sebagai {OBJ};',
   ],
-  'bagaimana-jika': [
-    'hook: ajakan berimajinasi yang menjadikan penonton tokohnya, diawali "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …" atau "Andaikan …" (atau "Bagaimana jika kamu …?"), ditulis persis seperti yang akan diucapkan (paling lama 5 detik);',
-    'skenario: penonton ("kamu") adalah tokoh utamanya, di dunia sehari-harinya sendiri (rumah, halaman, jalan; bukan profesi seperti peneliti atau dokter, kecuali judulnya meminta), dengan satu objek personal yang terhubung langsung dengan topiknya (mis. toples gula bila semut hilang, payung bila hujan berhenti; jangan otomatis HP) yang nanti kembali di penutup; dibuka dengan sisi yang terasa enak atau melegakan dulu ("Awalnya kamu mungkin lega …"); tanpa tokoh ketiga bernama (mis. "Bu Tuti") kecuali diminta;',
-    'eskalasi: dibuka dengan belokan ("Tapi tunggu dulu …"), lalu montage 3 dampak yang makin luas dan makin lama (mis. "beberapa minggu kemudian"), masing-masing terlihat sebagai {OBJ};',
-    'twist: {TWIST}, ditulis sebagai kontras ("Tapi …"), bukan fakta tambahan;',
-    'insight: satu kalimat yang bisa dikutip, paling banyak 14 kata;',
-    'penutup: objek personal tadi kembali dengan arti baru, dan satu pertanyaan langsung ke penonton yang tumbuh dari ceritanya sendiri (mis. "apa hal pertama yang bakal kamu lakukan …?"; jangan satu templat yang sama untuk ketiga opsi), di penutup atau di CTA; lalu ajakan follow/subscribe (CTA) sebagai baris terakhir;',
-    'nada santai, dramatis, sedikit imajinatif (sains populer yang bercerita): narator bicara ke "kamu", dengan momen indrawi ("kamu lihat", "kamu rasakan") dan satu belokan dramatis di awal eskalasi ("Tapi tunggu dulu …", "Eh, tunggu …");',
-    'pertanyaan pembuka mengikuti jenis skenario: KEJUTAN boleh lompat waktu ("besok pagi"), KEMAMPUAN personal ("kamu bisa …"; "mulai detik ini" boleh), SEJARAH_ALTERNATIF masa lalu yang berbeda (tanpa "besok"), SKALA perbandingan ukuran, HILANG_ADA sesuatu lenyap (boleh lompat waktu: "besok pagi kamu bangun, dan … tidak ada");',
-    'angka hanya ilustrasi bulat (dicatat di FACTS.md, tanpa label di layar); paling banyak 2 fakta eksternal, masing-masing dengan sumber; jangan mengarang data dan jangan jadi laporan statistik;',
-  ],
+  // Bagaimana Jika has no list here: its options follow the owner's seven-step formula, fixed in topics.cjs (FORMULA) and checked there
 };
 // the style's rule for concrete objects (anti-abstract): where things happen and what they are made of. domain (domain.cjs
 // detectDomain): outside the economy, Doodle Cerita's examples come from the title's own world, never the village shop
@@ -118,13 +108,9 @@ function objectRule(style, domain) {
     : `benda nyata atau aksi tokoh di dunia judul ini (aturan anti-abstrak Doodle Cerita, mis. ${domain.objects}; bukan teks atau diagram melayang)`;
   return `benda nyata atau aksi yang terlihat di layar (aturan anti-abstrak${econ ? '' : `, mis. ${domain.objects}`}: bukan konsep abstrak atau daftar teks melayang)`;
 }
-// the twist of a what-if: who gains. In the economy that is money; elsewhere it is whatever thrives instead, good news or a new threat
-function twistRule(domain) {
-  return !domain || domain.economy ? 'pihak yang JUSTRU untung' : 'yang JUSTRU berkembang atau diuntungkan, entah kabar baik atau ancaman baru bagi kita (bukan soal uang)';
-}
 function topicRubric(genre, style, domain) {
   const g = isGenre(genre) ? genre : defaultGenre(style), obj = objectRule(style, domain);
-  return TOPIC_PARTS[g].map(p => p.replace('{OBJ}', obj).replace('{TWIST}', twistRule(domain)));
+  return (TOPIC_PARTS[g] || []).map(p => p.replace('{OBJ}', obj));
 }
 const TOPIC_BANS = [
   'Larangan: kalimat pengisi tanpa informasi (mis. "di era modern ini", "tahukah kamu", "semoga bermanfaat", "yuk simak").',
@@ -158,12 +144,12 @@ const SCRIPT_RUBRIC = {
     'Point of view: the narrator invites the viewer in as the protagonist ("kamu"), never tells about a third person. Say "kamu" in at least two lines. No named third character ("Bu Tuti", "Pak Darto" or any other name) unless the wizard gave one (beats.json "character"); then that name is said or shown in at least one line and stays the same person all film long.',
     'Tone: relaxed, dramatic, a little imaginative, like a popular-science story told in Indonesian: at least one sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and one dramatic turn ("Eh, tunggu", "Tapi coba tebak", "Anehnya").',
     'Hook (0–5 s, about 75 characters): an invitation to imagine in the first line, starting "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …" or "Bagaimana jika kamu …?"; not a statement and not a statistic. The framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
-    'Scenario: you (the viewer) in your own everyday world (home, yard, street; not a profession such as a researcher or a doctor unless the title asks), with one personal object tied to the topic (a sugar jar when the ants vanish; not your phone by default) that comes back in the closing. Open on the side that feels good first ("Awalnya kamu mungkin lega …").',
-    'Escalation: opened by a turn ("Tapi tunggu dulu …"), then a montage of three consequences, wider and later ("beberapa minggu kemudian"), each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
-    'Twist: what gains or thrives instead, good news or a new threat to us, told as a contrast ("Tapi anehnya …", "Justru …"; the split-screen helper, makeSplit), never one more fact or number.',
-    'Insight: one quotable sentence of at most 14 words; mark its line "quote": true.',
-    'Closing (penutup): the personal object comes back with a new meaning, and the film asks the viewer one direct question (a "?") that grows from this story, not a template, in the penutup or in the CTA. No spoken disclaimer and no label on screen: an illustrative number stays honest in FACTS.md (Jenis: ilustrasi).',
-    'CTA (the last beat, the last 5 s): the call to follow, spoken word for word as beats.json "cta" says, over the end card.',
+    'Scenario: "Awalnya kamu mungkin …": you (the viewer) shrug it off or feel relieved, one small upside, and the thing at home from the hook again; your own home and life (not a profession such as a researcher or a doctor unless the title asks).',
+    'Escalation: "Tapi tunggu dulu. Beberapa … kemudian, …", then three consequences, each heavier, the last one touching your own life, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
+    'Twist: "Tapi anehnya, ada yang justru …": one or two unexpected parties that gain or thrive because of the premise, told as a contrast (the split-screen helper, makeSplit), never one more fact or number.',
+    'Insight: "Jadi … bukan cuma soal …", then the hidden role; one quotable sentence of at most 14 words; mark its line "quote": true.',
+    'Closing (penutup): "Sekarang coba kamu lihat [the thing from the hook] …": the same thing with a new meaning. The film asks the viewer one direct question (a "?"), in the CTA as the formula has it (or in the penutup). No spoken disclaimer and no label on screen: an illustrative number stays honest in FACTS.md (Jenis: ilustrasi).',
+    'CTA (the last beat, the last 5 s): the question to the viewer and the call to follow ("Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."), spoken word for word as beats.json "cta" says, over the end card.',
     'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → warm (closing) → inviting (CTA), as in beats.json "emo".',
     'Numbers are illustrations, not research: every illustrative number has a FACTS.md row of type "ilustrasi" (an internal record); nothing on screen labels it CONTOH. At most 2 external facts (type "fakta"), each with its source.',
   ],
@@ -183,4 +169,4 @@ function scriptRubric(genre) {
   };
 }
 
-module.exports = { GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA, SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, twistRule, scriptRubric, BY_STYLE };
+module.exports = { GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA, SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };

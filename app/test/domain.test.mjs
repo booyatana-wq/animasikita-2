@@ -1,6 +1,6 @@
 // Domain-adaptive topics: the title's domain decides the settings and objects of "Buatkan 3 topik" and of the agent's brief; outside the
 // economy the golden example's village-shop scenery (warung, petani, karung, papan harga, dolar) is forbidden, in the prompt and in the
-// options that come back. The generator is run here with a fake CLI (0 credits); TOPICS_LIVE=1 runs it with the real one (the Pro quota).
+// options that come back. The generator is run here with a fake CLI (0 credits); the live runs are in rumus.test.mjs.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,7 +10,6 @@ const require = createRequire(import.meta.url);
 const D = require('../electron/lib/domain.cjs');
 const T = require('../electron/lib/topics.cjs');
 const { buildBrief, validate } = require('../electron/lib/brief.cjs');
-const { findClaude } = require('../electron/lib/agent.cjs');
 const B = require('../electron/lib/beats.cjs');
 const G = require('../electron/lib/genre.cjs');
 const { lintScript } = await import('../../tools/script_lint.mjs');
@@ -57,27 +56,39 @@ describe('domain detection (step 1, from the title)', () => {
   });
 });
 
+// the other genres (here Edukasi) still give the model the domain's setting and objects; Bagaimana Jika takes only the ban from
+// it (its scenes come from the viewer's home, by the seven-step formula: test/rumus.test.mjs)
 describe('the topic prompt carries the domain (step 1) before the topics (step 2)', () => {
-  it('the three science titles: their domain, its setting and objects, the hard rule, style not scenes; no village-shop word otherwise', () => {
+  const E = 'edukasi';
+  it('the three science titles: their domain, its setting and objects, the hard rule; no village-shop word otherwise', () => {
     for (const { title, domain } of SCIENCE) {
-      const p = T.topicPrompt({ title, dur: 60, style: doodle, genre: W }), d = D.detectDomain(title);
+      const p = T.topicPrompt({ title, dur: 60, style: doodle, genre: E }), d = D.detectDomain(title);
       expect(p, title).toContain(`Tahap 1, deteksi domain (dari judul): domain ${d.label.toUpperCase()}`);
       expect(p).toContain(`Setting yang disarankan: ${d.setting}`);
       expect(p).toContain(`Aturan keras: ${D.BAN_RULE} Domain judul ini bukan EKONOMI.`);
-      expect(p).toContain(D.STYLE_ONLY);
       expect(p.indexOf('Tahap 1')).toBeLessThan(p.indexOf('Tahap 2'));
       expect(withoutRule(p), title).not.toMatch(BANNED_RE);                         // the prompt itself never seeds the scenery
       expect(p).not.toMatch(/desa 3D|sawah|gudang/);
-      expect(p).toContain('yang JUSTRU berkembang atau diuntungkan, entah kabar baik atau ancaman baru');   // a twist that is not about money
       expect(domain).not.toBe('EKONOMI');
     }
   });
   it('the economy title keeps the village (warung allowed) and has no ban', () => {
-    const p = T.topicPrompt({ title: TITLES[3].title, dur: 60, style: doodle, genre: W });
+    const p = T.topicPrompt({ title: TITLES[3].title, dur: 60, style: doodle, genre: E });
     expect(p).toContain('domain EKONOMI (kata kunci: harga, beras)');
     expect(p).toContain('warung, sawah, jalan kampung');
     expect(p).not.toContain('Aturan keras');
-    expect(p).toContain('pihak yang JUSTRU untung');
+  });
+  it('Bagaimana Jika: the domain sets the ban only, never the scenes or the objects', () => {
+    for (const { title } of SCIENCE) {
+      const p = T.topicPrompt({ title, dur: 60, style: doodle, genre: W }), d = D.detectDomain(title);
+      expect(p, title).toContain(`${D.BAN_RULE} Domain judul ini ${d.label.toUpperCase()}.`);
+      expect(p).not.toContain('Setting yang disarankan');
+      expect(p).not.toContain(d.objects);                                           // no teleskop, no jam pasang surut
+      expect(withoutRule(p), title).not.toMatch(BANNED_RE);
+    }
+    const e = T.topicPrompt({ title: TITLES[3].title, dur: 60, style: doodle, genre: W });
+    expect(e).toContain('Domain judul ini EKONOMI.');
+    expect(e).not.toContain(D.BAN_RULE);
   });
   it('a marketing film is always the economy; other genres follow their title', () => {
     expect(T.topicDomain('Aplikasi kasir KafeKita', 'marketing').id).toBe('EKONOMI');
@@ -89,13 +100,17 @@ describe('the topic prompt carries the domain (step 1) before the topics (step 2
 describe('the agent brief carries the same domain', () => {
   const form = { title: TITLES[0].title, topic: 'Bayangkan kamu menatap langit malam, dan bulan tidak ada di sana.', dur: 60, style: 'doodle-cerita', voiceId: 'abcdefgh12', speed: 1.1, genre: W };
   const styles = [doodle];
-  it('the moon: its domain, the hard rule, style not scenes, the Doodle rule in its own world', () => {
+  it('the moon: its domain, the hard rule, style not scenes, the Doodle rule in the viewer\'s own home', () => {
     const b = buildBrief(validate(form, styles, {}), 'bulan');
-    expect(b).toContain('- Domain (detected from the title): ASTRONOMI_ALAM (Astronomi/Alam; words: bulan). Settings: langit malam');
+    expect(b).toContain('- Domain (detected from the title): ASTRONOMI_ALAM (Astronomi/Alam; words: bulan). It only sets the hard rule below');
+    expect(b).not.toContain('Objects: teleskop');
     expect(b).toContain(`- Hard rule: ${D.BAN_RULE}`);
-    expect(b).toContain(`- ${D.STYLE_ONLY} This film is Astronomi/Alam`);
-    expect(b).toContain('in this film\'s own world (langit malam');
+    expect(b).toContain(`- ${D.STYLE_ONLY} This film is Astronomi/Alam: its scenes are the viewer's own home and life`);
+    expect(b).toContain('in the viewer\'s own home and life (the thing from the hook');
     expect(b).not.toMatch(/a price board, a sack, banknotes, a barn/);
+    const e = buildBrief(validate({ ...form, genre: 'edukasi' }, styles, {}), 'bulan');   // other genres keep the domain's world
+    expect(e).toContain('Settings: langit malam');
+    expect(e).toContain('in this film\'s own world (langit malam');
   });
   it('the economy keeps the village rule and has no ban; a title without a domain word takes the topic\'s', () => {
     const e = buildBrief(validate({ ...form, title: TITLES[3].title, topic: 'Beras naik tiga kali lipat di warung dekat rumahmu.' }, styles, {}), 'beras');
@@ -122,27 +137,32 @@ describe('the ant title: an everyday yard, not a lab', () => {
     expect(D.detectDomain('Bagaimana jika darah kita berwarna biru?').setting).not.toMatch(/rumah sakit|laboratorium/);
     expect(G.scenarioFor(ANT)).toBe('HILANG_ADA');
   });
-  it('the prompt: the yard, an object tied to the topic, relief first, a twist that may be a threat, a question of its own', () => {
+  it('the prompt: the viewer\'s home, the seven steps, no lab, the ant example left out (same subject), the time jump allowed', () => {
     const p = T.topicPrompt({ title: ANT, dur: 60, style: doodle, genre: W });
-    expect(p).toContain('domain EKOLOGI/HEWAN & TUMBUHAN (kata kunci: semut)');
-    expect(p).toContain('Setting yang disarankan: halaman rumahmu, kebun dan taman, tanah dan sarang');
-    expect(p.replace('bukan profesi seperti peneliti atau dokter', '')).not.toMatch(LAB);   // named once, to forbid them
-    expect(p).not.toMatch(/mis\. HP-mu|kamu ada di pihak mana/);
-    for (const s of ['objek personal yang terhubung langsung dengan topiknya', 'jangan otomatis HP', 'bukan profesi seperti peneliti atau dokter', '"Awalnya kamu mungkin lega …"',
-      '"Tapi tunggu dulu …"', 'entah kabar baik atau ancaman baru', 'pertanyaan langsung ke penonton yang tumbuh dari ceritanya sendiri', 'jangan satu templat yang sama',
-      'HILANG_ADA sesuatu lenyap (boleh lompat waktu', 'kata "doodle" hanya untuk gambar']) expect(p, s).toContain(s);
+    expect(p).toContain('Jenis skenario: HILANG_ADA');
+    expect(p).toContain('1) Hook: Bagaimana jika [waktu dekat, mis. besok pagi atau malam ini] kamu');
+    // named once each, to forbid them
+    expect(p.replace('(bukan peneliti, ilmuwan atau dokter)', '').replace(/Kata "doodle", "lab".*?menyebutnya\./, '')).not.toMatch(LAB);
+    expect(p).not.toMatch(/mis\. HP-mu|kamu ada di pihak mana|toples gula|kutu daun/);     // the owner's own ant script is not shown for ants
+    expect(p).toContain('poster tata surya');                                               // the other example is
+    expect(p).toContain('kata "doodle" hanya untuk gambar');
   });
-  it('the brief: the object tied to the topic, what thrives instead; the beat hints say the same', () => {
+  it('the brief: the formula, the thing at home from the hook, the unexpected party; the beat hints say the same', () => {
     const b = buildBrief(validate({ title: ANT, topic: 'Kamu bangun, halaman tanpa semut.', dur: 60, style: 'doodle-cerita', voiceId: 'abcdefgh12', speed: 1.1, genre: W }, [doodle], {}), 'semut');
     expect(b).toContain('- Domain (detected from the title): EKOLOGI');
-    expect(b).toContain('tied to the topic, e.g. a sugar jar when the ants vanish, not the phone by default');
-    expect(b).toContain('- Twist (what gains or thrives instead: good news, or a new threat to us)');
-    expect(b).toContain('Open on the side that feels good first');
+    expect(b).toContain('- The owner\'s seven-step formula');
+    expect(b).toContain('- Personal object (the thing at home named in the hook; it comes back in the penutup)');
+    expect(b).toContain('- Twist (an unexpected party that gains or thrives because of the premise: "Tapi anehnya, ada yang justru …")');
+    expect(b).not.toMatch(/sugar jar|a new threat to us|Open on the side that feels good/);
     expect(b).toContain('HILANG_ADA (Hilang / ada): sesuatu lenyap (atau muncul) dari dunia: disappearance; boleh lompat waktu');
     const hint = id => B.beatsFile({ genre: W, dur: 60 }).beats.find(x => x.id === id).hint;
-    expect(hint('skenario')).toContain('"Awalnya kamu mungkin lega …"');
-    expect(hint('eskalasi')).toMatch(/^belokan \("Tapi tunggu dulu …"\)/);
-    expect(hint('twist')).toContain('kabar baik atau ancaman baru');
+    expect(hint('hook')).toMatch(/^"Bagaimana jika \[waktu dekat\] kamu/);
+    expect(hint('skenario')).toMatch(/^"Awalnya kamu mungkin/);
+    expect(hint('eskalasi')).toMatch(/^"Tapi tunggu dulu\. Beberapa \[waktu\] kemudian/);
+    expect(hint('twist')).toMatch(/^"Tapi anehnya, ada yang justru …"/);
+    expect(hint('insight')).toMatch(/^"Jadi \[topik\] bukan cuma soal/);
+    expect(hint('penutup')).toMatch(/^"Sekarang coba kamu lihat \[benda dari hook\]\."/);
+    expect(hint('cta')).toContain('"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."');
   });
   it('the owner\'s ant script passes the linter: "besok pagi kamu bangun" is allowed for HILANG_ADA, nothing FAILs', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'semut-'));
@@ -197,11 +217,12 @@ let p = ''; process.stdin.on('data', d => { p += d; }); process.stdin.on('end', 
   process.stdout.write(JSON.stringify({ type: 'result', is_error: false, result: opts.map((o, i) => (i + 1) + '. ' + o).join('\\n'), duration_ms: 5 }));
 });`;
 
+// the domain ban of the other genres (Edukasi here; Bagaimana Jika checks the same ban inside its formula: test/rumus.test.mjs)
 describe('the generator (suggest) for the four titles, with a fake CLI', () => {
   let dir, cli;
   beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'topics-domain-')); cli = path.join(dir, 'fake-cli.cjs'); fs.writeFileSync(cli, FAKE); });
   afterEach(() => { delete process.env.FAKE_MODE; fs.rmSync(dir, { recursive: true, force: true }); });
-  const go = (title, mode = 'domain') => { process.env.FAKE_MODE = mode; return T.suggest(cli, { title, dur: 60, style: doodle, genre: W }, { cwd: path.join(dir, 'topic-cwd'), timeoutS: 20 }); };
+  const go = (title, mode = 'domain') => { process.env.FAKE_MODE = mode; return T.suggest(cli, { title, dur: 60, style: doodle, genre: 'edukasi' }, { cwd: path.join(dir, 'topic-cwd'), timeoutS: 20 }); };
   const prompts = () => fs.readFileSync(path.join(dir, 'topic-cwd', 'prompts.txt'), 'utf8').split('\n=====\n').filter(Boolean);
 
   it('the three science titles: PASS, three options, no warung or petani, the domain reported', async () => {
@@ -233,28 +254,4 @@ describe('the generator (suggest) for the four titles, with a fake CLI', () => {
   });
 });
 
-// the real CLI (Claude Code, Pro login): TOPICS_LIVE=1 npx vitest run test/domain.test.mjs. TOPICS_LIVE_OUT=<file> keeps the options.
-const LIVE = process.env.TOPICS_LIVE === '1' && findClaude();
-describe.skipIf(!LIVE)('live: the real topic generator for the four titles', () => {
-  it('no warung, petani, karung, papan harga or dolar for the three science titles; the economy title runs as before', async () => {
-    const out = [];
-    for (const { title, domain } of TITLES) {
-      const r = await T.suggest(LIVE, { title, dur: 60, style: doodle, genre: W }, { cwd: path.join(os.tmpdir(), 'topic-cwd'), timeoutS: 120 });
-      out.push({ title, ...r });
-      expect(r.domain.id, title).toBe(domain);
-      expect(r.ok, `${title}: ${r.error}`).toBe(true);
-      if (domain !== 'EKONOMI') for (const o of r.options) expect(o, title).not.toMatch(BANNED_RE);
-    }
-    if (process.env.TOPICS_LIVE_OUT) fs.writeFileSync(process.env.TOPICS_LIVE_OUT, JSON.stringify(out, null, 1));
-  }, 600000);
-});
-describe.skipIf(!LIVE)('live: the ant title', () => {
-  it('ecology, no lab or hospital, no village shop, not the same question three times', async () => {
-    const r = await T.suggest(LIVE, { title: ANT, dur: 60, style: doodle, genre: W }, { cwd: path.join(os.tmpdir(), 'topic-cwd'), timeoutS: 120 });
-    if (process.env.TOPICS_LIVE_OUT) fs.writeFileSync(process.env.TOPICS_LIVE_OUT.replace(/\.json$/, '-semut.json'), JSON.stringify([{ title: ANT, ...r }], null, 1));
-    expect(r.ok, r.error).toBe(true);
-    expect(r.domain.id).toBe('EKOLOGI');
-    for (const o of r.options) { expect(o).not.toMatch(BANNED_RE); expect(o).not.toMatch(LAB); }
-    expect(r.options.filter(o => /pihak mana/i.test(o)).length).toBeLessThan(3);
-  }, 300000);
-});
+// the live runs of the Bagaimana Jika generator (these four titles, the ants and twelve new ones): test/rumus.test.mjs

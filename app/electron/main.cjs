@@ -217,9 +217,12 @@ ipcMain.handle('topics:suggest', async (_e, form) => {
   topicsBusy = true;
   try {
     const genre = G.isGenre(f.genre) ? f.genre : G.defaultGenre(style);
-    const r = await topics.suggest(cli, { title, dur, style, genre }, { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S });
+    const scenario = G.isScenario(String(f.scenario || '')) ? String(f.scenario) : undefined;
+    // Bagaimana Jika: the owner's saved examples ("Simpan sebagai contoh") live in the library, beside CONTOH.md
+    const examplesFile = path.join(ROOT, 'docs', 'genre-bagaimana-jika', 'user-examples.json');
+    const r = await topics.suggest(cli, { title, dur, style, genre, scenario }, { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S, examplesFile });
     const logDir = path.join(app.getPath('userData'), 'agent-logs'); fs.mkdirSync(logDir, { recursive: true });
-    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${genre} · domain ${r.domain ? r.domain.id : '-'} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}${r.retried ? ' · diulang sekali (kata terlarang)' : ''}\n`);
+    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${genre} · domain ${r.domain ? r.domain.id : '-'} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}${r.kind ? ` · ${r.kind} · ${r.calls} panggilan, ${r.dropped.length} opsi ditolak rumus 7 langkah` : r.retried ? ' · diulang sekali (kata terlarang)' : ''}\n`);
     return r;
   } finally { topicsBusy = false; }
 });

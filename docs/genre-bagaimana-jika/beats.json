@@ -9,7 +9,7 @@
    "id": "hook",
    "fn": "hook",
    "label": "Hook: ajakan berimajinasi",
-   "hint": "diawali \"Bayangkan kamu …\", \"Coba bayangkan …\", \"Kalau kamu …\" atau \"Andaikan …\" (bukan pernyataan), diucapkan di baris pertama, paling lama 5 detik",
+   "hint": "\"Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis terjadi]?\", diucapkan di baris pertama, paling lama 5 detik",
    "t": [
     0,
     5
@@ -22,7 +22,7 @@
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "kamu (penonton) sebagai tokoh di dunia sehari-harinya, dengan satu objek personal yang terhubung dengan topik dan satu momen indrawi (\"kamu lihat …\"); dibuka dengan sisi yang terasa enak dulu (\"Awalnya kamu mungkin lega …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "\"Awalnya kamu mungkin [meremehkan atau lega].\" lalu satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.8
@@ -35,7 +35,7 @@
    "id": "eskalasi",
    "fn": "eskalasi",
    "label": "Eskalasi",
-   "hint": "belokan (\"Tapi tunggu dulu …\"), lalu montage 3 dampak yang makin luas, masing-masing benda atau aksi (topik harga: montage label harga naik)",
+   "hint": "\"Tapi tunggu dulu. Beberapa [waktu] kemudian, …\" lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
    "t": [
     14.8,
     25.6
@@ -48,7 +48,7 @@
    "id": "twist",
    "fn": "twist",
    "label": "Twist",
-   "hint": "yang justru untung atau berkembang (kabar baik atau ancaman baru), sebagai kontras dramatis (\"Tapi anehnya …\", \"Tapi …\"), bukan fakta tambahan (split-screen kontras)",
+   "hint": "\"Tapi anehnya, ada yang justru …\": pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)",
    "t": [
     25.6,
     36.4
@@ -61,7 +61,7 @@
    "id": "insight",
    "fn": "insight",
    "label": "Insight",
-   "hint": "satu kalimat yang bisa dikutip, paling banyak 14 kata (\"quote\": true)",
+   "hint": "\"Jadi [topik] bukan cuma soal [hal permukaan].\" lalu peran tersembunyinya; satu kalimat yang bisa dikutip, paling banyak 14 kata (\"quote\": true)",
    "t": [
     36.4,
     46.2
@@ -73,8 +73,8 @@
   {
    "id": "penutup",
    "fn": "penutup",
-   "label": "Penutup: objek + pertanyaan",
-   "hint": "objek personal kembali + satu pertanyaan langsung ke penonton (\"…?\"), di penutup atau di CTA; tanpa disclaimer dan tanpa label layar",
+   "label": "Penutup: benda dari hook",
+   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya; pertanyaan ke penonton ada di CTA; tanpa disclaimer dan tanpa label layar",
    "t": [
     46.2,
     55
@@ -87,7 +87,7 @@
    "id": "cta",
    "fn": "cta",
    "label": "CTA",
-   "hint": "ajakan follow/subscribe, diucapkan persis seperti beats.json \"cta\", di atas end card (makeEndCard)",
+   "hint": "pertanyaan ke penonton lalu ajakan follow (\"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.\"), diucapkan persis seperti beats.json \"cta\", di atas end card (makeEndCard)",
    "t": [
     55,
     60

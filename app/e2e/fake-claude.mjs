@@ -28,12 +28,21 @@ if (args.includes('--output-format') && args[args.indexOf('--output-format') + 1
   if (!args.includes('--no-session-persistence')) problems.push('session');
   if (['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELEVENLABS_API_KEY'].some(k => process.env[k])) problems.push('env');
   if (path.basename(process.cwd()) !== 'topic-cwd') problems.push('cwd');
-  if (!/TEPAT 3 opsi/.test(brief) || !/anti-abstrak/.test(brief) || !/Larangan: kalimat pengisi/.test(brief)) problems.push('prompt');
+  const whatif = /RUMUS 7 LANGKAH/.test(brief);                       // Bagaimana Jika: the seven-step formula (topics.cjs)
+  if (whatif ? !/Objek: <benda dari hook>/.test(brief) : !/TEPAT 3 opsi/.test(brief) || !/anti-abstrak/.test(brief) || !/Larangan: kalimat pengisi/.test(brief)) problems.push('prompt');
   if (problems.length) res('fake-claude topics: ' + problems.join(','), true);
   await sleep(1500);
   if (/GAGAL/.test(title)) res('something went wrong upstream', true);
   if (/LAMBAT/.test(title)) { await sleep(10000); res('1. terlambat'); }
   const tag = `(${title}, ${dur} dtk, ${style}, ${genre})`;
+  if (whatif) {                                                      // three options that pass the formula's checks, for the trees
+    const one = (thing, room) => [`Hook: Bagaimana jika besok pagi kamu membuka ${thing} ${room}mu, dan semua pohon di luar sudah hilang?`,
+      'Skenario: Awalnya kamu mungkin senang. Tidak ada lagi daun yang harus disapu.', 'Eskalasi: Tapi tunggu dulu. Beberapa minggu kemudian, siang jadi panas. Tanah longsor. Buah makin langka.',
+      'Twist: Tapi anehnya, ada yang justru diuntungkan. Penjual kipas angin. Rumput liar.', 'Insight: Jadi pohon bukan cuma soal teduh. Mereka penjaga udara dan air.',
+      `Penutup: Sekarang coba kamu lihat ${thing} ${room}mu. Pemandangan hijau itu ternyata penyejuk rumahmu.`,
+      'CTA: Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua pohon hilang? Komen di bawah, dan jangan lupa follow.', `Objek: ${thing} ${room}`].join('\n');
+    res(['1.', one('jendela', 'kamar'), '2.', one('pintu', 'dapur'), '3.', one('tirai', 'ruang tamu')].join('\n'));
+  }
   if (/DUA/.test(title)) res(`1. Pesan utama: opsi satu ${tag}. Di meja: toples dan timbangan.\n2. Pesan utama: opsi dua ${tag}. Di meja: kalender dan kantong.`);
   const cfile = path.join(process.cwd(), '.fake-topics-count'); const n = (fs.existsSync(cfile) ? Number(fs.readFileSync(cfile, 'utf8')) : 0) + 1; fs.writeFileSync(cfile, String(n));
   if (n % 2) res(`Tentu! Berikut tiga opsi brief topik ${tag}:\n\n**1. Musuh biji kopi** — Pesan utama: biji kopi cepat apek kalau salah simpan ${tag}. Di meja: toples terbuka di dekat kompor bertanda PANAS, lalu tangan memindahkan biji ke wadah KEDAP UDARA.\n   Fakta: habiskan dalam 2–4 minggu setelah sangrai. Penutup: "Simpan rapat, seduh senang!"\n\n**2. Kulkas bukan rumahnya** — Pesan utama: kulkas membuat biji lembap. Di meja: kulkas mini berembun, bawang di sebelah kopi, tangan memindahkan kopi ke lemari gelap. Fakta: tidak ada. Penutup: ajak cek lemari dapur hari ini.\n\n**3. Beli secukupnya** — Pesan utama: beli sedikit, seduh lebih segar. Di meja: timbangan 250 g, kalender dengan dua minggu dilingkari. Fakta: 250 g cukup sekitar dua minggu. Penutup: "Beli sedikit, seduh lebih segar."\n\nSemoga membantu!`);

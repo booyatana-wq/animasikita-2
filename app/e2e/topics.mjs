@@ -89,6 +89,18 @@ try {
     await win.getByTestId('w-topics').getByText('Doodle Cerita, Storytelling & Hiburan)').first().waitFor({ timeout: 15000 });
     step('topic prompt carries the chosen Storytelling & Hiburan', true);
     await win.screenshot({ path: path.join(out, '4b-genre-cerita.png') });
+    // Bagaimana Jika: the seven-step formula, checked before it is shown, one step per line
+    const title0 = await win.getByTestId('w-title').inputValue();
+    await win.getByTestId('w-title').fill('Bagaimana jika semua pohon menghilang?');
+    await win.getByTestId('w-genre').selectOption('bagaimana-jika');
+    await win.getByTestId('w-topics-retry').click();
+    await win.getByTestId('w-topics').getByText('Objek: tirai ruang tamu').first().waitFor({ timeout: 15000 });
+    const wopts = await cards(win).locator('.t').allInnerTexts();
+    step('Bagaimana Jika: three options in the seven-step formula, one step per line', wopts.length === 3 && wopts.every(o => o.trim().split('\n').map(l => l.split(':')[0]).join(',') === 'Hook,Skenario,Eskalasi,Twist,Insight,Penutup,CTA,Objek'), wopts[0].split('\n')[0]);
+    await win.screenshot({ path: path.join(out, '4c-bagaimana-jika.png') });
+    await win.getByTestId('w-opt-1').click();
+    step('picking one fills TOPIK with its eight lines', (await win.getByTestId('w-topic').inputValue()).split('\n').length === 8);
+    await win.getByTestId('w-title').fill(title0);
     await win.getByTestId('w-style').selectOption('kafekita-flat');
 
     await win.getByTestId('w-title').fill('Kopi GAGAL');
@@ -110,7 +122,7 @@ try {
   const tlog = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '';
   fs.writeFileSync(path.join(out, 'topics.log'), tlog);
   const lines = tlog.trim().split('\n').filter(Boolean);
-  step('log: one summary line per call, no prompt, no option text, no key', lines.length === (REAL ? 1 : 7) && !/Pesan utama|Judul film|TEPAT 3|sk-ant-|el-e2e/.test(tlog) && lines.every(l => l.includes('model sonnet')), lines.map(l => l.replace(/^\S+ · /, '')).join(' | '));
+  step('log: one summary line per call, no prompt, no option text, no key', lines.length === (REAL ? 1 : 8) && !/Pesan utama|Judul film|TEPAT 3|sk-ant-|el-e2e/.test(tlog) && lines.every(l => l.includes('model sonnet')), lines.map(l => l.replace(/^\S+ · /, '')).join(' | '));
   result = 'PASS';
 } catch (e) {
   console.log(`error: ${e.message}`);

@@ -1,6 +1,6 @@
 # Contoh emas: genre Bagaimana Jika (60 dtk)
 
-Rujukan agent untuk setiap film **Bagaimana Jika**. Brief Render Studio menunjuk ke file ini. Agent membacanya sebelum menulis `lines.json`, lalu meniru **bentuknya**: ajakan berimajinasi, kamu di dunia yang berubah, dampak yang makin luas, belokan dramatis ("anehnya"), satu kalimat kutipan, objekmu kembali, lalu pertanyaan langsung untukmu. Cerita, angka dan **frasa** contoh tidak ditiru. Naskahnya ditulis owner, kata per kata.
+Rujukan agent untuk setiap film **Bagaimana Jika**, dan sumber tombol **Buatkan 3 topik**. Brief Render Studio menunjuk ke file ini. Agent membacanya sebelum menulis `lines.json`, lalu mengikuti **rumus 7 langkah** owner (di bawah) dengan kalimatnya sendiri. Cerita, benda, adegan, angka dan **frasa** contoh tidak ditiru. Ketiga naskah contoh ditulis owner, kata per kata.
 
 > **Narator mengajak penonton sebagai tokoh, bukan karakter ketiga. Hindari "Bu Tuti", "Pak Darto", atau nama ketiga lainnya kecuali ada alasan khusus** (field **Karakter** di wizard diisi). Channel ini *speculative storytelling*, bukan edukasi ekonomi: nadanya santai, dramatis dan sedikit imajinatif, seperti Kurzgesagt versi Indonesia.
 
@@ -20,6 +20,85 @@ Hasilnya **SCRIPT WARN**: 17 cek lulus dan 3 WARN (`length`, `tanya`, `objek`), 
 - `beats.json`: beat sheet 60 dtk yang ditulis Render Studio;
 - `FACTS.md`: angka dan jenisnya;
 - `hooks.json`: empat hook contoh, satu per jenis skenario.
+
+## Rumus 7 langkah (semua judul, semua domain)
+
+Setiap topik dan setiap naskah Bagaimana Jika mengikuti tujuh langkah ini, berurutan, apa pun judulnya. Rumusnya tertulis di kode (`FORMULA` di `app/electron/lib/topics.cjs`), bukan tambalan per judul: prompt **Buatkan 3 topik** dibangun darinya, dan setiap opsi diperiksa terhadapnya sebelum tampil.
+
+| # | Langkah | Bentuk | Contoh |
+|---|---|---|---|
+| 1 | Hook | Bagaimana jika [waktu dekat] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? | Bagaimana jika besok pagi kamu buka HP, dan tidak ada sinyal? |
+| 2 | Skenario | Awalnya kamu mungkin [reaksi meremehkan atau lega]. [Satu sisi positif kecil]. [Benda dari hook muncul lagi]. | Awalnya kamu mungkin tidak peduli. Toh kamu tidak pernah ke Mars. |
+| 3 | Eskalasi | Tapi tunggu dulu. Beberapa [waktu] kemudian, [akibat 1 yang makin berat]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung]. | Orbit berubah. Musim kacau. Meteor menuju kita. |
+| 4 | Twist | Tapi anehnya, ada yang justru [diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2]. | Astronomer senang. Wisata antariksa kebanjiran order. |
+| 5 | Insight | Jadi [topik] bukan cuma soal [hal permukaan]. Ia adalah [peran tersembunyi yang baru terlihat]. | Planet bukan cuma soal langit sepi. Mereka penjaga tak terlihat. |
+| 6 | Penutup | Sekarang coba kamu lihat [benda dari hook]. [Benda itu jadi bermakna baru]. | Poster tata surya di kamarmu jadi sangat kosong. |
+| 7 | CTA | Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau [premis]? Komen di bawah, dan jangan lupa follow. | Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow. |
+
+Langkah 1 menyesuaikan jenis skenario (lompat waktu hanya untuk `KEJUTAN` dan `HILANG_ADA`; lihat **Hook** di bawah):
+
+| Jenis | Hook |
+|---|---|
+| `KEJUTAN` | Bagaimana jika [waktu dekat, mis. besok pagi atau malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? |
+| `HILANG_ADA` | Bagaimana jika [waktu dekat, mis. besok pagi atau malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? |
+| `KEMAMPUAN` | Bagaimana jika mulai [waktu dekat, mis. malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata kamu [bisa atau tidak bisa …]? (waktu hanya tepat setelah "mulai") |
+| `SEJARAH_ALTERNATIF` | Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata [masa lalunya berbeda]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
+| `SKALA` | Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [sesuatu itu] [sebesar atau sekecil …]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
+
+### Pemeriksaan otomatis (Buatkan 3 topik)
+
+Sebelum opsi tampil ke owner, `validateOption` memeriksa setiap opsi:
+
+- ketujuh langkah ada, dengan labelnya, dan urutannya benar;
+- setiap langkah dibuka dengan kata pembukanya ("Bagaimana jika", "Awalnya kamu mungkin", "Tapi tunggu dulu", "Tapi anehnya", "Jadi", "Sekarang coba kamu lihat", "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau"); Eskalasi memuat "… kemudian", Twist "justru", Insight "bukan cuma soal", CTA "Komen di bawah" dan "jangan lupa follow";
+- Hook menyebut "kamu", berupa pertanyaan, memakai benda atau tempat di rumahmu, dan tidak lompat waktu bila jenisnya melarang;
+- benda di baris `Objek:` ada di Hook dan kembali di Penutup; bukan benda dari contoh; tiga opsi, tiga benda berbeda;
+- tanpa kata terlarang: warung, petani, karung, papan harga, dolar di luar domain ekonomi; doodle, lab, laboratorium, observatorium, peneliti, ilmuwan, kecuali judulnya menyebutnya.
+
+Opsi yang gagal diminta ulang sekali, dengan alasan per opsi. Bila tiga opsi yang lolos belum terkumpul, yang gagal dibuang dan satu panggilan lagi menulis opsi baru dengan benda lain. Owner hanya melihat opsi yang lolos.
+
+Contoh tambahan dari owner disimpan di [user-examples.json](user-examples.json) (fase 2: tombol **Simpan sebagai contoh**); yang lolos rumus ikut masuk prompt.
+
+## Tiga naskah contoh dari tiga domain
+
+**Ini 3 contoh dari 3 domain berbeda. Ikuti STRUKTURNYA, bukan kalimat, objek, atau adegannya.**
+
+### 1. Ekonomi: dolar (KEJUTAN)
+
+Naskah owner yang menjadi `lines.json` folder ini; tabel lengkapnya ada di **Naskah owner** di bawah. Naskah ini ditulis sebelum rumusnya: ada karakter pendukung (Bu Tuti, diminta lewat field Karakter), penutupnya belum dibuka dengan "Sekarang coba kamu lihat", dan Hook-nya belum memakai benda di rumah. Karena itu prompt **Buatkan 3 topik** hanya memakai contoh 2 dan 3.
+
+### 2. Ekologi: semut (HILANG_ADA)
+
+| Langkah | Naskah |
+|---|---|
+| Hook | Bagaimana jika besok pagi kamu bangun, jalan ke halaman, dan tidak ada satu pun semut di tanah? |
+| Skenario | Awalnya kamu mungkin lega. Tidak ada lagi semut yang merayap di kaki, tidak ada yang masuk ke toples gula di dapur. Kamu bahkan bisa makan di teras tanpa khawatir. |
+| Eskalasi | Tapi tunggu dulu. Beberapa minggu kemudian, tanaman di potmu mulai layu. Sampah organik di taman menumpuk dan membusuk, tidak ada yang menguraikannya. Burung-burung kecil di halaman mulai kelaparan karena kehilangan makanannya. |
+| Twist | Tapi anehnya, ada yang justru berkembang biak dengan cepat. Kutu daun. Tanpa semut yang memburu mereka, kutu daun merusak semua tanaman di sekitarmu. |
+| Insight | Jadi semut yang hilang bukan cuma soal halaman yang bersih. Mereka adalah pasukan kebersihan dan rantai makanan yang menjaga keseimbangan di sekitarmu. |
+| Penutup | Sekarang coba kamu lihat toples gula di dapurmu. Tanpa semut, toples itu aman, tapi halaman di luar sana sedang 'mati' perlahan. |
+| CTA | Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semut benar-benar punah? Komen di bawah, dan jangan lupa follow. |
+| Objek | halaman |
+
+### 3. Astronomi: tata surya (HILANG_ADA)
+
+| Langkah | Naskah |
+|---|---|
+| Hook | Bagaimana jika kamu menatap poster tata surya di kamarmu malam ini, dan tiba-tiba... semua planet lain menghilang? Hanya Bumi yang tersisa. |
+| Skenario | Awalnya kamu mungkin tidak peduli. Toh, kamu tidak pernah berkunjung ke Mars atau Jupiter. Langit malam malah jadi lebih terang, bintang-bintang terlihat lebih jelas tanpa gangguan. Kamu keluar rumah, mendongak, dan merasa seperti astronot. |
+| Eskalasi | Tapi tunggu dulu. Beberapa bulan kemudian, hal aneh mulai terjadi. Orbit Bumi berubah — tidak ada gravitasi Jupiter yang 'menjaga' kita dari asteroid. Musim jadi kacau, tidak ada yang menstabilkan kemiringan poros Bumi. Dan meteor yang dulu 'ditangkap' oleh planet lain, sekarang langsung menuju kita. |
+| Twist | Tapi anehnya, ada yang justru tersenyum. Astronomer. Langit mereka bebas polusi cahaya dari planet lain — teleskop bisa melihat galaksi yang lebih jauh dari sebelumnya. Dan perusahaan wisata antariksa? Kebanjiran order, karena orang-orang penasaran ingin melihat 'Bumi satu-satunya' dari luar angkasa. |
+| Insight | Jadi planet yang hilang bukan cuma soal langit yang sepi. Mereka adalah penjaga tak terlihat yang membuat Bumi layak huni. Tanpa mereka, kita mungkin tidak akan ada di sini. |
+| Penutup | Sekarang coba kamu lihat poster tata surya di kamarmu. Tanpa planet lain, poster itu jadi sangat... kosong. |
+| CTA | Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow. |
+| Objek | poster tata surya |
+
+### Catatan sains (naskah owner tidak diubah)
+
+Contoh di atas adalah contoh **struktur**. Beberapa klaimnya tidak tepat secara ilmiah, jadi film baru tidak mengutipnya:
+
+- **Semut:** semut umumnya **melindungi** kutu daun (memakan embun madunya), bukan memburunya. Tanpa semut, kutu daun justru kehilangan pelindungnya, dan pemangsanya seperti kepik yang diuntungkan.
+- **Tata surya:** planet lain tidak menimbulkan polusi cahaya (polusi cahaya berasal dari lampu kota). Yang terutama menstabilkan kemiringan poros Bumi adalah Bulan, yang tetap ada di skenario ini. Tanpa planet lain, orbit Bumi tidak berubah dalam hitungan bulan, karena gangguan antarplanet bekerja dalam ribuan sampai jutaan tahun. Peran Jupiter sebagai "perisai" asteroid juga masih diperdebatkan.
 
 ## Kenapa genre ini perlu aturan sendiri
 
@@ -47,6 +126,8 @@ Naskah emas ini bercerita tentang kurs dolar, jadi adegannya warung, petani dan 
 
 Render Studio mendeteksi domain dari judul (`app/electron/lib/domain.cjs`) sebelum menulis topik, lalu memberikannya ke prompt **Buatkan 3 topik** dan ke brief agent. DILARANG memunculkan kata 'warung', 'petani', 'karung', 'papan harga', atau 'dolar' KECUALI domain yang terdeteksi adalah EKONOMI. Kata yang memang disebut judulnya sendiri tetap boleh.
 
+Untuk genre Bagaimana Jika, domain **hanya menentukan larangan**: adegan dan benda datang dari rumah dan hidup penonton, lewat rumus 7 langkah. Kolom setting dan objek di tabel dipakai genre lain (Edukasi, Storytelling).
+
 | Domain | Kata kunci judul (contoh) | Setting yang disarankan | Objek yang cocok | Objek yang DILARANG |
 |---|---|---|---|---|
 | Astronomi/Alam | bulan, matahari, bintang, planet, bumi, tata surya, … | langit malam dari halaman atau jendela rumahmu, pantai, gunung, luar angkasa | teleskop, bulan dan bintang, ombak dan garis pantai, peta langit, jam pasang surut | warung, petani, karung, papan harga, dolar |
@@ -58,13 +139,13 @@ Render Studio mendeteksi domain dari judul (`app/electron/lib/domain.cjs`) sebel
 | Ekonomi | ekonomi, harga, uang, rupiah, dolar, dollar, … | warung, pasar, sawah, toko, dapur rumah tangga | papan harga, karung beras, uang, dompet, struk belanja | – (satu-satunya domain tempat adegan warung berlaku) |
 | Umum (tidak terdeteksi) | – | dunia yang paling dekat dengan judul | benda yang langsung berhubungan dengan judul | warung, petani, karung, papan harga, dolar |
 
-**Jika judul tentang bulan, gunakan langit/malam. Jika tentang pikiran, gunakan otak/ingatan. Jangan pernah memaksakan adegan warung ke topik sains.**
+**Jangan pernah memaksakan adegan warung ke topik sains.**
 
-Bila salah satu opsi topik tetap memakai kata terlarang, Render Studio meminta ulang sekali dengan koreksi; opsi yang masih melanggar dibuang.
+Bila salah satu opsi topik tetap memakai kata terlarang, Render Studio meminta ulang sekali dengan koreksi; opsi yang masih melanggar dibuang (untuk Bagaimana Jika: bagian dari pemeriksaan otomatis di atas).
 
 ## Hook: pembuka imajinatif, framing mengikuti jenis skenario
 
-Setiap hook dibuka dengan ajakan berimajinasi ("Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …", "Bagaimana jika … kamu …?"), paling lama 5 detik (±75 karakter). Cara membingkainya mengikuti **jenis skenario**:
+Setiap hook dibuka dengan ajakan berimajinasi: rumusnya "Bagaimana jika … kamu …?" (linter juga menerima "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …"), paling lama 5 detik (±75 karakter). Cara membingkainya mengikuti **jenis skenario**:
 
 - `beats.json` menyimpan jenisnya sebagai `"scenario"`;
 - wizard menyarankannya dari judul (mis. "masih hidup" → `SEJARAH_ALTERNATIF`, "sebesar" → `SKALA`, "tidak ada" → `HILANG_ADA`).
@@ -275,7 +356,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "hook",
    "fn": "hook",
    "label": "Hook: ajakan berimajinasi",
-   "hint": "diawali \"Bayangkan kamu …\", \"Coba bayangkan …\", \"Kalau kamu …\" atau \"Andaikan …\" (bukan pernyataan), diucapkan di baris pertama, paling lama 5 detik",
+   "hint": "\"Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis terjadi]?\", diucapkan di baris pertama, paling lama 5 detik",
    "t": [
     0,
     5
@@ -288,7 +369,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "kamu (penonton) sebagai tokoh di dunia sehari-harinya, dengan satu objek personal yang terhubung dengan topik dan satu momen indrawi (\"kamu lihat …\"); dibuka dengan sisi yang terasa enak dulu (\"Awalnya kamu mungkin lega …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "\"Awalnya kamu mungkin [meremehkan atau lega].\" lalu satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.8
@@ -301,7 +382,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "eskalasi",
    "fn": "eskalasi",
    "label": "Eskalasi",
-   "hint": "belokan (\"Tapi tunggu dulu …\"), lalu montage 3 dampak yang makin luas, masing-masing benda atau aksi (topik harga: montage label harga naik)",
+   "hint": "\"Tapi tunggu dulu. Beberapa [waktu] kemudian, …\" lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
    "t": [
     14.8,
     25.6
@@ -314,7 +395,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "twist",
    "fn": "twist",
    "label": "Twist",
-   "hint": "yang justru untung atau berkembang (kabar baik atau ancaman baru), sebagai kontras dramatis (\"Tapi anehnya …\", \"Tapi …\"), bukan fakta tambahan (split-screen kontras)",
+   "hint": "\"Tapi anehnya, ada yang justru …\": pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)",
    "t": [
     25.6,
     36.4
@@ -327,7 +408,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "insight",
    "fn": "insight",
    "label": "Insight",
-   "hint": "satu kalimat yang bisa dikutip, paling banyak 14 kata (\"quote\": true)",
+   "hint": "\"Jadi [topik] bukan cuma soal [hal permukaan].\" lalu peran tersembunyinya; satu kalimat yang bisa dikutip, paling banyak 14 kata (\"quote\": true)",
    "t": [
     36.4,
     46.2
@@ -339,8 +420,8 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
   {
    "id": "penutup",
    "fn": "penutup",
-   "label": "Penutup: objek + pertanyaan",
-   "hint": "objek personal kembali + satu pertanyaan langsung ke penonton (\"…?\"), di penutup atau di CTA; tanpa disclaimer dan tanpa label layar",
+   "label": "Penutup: benda dari hook",
+   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya; pertanyaan ke penonton ada di CTA; tanpa disclaimer dan tanpa label layar",
    "t": [
     46.2,
     55
@@ -353,7 +434,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "cta",
    "fn": "cta",
    "label": "CTA",
-   "hint": "ajakan follow/subscribe, diucapkan persis seperti beats.json \"cta\", di atas end card (makeEndCard)",
+   "hint": "pertanyaan ke penonton lalu ajakan follow (\"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.\"), diucapkan persis seperti beats.json \"cta\", di atas end card (makeEndCard)",
    "t": [
     55,
     60

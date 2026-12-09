@@ -131,7 +131,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   const [tp, setTp] = useState({ busy: false, options: [], error: '', sel: null, seconds: null });
   const suggest = async () => {
     setTp(x => ({ ...x, busy: true, error: '' }));
-    const r = await api.suggestTopics({ title: f.title, dur: Number(f.dur), style: f.style, genre: f.genre }).catch(() => ({ ok: false, options: [], error: 'Gagal memanggil CLI.' }));
+    const r = await api.suggestTopics({ title: f.title, dur: Number(f.dur), style: f.style, genre: f.genre, ...(f.genre === WHATIF ? { scenario } : {}) }).catch(() => ({ ok: false, options: [], error: 'Gagal memanggil CLI.' }));
     setTp(x => ({ busy: false, sel: r.options.length ? null : x.sel, options: r.options.length ? r.options : x.options, error: r.ok ? '' : r.error || 'Gagal membuat topik.', seconds: r.seconds ?? null }));
   };
   const pick = i => { setTp(x => ({ ...x, sel: i })); setF(x => ({ ...x, topic: tp.options[i] })); };

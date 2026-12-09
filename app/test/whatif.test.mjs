@@ -95,9 +95,11 @@ describe('the genre, the wizard and the brief', () => {
     for (const t of ['Cara menyimpan biji kopi', 'Kenapa petani miskin', 'Jika Anda lapar']) expect(G.looksWhatIf(t), t).toBe(false);
     expect(new RegExp(G.WHATIF_TITLE.source, 'i').test('Bagaimana jika X')).toBe(true);       // the renderer gets the source via styles:list
   });
-  it('the topic prompt: an invitation to imagine, the viewer as the protagonist with an object, the twist as a contrast, a question to close', () => {
+  it('the topic prompt: the owner\'s seven-step formula, the viewer as the protagonist, the thing at home, the unexpected party', () => {
     const p = topicPrompt({ title: form.title, dur: 60, style: styles.find(s => s.slug === 'doodle-cerita'), genre: W });
-    for (const x of ['Tujuan konten: Bagaimana Jika', '"Bayangkan kamu …"', 'penonton ("kamu") adalah tokoh utamanya', 'tanpa tokoh ketiga bernama', 'objek personal', 'JUSTRU untung', 'paling banyak 14 kata', 'di penutup atau di CTA', 'pertanyaan langsung ke penonton', 'nada santai, dramatis', 'tanpa label di layar', 'Objek: <objek personal penonton>; Twist:'])
+    for (const x of ['Tujuan konten: Bagaimana Jika', 'Jenis skenario: KEJUTAN', 'RUMUS 7 LANGKAH', '1) Hook: Bagaimana jika [waktu dekat', '2) Skenario: Awalnya kamu mungkin', '3) Eskalasi: Tapi tunggu dulu.',
+      '4) Twist: Tapi anehnya, ada yang justru', '5) Insight: Jadi [topik] bukan cuma soal', '6) Penutup: Sekarang coba kamu lihat [benda dari hook]', '7) CTA: Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau',
+      'Penonton ("kamu") adalah tokohnya', 'tanpa tokoh ketiga bernama', 'Twist: pihak tak terduga yang justru untung', 'Jangan mengarang fakta sains', 'Ikuti STRUKTURNYA, bukan kalimat, objek, atau adegannya.', 'Objek: <benda dari hook>'])
       expect(p, x).toContain(x);
     expect(p).not.toContain('Tokoh: <nama>');
     expect(p).not.toMatch(/ramalan/);                                                       // no spoken disclaimer asked for
@@ -122,7 +124,7 @@ describe('the genre, the wizard and the brief', () => {
       '- Protagonist: the viewer, "kamu"', '- Supporting character: "Bu Tuti" (asked for in the wizard: use exactly this name', '"kedelai"', 'Bayangkan kamu …', 'keep your own lines within the budget of each beat', 'a sensory moment', 'a dramatic turn', 'asks the viewer one direct question',
       'five style checks that only warn for now: pov_kamu', 'hook_imajinatif', 'penutup_tanya', '"mulai detik ini" is allowed', 'petani kopi eksportir', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', 'curl, wget',
       '| Angka | Jenis | Dipakai di | Sumber |, Jenis', 'No film shows a CONTOH label or stamp on screen', '"screen"', '"quote": true', 'styles/doodle-cerita/engine/whatif.js', 'makePriceMontage', 'makeSplit', 'None of them draws a CONTOH label',
-      'hook / skenario / eskalasi / twist / insight / penutup / cta', '- twist (twist, 25.6–36.4 s, <= 154 chars, emotion kaget)', '- hook (hook, 0–5 s, <= 71 chars', 'in the penutup or in the CTA', 'No spoken disclaimer', '- cta (cta, 55–60 s, <= 71 chars, emotion mengajak)',
+      'hook / skenario / eskalasi / twist / insight / penutup / cta', '- twist (twist, 25.6–36.4 s, <= 154 chars, emotion kaget)', '- hook (hook, 0–5 s, <= 71 chars', 'in the CTA as the formula has it (or in the penutup)', 'No spoken disclaimer', '- The owner\'s seven-step formula', 'three owner scripts from three domains', '- cta (cta, 55–60 s, <= 71 chars, emotion mengajak)',
       '- Kind of scenario (beats.json "scenario"): KEJUTAN (Kejutan)', `spoken word for word): "${G.WHATIF_CTA}"`, 'the end card shows the follow and subscribe icons only',
       'SEJARAH_ALTERNATIF: a different past', 'never a jump in time', 'never copy their phrases', 'hook monoton', 'makeEndCard', 'cta (the exact CTA spoken in the last beat)']) expect(b, x).toContain(x);
     expect(b).not.toContain('Web research: allowed');
