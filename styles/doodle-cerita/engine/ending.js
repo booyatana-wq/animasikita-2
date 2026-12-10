@@ -1,10 +1,15 @@
 // The ending (the cta beat), played inside the film's last world: no flat card over an empty field. A doodle (the viewer, or any of the
 // film's people) brings out the card, follow and subscribe appear on it one after the other, the doodle taps subscribe, and the world,
 // its particles and the closing beat's object stay alive behind and beside it while the camera arcs round and pushes in (grammar.js ctaPush).
-//   const end = makeEndScene(world, { kind: 'karton', who: pp.kamu, callback: pot, channel }); env.add('penutup', end);
-//   in update(t):  end.userData.set(t, t0, t1)      t0..t1 = the cta beat (call it last: it poses the doodle)
-//   in SHOTS:      ctaPush('CTA', t0, t1, target)   target = end.userData.A.target, moved to the world
-//   in build:      ctx.read.push(...end.userData.reads(t0, t1))      the words on the card, for readcheck (each is readable for >= 2.2 s)
+// The card and its buttons come only with the CTA sentence, the last of the film ("Komen di bawah, dan jangan lupa follow."). While the
+// narrator still asks the viewer ("Menurut kamu, …?") the doodle only thinks it over: the world is alive, the camera pushes in, no card.
+//   const C = ctaCue(VO, DUR);                       grammar.js: { ask, cta, end }, read from the voice
+//   const end = makeEndScene(world, { vo: VO, kind: 'karton', who: pp.kamu, callback: pot, channel }); env.add('penutup', end);
+//   in update(t):  end.userData.set(t, C.ask, DUR)   the scene from the question on (call it last: it poses the doodle). vo holds the
+//                                                    card back until the CTA sentence, whatever start is given here
+//   in SHOTS:      pushIn('ASK', C.ask - .3, C.cta - .12, target), ctaPush('CTA', C.cta - .12, DUR, target)   target = end.userData.A.target, in the world
+//   in build:      ctx.read.push(...end.userData.reads(C.ask, DUR))  the words on the card, for readcheck (readable for >= 2.1 s in a 2.8 s CTA)
+//   sound:         end.userData.cues(C.ask, DUR) → { from, card, follow, subscribe, tap }, the times of the pops and the click
 // kind: 'karton' a cardboard sign held by the doodle · 'papan' a chalkboard on an easel, the buttons drawn in chalk · 'hp' a big phone,
 // the buttons on its screen. Origin: the doodle's feet (the stage of env.js); the camera on +z. Everything that is read stays above the
 // subtitle band (captions.js SUBTITLE_BAND) when the camera is ctaPush's.
@@ -12,7 +17,9 @@ import * as THREE from 'three';
 import * as K from './cards.js';
 import { PAL, mat, box } from './scenes.js';
 import { makeDoodle } from './people-doodle.js';
+import { ctaCue } from './grammar.js';
 import { seg, back, eo, ss, clamp, hash } from '/core/lib.js';
+export { ctaCue };
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
@@ -48,7 +55,7 @@ const chalkFace = (kind, label, col) => (x, w, h) => {      // a pill drawn in c
 function avatar(x, name, cx, cy, r, col, ink) { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = ink; x.lineWidth = r * .1; x.stroke(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${r * 1.2}px ${K.SANS}`; x.fillText([...name][0]?.toUpperCase() || '?', cx, cy + r * .06); }
 const nameFace = (name, col, ink) => (x, w, h) => { const r = h * .4; avatar(x, name, r + h * .1, h / 2, r, col, ink); fitFont(x, name, w - h * 1.2, h * .56); x.fillStyle = ink; x.textAlign = 'left'; x.fillText(name, h * 1.1, h / 2 + h * .03); };
 
-export function makeEndScene(world, { kind = 'karton', who = {}, channel = '', follow = 'FOLLOW', subscribe = 'SUBSCRIBE', col = PAL.red, callback = null, front = null } = {}) {
+export function makeEndScene(world, { vo = null, kind = 'karton', who = {}, channel = '', follow = 'FOLLOW', subscribe = 'SUBSCRIBE', col = PAL.red, callback = null, front = null } = {}) {
   if (!END_KINDS.includes(kind)) throw new Error(`unknown ending "${kind}": ${END_KINDS.join(', ')}`);
   const g = new THREE.Group(), name = String(channel || '').trim(), card = new THREE.Group(); g.add(card);
   const M = who.root ? who : makeDoodle({ shirt: '#d39a2c', print: 'batik', printInk: '#6a3a12', hair: '#2a2019', hairStyle: 'cap', ...who }, {}, who.H || 1.6, 'penutup');
@@ -100,33 +107,53 @@ export function makeEndScene(world, { kind = 'karton', who = {}, channel = '', f
   const write = (p, f, u) => { p.visible = u > 1e-3; f.scale.x = Math.max(1e-3, u); f.map.repeat.x = u; f.position.x = -(1 - u) * f.geometry.parameters.width / 2; };   // drawn from left to right
   const slap = (p, u, press = 1) => { p.visible = u > 1e-3; p.scale.setScalar(Math.max(1e-3, kind === 'karton' ? (2 - u) * press : u * press)); p.traverse(o => { if (o.material) o.material.opacity = kind === 'karton' ? clamp(u * 3) : 1; }); };
   const local = (p, x = 0, y = 0) => { card.updateMatrix(); return toW(V3(p.position.x + x, p.position.y + y, p.position.z + .04).applyMatrix4(card.matrix)); };
-  // the cta beat runs t0..t1: the card comes up (the first .75 s), FOLLOW at 20 %, SUBSCRIBE at 38 %, the tap at 72 %
-  const cue = (t0, t1) => { const d = Math.max(2.4, t1 - t0); return { tF: Math.max(.75, d * .2), tS: d * .38, tP: d * .72 }; };
+  // the scene runs t0..t1; the CTA sentence starts at tc (from the voice, else t0). From tc on: the card comes up, then FOLLOW, then
+  // SUBSCRIBE, then the tap; a short CTA (2.6 s) plays it faster than a long one (5 s)
+  const cue = (t0, t1) => {
+    const tc = vo ? Math.max(t0, ctaCue(vo, t1).cta - .12) : t0, k = clamp((t1 - tc - 2.6) / 2.4), m = (a, b) => a + (b - a) * k;
+    return { from: t0, tc, up: m(.38, .7), tF: m(.15, .95), tS: m(.3, 1.75), tP: m(1.85, 3.5), pop: m(.28, .42) };
+  };
+  const cues = (t0, t1) => { const c = cue(t0, t1); return { from: t0, card: c.tc, follow: c.tc + c.tF, subscribe: c.tc + c.tS, tap: c.tc + c.tP }; };
+  // before the CTA sentence: the doodle wonders (a hand to the chin, a look at the object and back to us, an idea at the end)
+  const wonder = (a, d, t) => {
+    card.visible = conf.visible = false;
+    const idea = ss(seg(a, d - .95, d - .6)), hold = ss(seg(a, .15, .6)) * (1 - idea), gaze = ss(seg(a, .3, .9)) * (1 - ss(seg(a, d * .5, d * .5 + .4))), hop = Math.max(0, Math.sin(Math.PI * seg(a, d - .85, d - .45))) * .09;
+    const pos = V3(feet.x, hop, feet.z);
+    M.set({ pos: inG ? pos : toW(pos), yaw: yaw * .35 + g.rotation.y, sq: 1 + Math.sin(t * 2.4) * .006 });
+    M.expr(idea > .4 ? 'senang' : a > .4 && a < d * .5 ? 'kaget' : 'netral', (t % 3.1) < .11); M.walk(0, 0);
+    M.head((kind === 'karton' ? .5 : -.1) * gaze + Math.sin(t * 1.1) * .07, .13 * hold * Math.sin(a * 1.3), .16 * gaze - .12 * idea);
+    M.arm(-1, { x: -.1 - .3 * idea, z: -.35 - .2 * idea }); M.arm(1, { x: -.1, z: .35 });
+    const h0 = M.handPos(1).clone(), chin = M.mouthPos().add(V3(.06, -.13, .05).applyAxisAngle(V3(0, 1, 0), g.rotation.y)), sky = M.headPos(1.5, 1.3);
+    M.arm(1, { target: h0.lerp(chin, hold).lerp(sky, idea) });
+  };
   g.userData.set = (t, t0, t1) => {
-    const s = t - t0, on = s >= 0, { tF, tS, tP } = cue(t0, t1);
+    const { tc, up: tU, tF, tS, tP, pop } = cue(t0, t1), s = t - tc, on = t >= t0;
     g.visible = on; M.root.visible = on; if (!on) return;
-    const up = back(seg(s, .1, .75), 1.7), press = 1 - .16 * Math.sin(Math.PI * seg(s, tP, tP + .28)), sway = Math.sin(t * 1.5) * .022;
+    world.ending.cues = cues(t0, t1);
+    if (s < 0) return wonder(t - t0, tc - t0, t);
+    const up = back(seg(s, .04, tU), 1.7), press = 1 - .16 * Math.sin(Math.PI * seg(s, tP, tP + .28)), sway = Math.sin(t * 1.5) * .022;
     card.visible = up > 1e-3; card.scale.setScalar(Math.max(1e-3, kind === 'karton' ? .75 + .25 * up : up));
     card.position.copy(base); card.rotation.set(rx, 0, kind === 'karton' ? sway : 0); if (kind === 'karton') card.position.y += (up - 1) * .35 + Math.sin(t * 2.4) * .008;
-    const uF = seg(s, tF, tF + .45), uS = seg(s, tS, tS + .45);
+    const uF = seg(s, tF, tF + pop), uS = seg(s, tS, tS + pop);
     if (kind === 'papan') { write(fp, fb, ss(uF)); write(sp, sb, ss(uS)); sp.scale.setScalar(press); } else { slap(fp, kind === 'hp' ? back(uF, 2.4) : eo(uF)); slap(sp, kind === 'hp' ? back(uS, 2.4) : eo(uS), press); }
     puff(s - tP - .1);
     const hop = Math.max(0, Math.sin(Math.PI * seg(s, tP + .15, tP + .55))) * .1, pos = V3(feet.x, hop, feet.z);
     M.set({ pos: inG ? pos : toW(pos), yaw: yaw + g.rotation.y, sq: 1 + Math.sin(t * 2.4) * .006 });
-    M.expr(s > tP ? 'senang' : s < .5 ? 'netral' : 'senang', (t % 3.1) < .11); M.walk(0, 0);
+    M.expr('senang', (t % 3.1) < .11); M.walk(0, 0);
     M.head((kind === 'karton' ? 0 : s > tP ? -.45 : .25) + Math.sin(t * .9) * .05, Math.sin(t * 1.7) * .05, 0);
     if (kind === 'karton') {
       const w2 = .67, y = name ? .3 : .26; M.arm(-1, { target: local({ position: V3(-w2, y, 0) }) });
       const tap = seg(s, tP - .35, tP) * (1 - seg(s, tP + .3, tP + .6)), a = local({ position: V3(w2, y, 0) }), b = local(sp, .5, .02); M.arm(1, { target: a.lerp(b, ss(tap)) });
     } else {
-      const k = s < tF - .4 ? 0 : 1, mv = ss(seg(s, tF + .55, tS)), from = local(fp, tip.x + (kind === 'papan' ? .12 * ss(uF) : 0)), to = local(sp, tip.x + (kind === 'papan' ? .12 * ss(uS) : 0)), p = from.lerp(to, mv);
+      const k = s < tF - .05 ? 0 : 1, mv = ss(seg(s, tF + pop, tS + pop)), from = local(fp, tip.x + (kind === 'papan' ? .12 * ss(uF) : 0)), to = local(sp, tip.x + (kind === 'papan' ? .12 * ss(uS) : 0)), p = from.lerp(to, mv);
       M.arm(1, k && s < tP + .7 ? { target: p } : { x: -.1, z: .35 }); M.arm(-1, s > tP + .1 ? { x: -.4, z: -2.5 + .25 * Math.sin(t * 9) } : look[-1]);
     }
   };
   g.userData.read = [...(nm ? [['endcard-name', name, nm.corners]] : []), ['endcard-follow', follow, fb.corners], ['endcard-subscribe', subscribe, sb.corners]];
-  g.userData.reads = (t0, t1) => { const { tF, tS } = cue(t0, t1); return g.userData.read.map(([id, s, c]) => [id, s, t0 + ({ 'endcard-follow': tF + .5, 'endcard-subscribe': tS + .5 }[id] ?? .9), t1, c]); };
+  g.userData.reads = (t0, t1) => { const { tc, up, tF, tS, pop } = cue(t0, t1); return g.userData.read.map(([id, s, c]) => [id, s, tc + ({ 'endcard-follow': tF + pop * .8, 'endcard-subscribe': tS + pop * .8 }[id] ?? up + .05), t1, c]); };
+  g.userData.cues = cues;
   g.userData.A = { target: V3(0, 1.18 * H / 1.6, .1), centre: base.clone(), callback: kind === 'karton' ? V3(.86, 0, -.5) : V3(-.5, 0, 1) };
   g.userData.who = M;
-  world.ending = { kind, in_world: true, buttons: [follow, subscribe], callback: !!callback };
+  world.ending = { kind, in_world: true, buttons: [follow, subscribe], callback: !!callback, cues: null };   // cues: the times set() really uses, for the visual lint
   return g;
 }

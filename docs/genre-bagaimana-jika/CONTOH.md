@@ -204,17 +204,17 @@ Uji bukti (di `app/test/whatif.test.mjs`), keduanya dengan jenis `SEJARAH_ALTERN
 | Bagaimana jika dinosaurus tidak pernah punah? | **PASS** | kontrafaktual masa lalu ("tidak pernah"), tanpa lompat waktu |
 | Bagaimana jika besok pagi kamu bangun, dan tidak ada satu pun semut di tanah? | **PASS** | hilang/ada ("tidak ada"); hilangnya sesuatu boleh lompat waktu ("besok pagi") |
 
-## Naskah owner (1390 karakter; anggaran 60 dtk: 855)
+## Naskah owner (1390 karakter; anggaran 60 dtk: 856)
 
 | Beat | Waktu | Emosi | Anggaran karakter | Naskah |
 |---|---|---|---|---|
 | hook | 0–5 dtk | penasaran | 71 | Bagaimana jika besok pagi kamu bangun tidur, lalu mendapati 1 dollar Amerika sudah bernilai 20 ribu rupiah? |
-| skenario | 5–14.8 dtk | akrab | 140 | Awalnya mungkin kamu nggak terlalu peduli. Toh, kamu belanja pakai rupiah, bukan dollar. Tapi beberapa hari kemudian, kamu mulai merasakan sesuatu yang aneh. Harga HP naik. Laptop naik. Bahkan beberapa barang yang biasa kamu beli mulai semakin mahal. |
-| eskalasi | 14.8–25.6 dtk | cemas | 154 | Kenapa bisa begitu? Karena Indonesia masih mengimpor banyak barang dan bahan baku dari luar negeri. Ketika rupiah melemah, biaya untuk membelinya bisa semakin besar. Bayangkan Bu Tuti, pemilik warung tempe. Harga kedelai impornya naik. Mau nggak mau, biaya produksi ikut meningkat. Dan bukan cuma Bu Tuti. Banyak bisnis lain bisa mengalami hal serupa. |
-| twist | 25.6–36.4 dtk | kaget | 154 | Tapi anehnya, di tengah kondisi ini, ada orang yang justru tersenyum. Freelancer yang dibayar dollar, eksportir kopi, sampai pengusaha yang menjual produknya ke luar negeri. Karena setiap dollar yang mereka terima sekarang bisa ditukar menjadi lebih banyak rupiah. |
-| insight | 36.4–46.2 dtk | paham | 140 | Jadi, dollar naik bukan berarti semua orang otomatis rugi. *(quote)* Ada yang diuntungkan, ada yang dirugikan. Tapi bagi kebanyakan orang yang penghasilannya rupiah, sementara kebutuhannya ikut naik, ini bisa jadi masalah besar. |
-| penutup | 46.2–55 dtk | hangat | 125 | Karena ternyata, yang berubah bukan cuma angka di layar HP-mu. Tapi isi dompet dan harga di piringmu. |
-| cta | 55–60 dtk | mengajak | 71 | Menurut kamu, Indonesia siap nggak kalau ini terjadi? Komen di bawah, dan jangan lupa follow. |
+| skenario | 5–14.1 dtk | akrab | 130 | Awalnya mungkin kamu nggak terlalu peduli. Toh, kamu belanja pakai rupiah, bukan dollar. Tapi beberapa hari kemudian, kamu mulai merasakan sesuatu yang aneh. Harga HP naik. Laptop naik. Bahkan beberapa barang yang biasa kamu beli mulai semakin mahal. |
+| eskalasi | 14.1–24.1 dtk | cemas | 143 | Kenapa bisa begitu? Karena Indonesia masih mengimpor banyak barang dan bahan baku dari luar negeri. Ketika rupiah melemah, biaya untuk membelinya bisa semakin besar. Bayangkan Bu Tuti, pemilik warung tempe. Harga kedelai impornya naik. Mau nggak mau, biaya produksi ikut meningkat. Dan bukan cuma Bu Tuti. Banyak bisnis lain bisa mengalami hal serupa. |
+| twist | 24.1–34.1 dtk | kaget | 143 | Tapi anehnya, di tengah kondisi ini, ada orang yang justru tersenyum. Freelancer yang dibayar dollar, eksportir kopi, sampai pengusaha yang menjual produknya ke luar negeri. Karena setiap dollar yang mereka terima sekarang bisa ditukar menjadi lebih banyak rupiah. |
+| insight | 34.1–43.2 dtk | paham | 130 | Jadi, dollar naik bukan berarti semua orang otomatis rugi. *(quote)* Ada yang diuntungkan, ada yang dirugikan. Tapi bagi kebanyakan orang yang penghasilannya rupiah, sementara kebutuhannya ikut naik, ini bisa jadi masalah besar. |
+| penutup | 43.2–56 dtk | hangat | 182 | Karena ternyata, yang berubah bukan cuma angka di layar HP-mu. Tapi isi dompet dan harga di piringmu. Menurut kamu, Indonesia siap nggak kalau ini terjadi? |
+| cta | 56–60 dtk | mengajak | 57 | Komen di bawah, dan jangan lupa follow. |
 
 - **Jenis skenario:** `KEJUTAN`, perubahan mendadak di dunia sekarang ("besok pagi", lompat waktu yang boleh untuk jenis ini dan untuk `HILANG_ADA`).
 - **Hook:** "Bagaimana jika besok pagi kamu bangun tidur …?": ajakan berimajinasi yang langsung menjadikanmu tokohnya.
@@ -224,7 +224,8 @@ Uji bukti (di `app/test/whatif.test.mjs`), keduanya dengan jenis `SEJARAH_ALTERN
 - **Twist:** "Tapi anehnya" (v9): freelancer yang dibayar dollar, eksportir kopi dan pengusaha yang menjual ke luar negeri justru tersenyum. Kontras, tanpa angka.
 - **Insight:** v12 (`"quote": true`, 9 kata): "Jadi, dollar naik bukan berarti semua orang otomatis rugi."
 - **Penutup:** "angka di layar HP-mu" kembali, lalu objek personalnya, dompet dan piringmu (v15, v16). **Tanpa disclaimer lisan:** kejujuran angka ilustrasi dijaga di FACTS.md (jenis ilustrasi), bukan di narasi, dan tidak ada label atau stempel CONTOH di layar, di film mana pun.
-- **CTA:** v17 diucapkan persis seperti `beats.json` "cta" (kalimat CTA owner, diisi lewat field **CTA** di wizard), di 5 detik terakhir, di atas adegan penutup di dalam dunia film. CTA ini sekaligus membawa pertanyaan ke penonton ("Menurut kamu, Indonesia siap nggak …?"), sehingga `penutup_tanya` lulus lewat beat CTA. Kalimat bawaan wizard tetap "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."
+- **Pertanyaan ke penonton:** v17, baris terakhir beat **penutup** (`beats.json` "ask"): dunia hidup, karakter bereaksi, kamera push-in, **tanpa tombol**.
+- **CTA:** v18, hanya kalimat ajakan (`beats.json` "cta"), di detik-detik terakhir, di atas adegan penutup di dalam dunia film. Tombol FOLLOW, SUBSCRIBE dan ketukan muncul di kalimat ini saja. Keduanya berasal dari satu kalimat CTA owner di field **CTA** wizard; Render Studio memecahnya di tanda tanya. Kalimat bawaan wizard tetap "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."
 
 ## Keputusan owner: teks utuh, tiga WARN diterima
 
@@ -331,8 +332,13 @@ Penyesuaian aturan untuk naskah ini (berlaku untuk semua film Bagaimana Jika): h
  },
  {
   "id": "v17",
+  "beat": "penutup",
+  "text": "Menurut kamu, Indonesia siap nggak kalau ini terjadi?"
+ },
+ {
+  "id": "v18",
   "beat": "cta",
-  "text": "Menurut kamu, Indonesia siap nggak kalau ini terjadi? Komen di bawah, dan jangan lupa follow.",
+  "text": "Komen di bawah, dan jangan lupa follow.",
   "screen": [
    "AnimasiKita · KOMEN · FOLLOW"
   ]
@@ -349,23 +355,24 @@ Render Studio menulis file ini ke folder film baru saat wizard membuat film Baga
 | `scenario` | jenis skenario, dari wizard (disarankan dari judul) |
 | `character` | kosong (bawaan): penonton tokohnya. Diisi hanya bila wizard meminta karakter pendukung (di contoh ini: "Bu Tuti") |
 | `object`, `twist` | dari field opsional wizard; bila kosong, agent yang mengisinya |
-| `cta` | kalimat CTA yang diucapkan (contoh ini: kalimat CTA owner; bawaan wizard seperti di atas) |
+| `ask` | pertanyaan ke penonton, baris terakhir penutup, tanpa tombol (hanya bila CTA di wizard diawali pertanyaan) |
+| `cta` | kalimat ajakan yang diucapkan di beat cta, bersama tombol (contoh ini: kalimat CTA owner; bawaan wizard seperti di atas) |
 | `channel` | nama channel di end card (opsional) |
 | `research` | `false` kecuali riset web diizinkan |
 
-Hook selalu 0–5 dtk dan CTA selalu 5 dtk terakhir. Beat di antaranya berbagi sisa waktu. Untuk 60 dtk jadinya:
+Hook selalu 0–5 dtk. CTA 5 dtk terakhir; bila diawali pertanyaan, pertanyaannya pindah ke penutup (yang jadi lebih panjang) dan CTA 4 dtk terakhir. Beat di antaranya berbagi sisa waktu. Untuk contoh ini (60 dtk) jadinya:
 
 | Beat | Waktu (dtk) |
 |---|---|
 | hook | 0–5 |
-| skenario | 5–14.8 |
-| eskalasi | 14.8–25.6 |
-| twist | 25.6–36.4 |
-| insight | 36.4–46.2 |
-| penutup | 46.2–55 |
-| cta | 55–60 |
+| skenario | 5–14.1 |
+| eskalasi | 14.1–24.1 |
+| twist | 24.1–34.1 |
+| insight | 34.1–43.2 |
+| penutup | 43.2–56 |
+| cta | 56–60 |
 
-Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, lebih pendek.
+Total anggarannya 856 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, lebih pendek.
 
 ```json
 {
@@ -395,9 +402,9 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
-    14.8
+    14.1
    ],
-   "max_chars": 140,
+   "max_chars": 130,
    "required": true,
    "emo": "akrab"
   },
@@ -407,10 +414,10 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "label": "Eskalasi",
    "hint": "dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
    "t": [
-    14.8,
-    25.6
+    14.1,
+    24.1
    ],
-   "max_chars": 154,
+   "max_chars": 143,
    "required": true,
    "emo": "cemas"
   },
@@ -420,10 +427,10 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "label": "Twist",
    "hint": "dibuka dengan transisi twist film ini (satu dari TRANSISI_TWIST): pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)",
    "t": [
-    25.6,
-    36.4
+    24.1,
+    34.1
    ],
-   "max_chars": 154,
+   "max_chars": 143,
    "required": true,
    "emo": "kaget"
   },
@@ -433,10 +440,10 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "label": "Insight",
    "hint": "\"Jadi [topik] bukan cuma soal [hal permukaan].\" lalu peran tersembunyinya; satu kalimat yang bisa dikutip, paling banyak 14 kata (\"quote\": true)",
    "t": [
-    36.4,
-    46.2
+    34.1,
+    43.2
    ],
-   "max_chars": 140,
+   "max_chars": 130,
    "required": true,
    "emo": "paham"
   },
@@ -444,12 +451,12 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "penutup",
    "fn": "penutup",
    "label": "Penutup: benda dari hook",
-   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya; pertanyaan ke penonton ada di CTA; tanpa disclaimer dan tanpa label layar",
+   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya, lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
    "t": [
-    46.2,
-    55
+    43.2,
+    56
    ],
-   "max_chars": 125,
+   "max_chars": 182,
    "required": true,
    "emo": "hangat"
   },
@@ -457,12 +464,12 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "cta",
    "fn": "cta",
    "label": "CTA",
-   "hint": "pertanyaan ke penonton lalu ajakan follow (\"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.\"), diucapkan persis seperti beats.json \"cta\", di atas adegan penutup di dalam dunia film (ending.js makeEndScene)",
+   "hint": "hanya kalimat ajakan, diucapkan persis seperti beats.json \"cta\", di atas adegan penutup di dalam dunia film (ending.js makeEndScene): tombol FOLLOW, lalu SUBSCRIBE, lalu karakter mengetuk",
    "t": [
-    55,
+    56,
     60
    ],
-   "max_chars": 71,
+   "max_chars": 57,
    "required": true,
    "emo": "mengajak"
   }
@@ -471,7 +478,8 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
  "character": "Bu Tuti",
  "object": "dompet",
  "twist": "freelancer yang dibayar dollar, eksportir kopi dan pengusaha yang menjual ke luar negeri justru untung",
- "cta": "Menurut kamu, Indonesia siap nggak kalau ini terjadi? Komen di bawah, dan jangan lupa follow.",
+ "ask": "Menurut kamu, Indonesia siap nggak kalau ini terjadi?",
+ "cta": "Komen di bawah, dan jangan lupa follow.",
  "channel": "AnimasiKita",
  "research": false
 }
@@ -503,17 +511,17 @@ Riset hanya diizinkan bila brief memang meminta fakta spesifik: centang **Izinka
 | twist | "Tapi anehnya": layar terbelah, warung di kiri, freelancer dan eksportir kopi di kanan | `makeSplit` (YANG RUGI / YANG UNTUNG) |
 | insight | kartu kutipan v12 di papan | `board` + `signCanvas` dari `scenes.js` |
 | penutup | layar HP-mu, lalu dompet dan piring di meja | `board` + `signCanvas` |
-| cta | dunia penutup tetap hidup; tokohnya menunjukkan karton, papan tulis atau HP berisi nama channel, lalu tombol follow dan subscribe muncul berurutan; pertanyaan CTA lewat suara dan subtitle di bawahnya | `makeEndScene(world, { kind, who, callback, channel })` dari `ending.js`, kamera `ctaPush` dari `grammar.js` (push-in perlahan) |
+| cta | dunia penutup tetap hidup; pada kalimat "Komen di bawah …" tokohnya menunjukkan karton, papan tulis atau HP berisi nama channel, lalu tombol follow dan subscribe muncul berurutan (saat pertanyaan sebelumnya: belum ada tombol, tokohnya berpikir) | `makeEndScene(world, { vo: VO, kind, who, callback, channel })` dari `ending.js`, kamera `ctaPush` dari `grammar.js` (push-in perlahan) |
 
 ## Hasil linter
 
 ```text
-SCRIPT WARN · 17 baris · bagaimana-jika · genre-bagaimana-jika
-  PASS beats    7 beat terisi, urut (17 baris)
+SCRIPT WARN · 18 baris · bagaimana-jika · genre-bagaimana-jika
+  PASS beats    7 beat terisi, urut (18 baris)
   PASS hook     baris pertama adalah beat hook (belum ada timeline suara)
   PASS numbers  2 angka, semua di FACTS.md
   PASS filler   tidak ada kalimat pengisi
-  WARN length   terlalu panjang untuk waktunya: hook 107/71 karakter, skenario 250/140 karakter, eskalasi 351/154 karakter, twist 264/154 karakter, insight 218/140 karakter, cta 93/71 karakter
+  WARN length   terlalu panjang untuk waktunya: hook 107/71 karakter, skenario 250/130 karakter, eskalasi 351/143 karakter, twist 264/143 karakter, insight 218/130 karakter
   WARN tanya    v1: pembuka "Bagaimana jika besok pagi kamu bangun tidur…"; terlalu lama: 7.1 dtk (perkiraan 15 karakter/dtk; batas 5 dtk)
   PASS tokoh    "Bu Tuti" (diminta di wizard) di 2 baris (v7+v8)
   WARN objek    "dompet" baru muncul di penutup
@@ -521,12 +529,12 @@ SCRIPT WARN · 17 baris · bagaimana-jika · genre-bagaimana-jika
   PASS insight  v12 (quote): 9 kata (paling banyak 14)
   PASS ilustrasi 2 angka ilustrasi, semua di FACTS.md jenis ilustrasi, tanpa label layar (v1: 1, v1: 20)
   PASS fakta    1 fakta eksternal, bersumber
-  PASS penutup  penutup di v15+v16; 2 angka ilustrasi dicatat di FACTS.md, tanpa disclaimer lisan
+  PASS penutup  penutup di v15+v16+v17; 2 angka ilustrasi dicatat di FACTS.md, tanpa disclaimer lisan
   PASS framing  KEJUTAN: "besok pagi" (lompat waktu "besok pagi" boleh)
-  PASS cta      CTA persis diucapkan di v17 (beat terakhir)
+  PASS cta      CTA persis diucapkan di v18 (beat terakhir)
   PASS pov_kamu "kamu" 5× di narasi (v1+v2+v3+v4); paling sedikit 2, tanpa beat cta
   PASS hook_imajinatif v1 diawali "bagaimana jika" dengan "kamu"
   PASS sensory  "kamu mulai merasakan" di v3
   PASS dramatis "anehnya" di v9
-  PASS penutup_tanya pertanyaan ke penonton di v17 (cta): "Menurut kamu, Indonesia siap nggak kalau ini terjadi?"
+  PASS penutup_tanya pertanyaan ke penonton di v17: "Menurut kamu, Indonesia siap nggak kalau ini terjadi?"
 ```

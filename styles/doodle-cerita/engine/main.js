@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { makeWorld } from './world.js';
 import { makePost } from './post.js';
 import { makeRig } from './camera.js';
-import { moveOf } from './grammar.js';
+import { moveOf, ctaCue } from './grammar.js';
 import { makeSubs } from './captions.js';
 import { SHOTS, SHAKES } from './shots.js';
 import * as F from './film.js';
@@ -72,7 +72,7 @@ window.TEXTS = t => {
 };
 window.EV = ev;
 // what the visual lint reads (tools/visual_lint.mjs --save): the world and the camera moves of every shot, and the ending
-window.VISUAL = () => ({ dur: F.DUR, shots: rig.shots.map((s, i) => { const t1 = Math.min(F.DUR, rig.shots[i + 1]?.t0 ?? F.DUR), m = (s.t0 + t1) / 2; update(m); return { name: s.name || '', t0: s.t0, t1, moves: moveOf(s, s.t0, t1), world: world.cur ? world.cur.sig : null }; }), ending: world.ending });
+window.VISUAL = () => ({ dur: F.DUR, shots: rig.shots.map((s, i) => { const t1 = Math.min(F.DUR, rig.shots[i + 1]?.t0 ?? F.DUR), m = (s.t0 + t1) / 2; update(m); return { name: s.name || '', t0: s.t0, t1, moves: moveOf(s, s.t0, t1), world: world.cur ? world.cur.sig : null }; }), ending: world.ending, cta: ctaCue(F.VO, F.DUR) });
 applyAt(0, 0, 0); renderer.compile(scene, camera);
 window.READY = true;
 window.DBG = (t, names = []) => { applyAt(t, 0, 0); const r = { shot: rig.shotAt(t), cam: camera.position.toArray().map(v => +v.toFixed(3)), tg: rig.target(t).toArray().map(v => +v.toFixed(3)) }; for (const n of names) r[n] = ctx.subj[n](t).toArray().map(v => +v.toFixed(3)); return r; };

@@ -30,7 +30,8 @@
 //             HILANG_ADA; the kinds and their phrases are in app/electron/lib/genre.cjs). A jump in time ("besok pagi", "tiba-tiba")
 //             outside KEJUTAN and HILANG_ADA: FAIL. No phrase of the kind: WARN, FAIL under SCRIPT_STRICT. The hook's framing phrase also in the hook of
 //             another what-if film in films/ or of an example in docs/genre-bagaimana-jika/hooks.json: WARN ("hook monoton")
-//   cta       the exact CTA (beats.json "cta") is spoken in the cta beat, the last of the film: else WARN, FAIL under SCRIPT_STRICT
+//   cta       the exact CTA (beats.json "cta") is spoken in the cta beat, the last of the film: else WARN, FAIL under SCRIPT_STRICT.
+//             With a question to the viewer (beats.json "ask"): it is said in the penutup, not in the cta (the buttons come with the cta)
 // and five style checks of the viewer's point of view, WARN only (SCRIPT_STRICT does not make them FAIL, for now); the cta beat
 // does not count for any of them (its fixed sentence says "kamu" in every film):
 //   pov_kamu        the narration says "kamu" at least twice
@@ -243,7 +244,8 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
     `${long ? 'terlalu lama: ' : ''}${hookEnd.toFixed(1)} dtk (${how}; batas ${LIMITS.whatifHook} dtk)`].join('; '));
 
   // tokoh: the viewer is the protagonist; a named character only when the wizard asked for one
-  const body = lines.filter(l => l.beat !== 'cta'), kamu = body.filter(l => /\bkamu\b/.test(norm(text(l))));
+  const askLine = String(sheet.ask || '').trim(), isAsk = l => askLine && norm(text(l)).includes(norm(askLine));      // the question to the viewer, which always says "kamu"
+  const body = lines.filter(l => l.beat !== 'cta' && !isAsk(l)), kamu = body.filter(l => /\bkamu\b/.test(norm(text(l))));
   const asked = String(sheet.character || '').trim();
   if (asked) {
     const named = lines.filter(l => has(seen(l), asked));
@@ -339,6 +341,8 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
   if (!cl.length) miss = `CTA hilang: tidak ada baris beat "cta" di akhir film ("${want}")`;
   else if (!spoken.length) miss = cl.some(l => norm(seen(l)).includes(norm(want))) ? `CTA hanya tampil di layar, tidak diucapkan (${list(cl)})` : `CTA persis tidak diucapkan di ${list(cl)}: "${want}"`;
   else if (last.beat !== 'cta' || (ids.length && ids[ids.length - 1] !== 'cta')) miss = `CTA bukan beat terakhir (baris terakhir ${last.id}${last.beat ? ' → ' + last.beat : ''})`;
+  else if (askLine && cl.some(l => text(l).includes('?'))) miss = `pertanyaan ke penonton ada di beat cta (${list(cl.filter(l => text(l).includes('?')))}): pindahkan ke akhir penutup, supaya tombol FOLLOW/SUBSCRIBE tidak muncul saat narator masih bertanya`;
+  else if (askLine && !of('penutup').some(isAsk)) miss = `pertanyaan penutup tidak diucapkan di beat penutup: "${askLine}"`;
   add('cta', miss ? soft : 'PASS', miss || `CTA persis diucapkan di ${list(spoken)} (beat terakhir)`);
 
   // the viewer's point of view: WARN only, whatever SCRIPT_STRICT says (for now)

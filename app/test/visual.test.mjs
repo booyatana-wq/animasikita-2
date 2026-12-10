@@ -54,7 +54,7 @@ describe('the plan of a new film', () => {
 
 describe('the visual lint', () => {
   let root; const sig = (domain, palette, pieces) => ({ domain, time: 'malam', palette, pieces });
-  const good = { signature: sig('langit', 'indigo', ['bukit', 'bulan', 'lentera']), ending: { kind: 'papan', in_world: true, buttons: ['FOLLOW', 'SUBSCRIBE'], callback: true }, at: '2026-12-05T00:00:00Z',
+  const good = { signature: sig('langit', 'indigo', ['bukit', 'bulan', 'lentera']), ending: { kind: 'papan', in_world: true, buttons: ['FOLLOW', 'SUBSCRIBE'], callback: true, cues: { from: 22, card: 26.9, follow: 27.2, subscribe: 27.6, tap: 28.6 }, cta: 27 }, at: '2026-12-05T00:00:00Z',
     shots: [{ name: 'A', t0: 0, t1: 5, moves: ['push-in'] }, { name: 'B', t0: 5, t1: 25, moves: ['orbit'] }, { name: 'C', t0: 25, t1: 30, moves: ['push-in', 'orbit'] }] };
   const film = (slug, visual, files = {}) => { const d = path.join(root, 'films', slug); fs.mkdirSync(path.join(d, 'src'), { recursive: true }); fs.writeFileSync(path.join(d, 'beats.json'), JSON.stringify({ ...B.beatsFile({ genre: 'bagaimana-jika', dur: 30 }), ...(visual ? { visual } : {}) })); for (const f in files) fs.writeFileSync(path.join(d, 'src', f), files[f]); return d; };
   const at = (r, id) => r.checks.find(c => c.id === id);
@@ -63,7 +63,7 @@ describe('the visual lint', () => {
   it('PASS for a world of its own; NONE for a film made before it', () => {
     film('lama', { ...good, signature: sig('pantai', 'laut', ['laut']), at: '2026-12-01T00:00:00Z' });
     const r = lintVisual(film('baru', good, { 'film.js': 'makeEndScene(world)' }), { root, strict: true });
-    expect(r.checks.map(c => `${c.id} ${c.status}`)).toEqual(['lingkungan PASS', 'salinan PASS', 'ending PASS', 'kamera PASS']); expect(at(r, 'lingkungan').detail).toContain('berbeda dari lama (pantai/laut)');
+    expect(r.checks.map(c => `${c.id} ${c.status}`)).toEqual(['lingkungan PASS', 'salinan PASS', 'ending PASS', 'tombol PASS', 'kamera PASS']); expect(at(r, 'lingkungan').detail).toContain('berbeda dari lama (pantai/laut)');
     expect(lintVisual(film('tua', null), { root }).status).toBe('NONE');
   });
   it('the same look as one of the last three: WARN, strict: FAIL; a fourth one back is free, and so is another palette', () => {
@@ -85,6 +85,13 @@ describe('the visual lint', () => {
     expect(at(lintVisual(d, { root }), 'salinan')).toMatchObject({ status: 'WARN' }); expect(at(lintVisual(d, { root, strict: true }), 'salinan').detail).toMatch(/props\.js 9\d% sama dengan kakak/);
     fs.writeFileSync(path.join(d, 'src', 'props.js'), [...props.slice(0, 5), ...Array.from({ length: 25 }, (_, i) => `export const sarang${i} = buatSarang(${i}, 'daun');`)].join('\n')); expect(at(lintVisual(d, { root }), 'salinan').status).toBe('PASS');
     expect(overlap('', '')).toBe(0);
+  });
+  it('tombol: the buttons wait for the CTA sentence, not the question before it', () => {
+    const b = (slug, e) => at(lintVisual(film(slug, { ...good, ending: { ...good.ending, ...e } }), { root, strict: true }), 'tombol');
+    expect(b('awal', { cues: { from: 22, card: 22, follow: 23, subscribe: 24, tap: 26 } })).toMatchObject({ status: 'FAIL', detail: expect.stringMatching(/tombol muncul di 22\.0 dtk, padahal kalimat CTA baru mulai di 27\.0/) });
+    expect(b('balik', { cues: { from: 22, card: 26.9, follow: 27.9, subscribe: 27.4, tap: 28.6 } }).detail).toMatch(/urutan tombol salah/);
+    expect(b('lama', { cues: null }).detail).toMatch(/belum diukur/);
+    expect(eng('ending.js')).toContain('ctaCue(vo, t1).cta'); expect(eng('main.js')).toContain('cta: ctaCue(F.VO, F.DUR)');
   });
   it('a flat end card, a beat without a move and a still CTA are caught', () => {
     expect(at(lintVisual(film('datar', good, { 'film.js': 'const card = WI.makeEndCard({});' }), { root, strict: true }), 'ending')).toMatchObject({ status: 'FAIL' });

@@ -3,6 +3,7 @@
 //   lingkungan  the film's world (domain + palette + set pieces) is not that of the 3 films before it
 //   salinan     src/props.js, sets.js … are not a sibling film's file copied over (helpers may be reused; sets and palette must be new)
 //   ending      the CTA is played inside the world (ending.js makeEndScene), not the old flat card (whatif.js makeEndCard)
+//   tombol      the follow and subscribe buttons come up with the CTA sentence (the last of the voice), not while the narrator still asks
 //   kamera      a camera move in every beat, and a push-in or an orbit in the CTA
 // --save opens the film's page (headless), reads the worlds and the camera moves it really has (window.VISUAL of main.js) and writes
 // them into beats.json "visual": { signature, worlds, shots, ending, at }. Without it the saved values are checked.
@@ -13,7 +14,7 @@ const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), r
 const V = req(path.join(HERE, 'app', 'electron', 'lib', 'visual.cjs'));
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const readText = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
-export const COPY = .6, RECENT = 3;
+export const COPY = .6, RECENT = 3, LEAD = .3;      // LEAD: the card may start this long before the CTA's first word
 
 // how much of file a is also in file b: the share of a's lines of code (trimmed, ≥ 12 characters) found in b
 const codeLines = s => s.split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 12 && !l.startsWith('//') && !l.startsWith('import '));
@@ -42,7 +43,7 @@ export function digest(page, old = {}) {
   const list = [...on.values()].sort((a, b) => b.d - a.d), top = list[0];
   return { ...old, signature: top ? { domain: top.w.domain, time: top.w.time, palette: top.w.palette, pieces: [...top.pieces].sort() } : null,
     worlds: list.map(e => ({ domain: e.w.domain, time: e.w.time, palette: e.w.palette, share: +(e.d / total).toFixed(2) })),
-    shots: (page.shots || []).map(s => ({ name: s.name, t0: +s.t0.toFixed(2), t1: +s.t1.toFixed(2), moves: s.moves })), ending: page.ending || null };
+    shots: (page.shots || []).map(s => ({ name: s.name, t0: +s.t0.toFixed(2), t1: +s.t1.toFixed(2), moves: s.moves })), ending: page.ending ? { ...page.ending, cta: page.cta ? +page.cta.cta.toFixed(2) : null } : null };
 }
 
 export function lintVisual(dir, opts = {}) {
@@ -71,6 +72,14 @@ export function lintVisual(dir, opts = {}) {
   // ending
   const film = readText(path.join(dir, 'src', 'film.js')), flat = /makeEndCard\s*\(/.test(film), ew = v.ending?.in_world;
   add('ending', ew && !flat ? 'PASS' : bad, ew && !flat ? `di dalam dunia: ${v.ending.kind}, tombol ${(v.ending.buttons || []).join(' lalu ')}${v.ending.callback ? ', dengan objek callback' : ''}` : flat ? 'masih memakai end card datar (makeEndCard): pakai makeEndScene' : 'tidak ada adegan ending di dalam dunia (makeEndScene)');
+  // tombol: when the card and its buttons really come up, against the CTA sentence of the voice (grammar.js ctaCue)
+  const cu = v.ending?.cues, say = v.ending?.cta, f1 = x => x.toFixed(1);
+  if (ew && !flat) {
+    const early = cu && say != null && cu.card < say - LEAD, order = cu && cu.follow <= cu.subscribe && cu.subscribe <= cu.tap;
+    add('tombol', cu && say != null && !early && order ? 'PASS' : bad, !cu || say == null ? 'waktu tombol belum diukur: salin ending.js, grammar.js dan main.js dari engine, lalu visual_lint --save'
+      : early ? `tombol muncul di ${f1(cu.card)} dtk, padahal kalimat CTA baru mulai di ${f1(say)} dtk: makeEndScene perlu vo: VO` : !order ? 'urutan tombol salah: FOLLOW, SUBSCRIBE, lalu ketuk'
+        : `kalimat CTA ${f1(say)} dtk: FOLLOW ${f1(cu.follow)}, SUBSCRIBE ${f1(cu.subscribe)}, ketuk ${f1(cu.tap)}`);
+  }
   // kamera
   const shots = v.shots || [];
   if (!shots.length) add('kamera', bad, 'gerak kamera belum disimpan (visual_lint --save)');

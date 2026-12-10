@@ -187,7 +187,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
           </div>
           <label className="field"><span className="k">Twist</span><input value={f.twist} onChange={set('twist')} disabled={locked} maxLength={200} placeholder="pihak yang justru untung, mis. petani kopi yang menjual ke luar negeri" data-testid="w-twist" /></label>
           <label className="field"><span className="k">CTA</span><input value={f.cta} onChange={set('cta')} disabled={locked} maxLength={120} placeholder={meta?.whatifCta || ''} data-testid="w-whatif-cta" /></label>
-          <span className="muted small" data-testid="w-cta-hint">CTA diucapkan persis di 5 detik terakhir, di atas end card{f.cta.trim() ? '' : ' (kosong: kalimat bawaan di kolom CTA)'}.</span>
+          <span className="muted small" data-testid="w-cta-hint">CTA diucapkan persis di akhir film, bersama tombol FOLLOW dan SUBSCRIBE; bila diawali pertanyaan, pertanyaannya jadi penutup tanpa tombol{f.cta.trim() ? '' : ' (kosong: kalimat bawaan di kolom CTA)'}.</span>
           <div className="row3">
             <label className="field"><span className="k">Nama channel</span><input value={f.channel} onChange={set('channel')} disabled={locked} maxLength={40} placeholder="opsional, tampil di end card" data-testid="w-channel" /></label>
           </div>

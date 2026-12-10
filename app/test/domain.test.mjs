@@ -163,7 +163,7 @@ describe('the ant title: an everyday yard, not a lab', () => {
     expect(hint('twist')).toMatch(/^dibuka dengan transisi twist film ini \(satu dari TRANSISI_TWIST\)/);
     expect(hint('insight')).toMatch(/^"Jadi \[topik\] bukan cuma soal/);
     expect(hint('penutup')).toMatch(/^"Sekarang coba kamu lihat \[benda dari hook\]\."/);
-    expect(hint('cta')).toContain('"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."');
+    expect(hint('cta')).toMatch(/^hanya kalimat ajakan/);
   });
   it('the owner\'s ant script passes the linter: "besok pagi kamu bangun" is allowed for HILANG_ADA, nothing FAILs', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'semut-'));
@@ -179,11 +179,12 @@ describe('the ant title: an everyday yard, not a lab', () => {
         ['insight', 'Jadi semut yang hilang bukan cuma soal halaman yang bersih.'],
         ['insight', 'Mereka adalah pasukan kebersihan dan rantai makanan yang menjaga keseimbangan di sekitarmu.', true],
         ['penutup', "Sekarang coba kamu lihat toples gula di dapurmu. Tanpa semut, toples itu aman, tapi halaman di luar sana sedang 'mati' perlahan."],
-        ['cta', 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semut benar-benar punah? Komen di bawah, dan jangan lupa follow.']]
+        ['penutup', 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semut benar-benar punah?'],
+        ['cta', 'Komen di bawah, dan jangan lupa follow.']]
         .map(([beat, text, quote], i) => ({ id: `v${i + 1}`, beat, text, ...(quote ? { quote } : {}) }));
       fs.writeFileSync(path.join(dir, 'lines.json'), JSON.stringify(L, null, 1));
       fs.writeFileSync(path.join(dir, 'beats.json'), JSON.stringify(B.beatsFile({ genre: W, dur: 60, title: ANT, object: 'toples gula', twist: 'kutu daun',
-        cta: L[L.length - 1].text }), null, 1));
+        cta: `${L[L.length - 2].text} ${L[L.length - 1].text}` }), null, 1));
       const r = lintScript(dir, { strict: true, others: [] }), c = id => r.checks.find(x => x.id === id);
       expect(r.checks.filter(x => x.status === 'FAIL'), JSON.stringify(r.checks.filter(x => x.status === 'FAIL'))).toEqual([]);
       expect(c('framing')).toMatchObject({ status: 'PASS', detail: 'HILANG_ADA: "tidak ada" (lompat waktu "besok pagi" boleh)' });

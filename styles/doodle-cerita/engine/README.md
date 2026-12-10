@@ -64,7 +64,14 @@ Every film picks a world for its topic, and a palette the last films did not use
 
 `SHOTS = [establishing('A', t0, t1, target, o), pushIn(…), …]`: each helper is one shot with its move in it (`o`: `from`, `to`, `az`, `az2`, `el`, `el2`, `fov`, `off`, `hand`). At least one move in every beat, and a push-in or an orbit in the CTA.
 
-`makeEndScene(world, { kind: 'karton' | 'papan' | 'hp', who, channel, callback, front })` → a group for the stage of the penutup's world (`env.add('penutup', end)`). `who` is the film's main doodle (or `makeDoodle` options); `callback` the penutup's object. `end.userData.set(t, t0, t1)` in `update(t)`, after the other poses: the card comes up, FOLLOW at 20 %, SUBSCRIBE at 38 %, the tap and the confetti at 72 % of the beat. Shoot it with `ctaPush('CTA', t0, t1, target)` (target: `end.userData.A.target` in the world); `ctx.read.push(...end.userData.reads(t0, t1))` in `build` (the words on the card pass readcheck in a 5 s beat).
+`makeEndScene(world, { vo: VO, kind: 'karton' | 'papan' | 'hp', who, channel, callback, front })` → a group for the stage of the penutup's world (`env.add('penutup', end)`). `who` is the film's main doodle (or `makeDoodle` options); `callback` the penutup's object. 
+
+**The buttons belong to the CTA sentence only** ("Komen di bawah, dan jangan lupa follow."), never to the question before it. `ctaCue(VO, DUR)` (grammar.js) reads both from the voice → `{ ask, cta, end }`:
+
+- from `ask`: the doodle thinks the question over (hand to the chin, a look at the callback, an idea), the world stays alive, **no card and no button**: `pushIn('ASK', C.ask - .3, C.cta - .12, target)`;
+- from `cta`: the card comes up, FOLLOW, SUBSCRIBE, then the tap and the confetti, at a pace that fits the sentence: `ctaPush('CTA', C.cta - .12, DUR, target)` (target: `end.userData.A.target` in the world).
+
+`end.userData.set(t, C.ask, DUR)` in `update(t)`, after the other poses (with `vo` the card waits for the sentence, whatever start is given); `ctx.read.push(...end.userData.reads(C.ask, DUR))` in `build` (the words on the card pass readcheck from a 2.8 s CTA on); the pops and the click at `end.userData.cues(C.ask, DUR)`.
 
 ## captions.js
 

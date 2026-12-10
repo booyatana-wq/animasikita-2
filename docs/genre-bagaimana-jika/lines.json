@@ -82,8 +82,13 @@
  },
  {
   "id": "v17",
+  "beat": "penutup",
+  "text": "Menurut kamu, Indonesia siap nggak kalau ini terjadi?"
+ },
+ {
+  "id": "v18",
   "beat": "cta",
-  "text": "Menurut kamu, Indonesia siap nggak kalau ini terjadi? Komen di bawah, dan jangan lupa follow.",
+  "text": "Komen di bawah, dan jangan lupa follow.",
   "screen": [
    "AnimasiKita · KOMEN · FOLLOW"
   ]

@@ -4,8 +4,21 @@
 //   pushIn / pullOut                        closer (a face, an object, the point) / further (the reveal, the size of it)
 //   orbit                                   around the subject: near and far slide past each other (parallax)
 //   handheld                                a light sway, for unease or closeness (o.hand 0..1)
-//   ctaPush                                 the ending: an arc and a slow push-in on the in-world card (ending.js)
+//   ctaPush                                 the ending: an arc and a slow push-in on the in-world card (ending.js), from ctaCue(VO, DUR).cta on;
+//                                           the question before it is a shot of its own (pushIn on the doodle, no buttons)
 // target: a Vector3 or the name of a live subject; o: { from, to (distance, m), az, az2, el, el2, fov, off (Vector3) }.
+// When the CTA is said: the follow and subscribe buttons belong to the film's last sentence ("Komen di bawah, dan jangan lupa follow."),
+// never to the question before it. VO: the voice lines of vo.js → { ask, cta, end }: ask = the question to the viewer starts (or the last
+// line, when the film asks none), cta = the first word after the last "?" of the last line (or that line's start), end = the film's end.
+export function ctaCue(VO, end) {
+  const L = VO[VO.length - 1], P = VO[VO.length - 2], q = L.zh.lastIndexOf('?'), n = s => s.split(/\s+/).filter(Boolean).length;
+  if (q >= 0 && L.zh.slice(q + 1).trim()) {
+    const k = n(L.zh.slice(0, q + 1)), all = n(L.zh);
+    return { ask: L.t0, cta: L.words?.[k] ?? L.t0 + (L.t1 - L.t0) * k / all, end };
+  }
+  return { ask: P && P.zh.includes('?') ? P.t0 : L.t0, cta: L.t0, end };
+}
+
 const shot = (name, t0, t1, tg, a, b, o) => ({ name, t0, ...(o.hand ? { hand: o.hand } : {}), keys: [[t0, tg, ...a, ...(o.off ? [o.off] : [])], [t1, tg, ...b, ...(o.off ? [o.off] : [])]] });
 const mk = d => (name, t0, t1, tg, o = {}) => {
   const p = { ...d, ...o }, az2 = p.az2 ?? p.az + (d.turn || 0), el2 = p.el2 ?? p.el;

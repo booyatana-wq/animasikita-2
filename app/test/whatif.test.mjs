@@ -124,9 +124,9 @@ describe('the genre, the wizard and the brief', () => {
       '- Protagonist: the viewer, "kamu"', '- Supporting character: "Bu Tuti" (asked for in the wizard: use exactly this name', '"kedelai"', 'Bayangkan kamu …', 'keep your own lines within the budget of each beat', 'a sensory moment', 'a dramatic turn', 'asks the viewer one direct question',
       'five style checks that only warn for now: pov_kamu', 'hook_imajinatif', 'penutup_tanya', '"mulai detik ini" is allowed', 'petani kopi eksportir', 'docs/genre-bagaimana-jika/CONTOH.md', 'No web research', 'curl, wget',
       '| Angka | Jenis | Dipakai di | Sumber |, Jenis', 'No film shows a CONTOH label or stamp on screen', '"screen"', '"quote": true', 'styles/doodle-cerita/engine/whatif.js', 'makePriceMontage', 'makeSplit', 'None of them draws a CONTOH label',
-      'hook / skenario / eskalasi / twist / insight / penutup / cta', '- twist (twist, 25.6–36.4 s, <= 154 chars, emotion kaget)', '- hook (hook, 0–5 s, <= 71 chars', 'in the CTA as the formula has it (or in the penutup)', 'No spoken disclaimer', '- The owner\'s seven-step formula', 'three owner scripts from three domains', '- cta (cta, 55–60 s, <= 71 chars, emotion mengajak)',
+      'hook / skenario / eskalasi / twist / insight / penutup / cta', '- twist (twist, 25.6–36.4 s, <= 154 chars, emotion kaget)', '- hook (hook, 0–5 s, <= 71 chars', 'Its last line asks the viewer one direct question', 'No spoken disclaimer', '- The owner\'s seven-step formula', 'three owner scripts from three domains', '- cta (cta, 55–60 s, <= 71 chars, emotion mengajak)',
       '- Kind of scenario (beats.json "scenario"): KEJUTAN (Kejutan)', `spoken word for word): "${G.WHATIF_CTA}"`, 'the end card shows the follow and subscribe icons only',
-      'SEJARAH_ALTERNATIF: a different past', 'never a jump in time', 'never copy their phrases', 'hook monoton', 'makeEndCard', 'cta (the exact CTA spoken in the last beat)']) expect(b, x).toContain(x);
+      'SEJARAH_ALTERNATIF: a different past', 'never a jump in time', 'never copy their phrases', 'hook monoton', 'makeEndCard', 'cta (the exact CTA spoken in the last beat']) expect(b, x).toContain(x);
     expect(b).not.toContain('Web research: allowed');
     expect(b).not.toMatch(/ramalan/);
     const r = buildBrief(validate({ ...form, research: true }, styles, {}), 'x');
@@ -186,10 +186,10 @@ describe('the what-if lint', () => {
     expect(check(r, 'tanya').detail).toMatch(/terlalu lama: 7\.1 dtk .*batas 5 dtk/);                // the owner's hook, 107 characters
     expect(check(r, 'objek').detail).toBe('"dompet" baru muncul di penutup');
     expect(check(r, 'tokoh').detail).toBe('"Bu Tuti" (diminta di wizard) di 2 baris (v7+v8)');
-    expect(check(r, 'penutup').detail).toBe('penutup di v15+v16; 2 angka ilustrasi dicatat di FACTS.md, tanpa disclaimer lisan');
+    expect(check(r, 'penutup').detail).toBe('penutup di v15+v16+v17; 2 angka ilustrasi dicatat di FACTS.md, tanpa disclaimer lisan');
     expect(check(r, 'hook_imajinatif').detail).toBe('v1 diawali "bagaimana jika" dengan "kamu"');
     expect(check(r, 'sensory').detail).toBe('"kamu mulai merasakan" di v3');
-    expect(check(r, 'penutup_tanya').detail).toBe('pertanyaan ke penonton di v17 (cta): "Menurut kamu, Indonesia siap nggak kalau ini terjadi?"');
+    expect(check(r, 'penutup_tanya').detail).toBe('pertanyaan ke penonton di v17: "Menurut kamu, Indonesia siap nggak kalau ini terjadi?"');
     const L = JSON.parse(fs.readFileSync(path.join(GOLD, 'lines.json'), 'utf8'));
     expect(L.some(l => 'contoh' in l || [].concat(l.screen || []).some(x => /contoh/i.test(x)))).toBe(false);   // no label anywhere in the golden film
     expect(L.map(l => l.text).join(' ')).not.toMatch(/ramalan/i);                                         // and no spoken disclaimer
@@ -225,7 +225,7 @@ describe('the what-if lint', () => {
   it('the penutup asks for no spoken disclaimer: illustrative numbers without "contoh, bukan ramalan" pass, strict or not; no penutup beat fails', () => {
     const L = gold();
     expect(L.filter(l => l.beat === 'penutup').map(l => l.text).join(' ')).not.toMatch(/contoh|ramalan/i);
-    for (const strict of [true, false]) expect(check(lintScript(dir, { strict, others: [] }), 'penutup')).toMatchObject({ status: 'PASS', detail: 'penutup di v15+v16; 2 angka ilustrasi dicatat di FACTS.md, tanpa disclaimer lisan' });
+    for (const strict of [true, false]) expect(check(lintScript(dir, { strict, others: [] }), 'penutup')).toMatchObject({ status: 'PASS', detail: 'penutup di v15+v16+v17; 2 angka ilustrasi dicatat di FACTS.md, tanpa disclaimer lisan' });
     write('lines.json', edit(L, 'v15', { text: 'Ini contoh, bukan ramalan.' }));                         // saying it is still allowed
     expect(check(lintScript(dir), 'penutup').status).toBe('PASS');
     write('lines.json', L.filter(l => l.beat !== 'penutup'));
@@ -400,7 +400,7 @@ describe('the CTA (every what-if film ends with it)', () => {
 
   it('spoken word for word in the last beat: PASS', () => {
     setup();
-    expect(cta()).toMatchObject({ status: 'PASS', detail: 'CTA persis diucapkan di v17 (beat terakhir)' });
+    expect(cta()).toMatchObject({ status: 'PASS', detail: 'CTA persis diucapkan di v18 (beat terakhir)' });
   });
   it('missing: FAIL under SCRIPT_STRICT (and the cta beat is missing), WARN without', () => {
     setup(L => L.filter(l => l.beat !== 'cta'));
@@ -410,13 +410,27 @@ describe('the CTA (every what-if film ends with it)', () => {
   });
   it('only on screen, or said in other words: not spoken', () => {
     setup(L => L.map(l => (l.beat === 'cta' ? { ...l, text: 'Sampai jumpa!', screen: [JSON.parse(fs.readFileSync(path.join(GOLD, 'beats.json'), 'utf8')).cta] } : l)));
-    expect(cta()).toMatchObject({ status: 'FAIL', detail: 'CTA hanya tampil di layar, tidak diucapkan (v17)' });
+    expect(cta()).toMatchObject({ status: 'FAIL', detail: 'CTA hanya tampil di layar, tidak diucapkan (v18)' });
     setup(L => L.map(l => (l.beat === 'cta' ? { ...l, text: 'Jangan lupa follow, ya.' } : l)));
-    expect(cta().detail).toMatch(/CTA persis tidak diucapkan di v17/);
+    expect(cta().detail).toMatch(/CTA persis tidak diucapkan di v18/);
   });
   it('not the last line of the film: FAIL', () => {
     setup(L => [...L, { id: 'v13', beat: 'penutup', text: 'Sampai jumpa.' }]);
     expect(cta().detail).toMatch(/CTA bukan beat terakhir \(baris terakhir v13 → penutup\)/);
+  });
+  it('a CTA that asks first: the question belongs to the penutup, the cta beat is the call alone (so no button comes up with the question)', () => {
+    const Q = 'Menurut kamu, Indonesia siap nggak kalau ini terjadi?', C = 'Komen di bawah, dan jangan lupa follow.';
+    expect(B.splitCta(`${Q} ${C}`)).toEqual({ ask: Q, cta: C }); expect(B.splitCta('Siap?')).toEqual({ ask: '', cta: 'Siap?' }); expect(B.splitCta(G.WHATIF_CTA)).toEqual({ ask: '', cta: G.WHATIF_CTA });
+    const f = B.beatsFile({ genre: W, dur: 60, cta: `${Q} ${C}` }), of = id => f.beats.find(b => b.id === id);
+    expect(f).toMatchObject({ ask: Q, cta: C }); expect(of('penutup').t[1]).toBe(56); expect(of('cta').t).toEqual([56, 60]); expect(of('penutup').max_chars).toBeGreaterThan(Q.length + 80);
+    expect(of('penutup').hint).toMatch(/pertanyaan ke penonton.*TANPA tombol/); expect(of('cta').hint).toMatch(/hanya kalimat ajakan.*FOLLOW, lalu SUBSCRIBE, lalu karakter mengetuk/);
+    expect(B.beatsFile({ genre: W, dur: 60 })).not.toHaveProperty('ask');
+    const b = buildBrief(validate({ title: 'Bagaimana jika nyamuk hilang', topic: 'Malam tanpa nyamuk.', dur: 60, style: 'doodle-cerita', voiceId: 'abcdefgh12', speed: 1.1, genre: W, cta: `${Q} ${C}` }, [{ slug: 'doodle-cerita', name_en: 'Doodle Cerita', name_zh: '', personal: true }], {}), 'x');
+    for (const x of [`no button on screen): "${Q}"`, `spoken word for word): "${C}"`, '- cta (cta, 56–60 s', 'ctaCue(VO, DUR)', 'vo: VO']) expect(b, x).toContain(x);
+    // the lint: the question said in the cta beat, or not at all, fails
+    setup(L => L.filter(l => l.id !== 'v17').map(l => (l.beat === 'cta' ? { ...l, text: `${Q} ${C}` } : l)));
+    expect(cta(true)).toMatchObject({ status: 'FAIL', detail: expect.stringMatching(/^pertanyaan ke penonton ada di beat cta \(v18\)/) }); expect(cta(false).status).toBe('WARN');
+    setup(L => L.filter(l => l.id !== 'v17')); expect(cta()).toMatchObject({ status: 'FAIL', detail: expect.stringMatching(/^pertanyaan penutup tidak diucapkan/) });
   });
   it('the form\'s own CTA (beats.json "cta") is the one checked', () => {
     setup(L => L.map(l => (l.beat === 'cta' ? { ...l, text: 'Follow untuk bagian dua!' } : l)));
@@ -480,15 +494,16 @@ describe('the viewer\'s point of view: pov_kamu, hook_imajinatif, sensory, drama
     }
   });
   it('penutup_tanya: a question to the viewer in the penutup or in the cta; one earlier in the film does not count', () => {
-    setup(L => set(L, 'v17', NOQ), { cta: NOQ });
-    expect(run().penutup_tanya).toMatchObject({ status: 'WARN', detail: 'v15+v16+v17 tanpa pertanyaan ke penonton ("?")' });   // v5 asks "Kenapa bisa begitu?": not the end
-    setup(L => set(set(L, 'v17', NOQ), 'v16', 'Tapi isi dompet dan harga di piringmu, kan?'), { cta: NOQ });
+    const noQ = L => L.filter(l => l.id !== 'v17');                                        // the golden's question line (its last penutup line) taken out
+    setup(noQ, { ask: '' });
+    expect(run().penutup_tanya).toMatchObject({ status: 'WARN', detail: 'v15+v16+v18 tanpa pertanyaan ke penonton ("?")' });   // v5 asks "Kenapa bisa begitu?": not the end
+    setup(L => set(noQ(L), 'v16', 'Tapi isi dompet dan harga di piringmu, kan?'), { ask: '' });
     expect(run().penutup_tanya).toMatchObject({ status: 'PASS', detail: 'pertanyaan ke penonton di v16: "Tapi isi dompet dan harga di piringmu, kan?"' });
     setup(L => L);
-    expect(run().penutup_tanya.detail).toMatch(/^pertanyaan ke penonton di v17 \(cta\)/);           // the golden: the owner's CTA asks
+    expect(run().penutup_tanya.detail).toMatch(/^pertanyaan ke penonton di v17: /);                // the golden: the owner's CTA asks, at the end of the penutup
   });
   it('WARN only: SCRIPT_STRICT does not make them FAIL, and the CLI exits 0 on them', () => {
-    setup(L => L.map(l => (l.beat === 'cta' ? { ...l, text: NOQ } : { ...l, text: l.text.replace(/\b[Kk]amu\b/g, 'dia').replace(/\?/g, '.').replace('Tapi anehnya, ', 'Tapi ') })), { cta: NOQ });
+    setup(L => L.map(l => (l.beat === 'cta' ? { ...l, text: NOQ } : { ...l, text: l.text.replace(/\b[Kk]amu\b/g, 'dia').replace(/\?/g, '.').replace('Tapi anehnya, ', 'Tapi ') })), { cta: NOQ, ask: '' });
     const r = run({ strict: true });
     expect(Object.values(r).map(c => c.status)).toEqual(['WARN', 'WARN', 'WARN', 'WARN', 'WARN']);
     const cli = spawnSync(process.execPath, [TOOL, dir], { encoding: 'utf8', env: { ...process.env, SCRIPT_STRICT: '1' } });
@@ -572,6 +587,6 @@ describe('the Doodle Cerita helpers (styles/ keeps its folders; the old modules 
   it('no other engine module changed (the asset catalog builds from them)', () => {
     const r = spawnSync('git', ['diff', '--name-only', 'main', '--', 'styles/'], { cwd: ROOT, encoding: 'utf8' });
     if (r.status !== 0) return;
-    expect(r.stdout.split('\n').filter(f => /\/engine\//.test(f) && !/engine\/(captions\.js|README\.md|whatif\.js|world\.js|main\.js|camera\.js)$/.test(f))).toEqual([]);
+    expect(r.stdout.split('\n').filter(f => /\/engine\//.test(f) && !/engine\/(captions\.js|README\.md|whatif\.js|world\.js|main\.js|camera\.js|ending\.js|grammar\.js)$/.test(f))).toEqual([]);
   });
 });

@@ -45,29 +45,40 @@ const SHEETS = {
   // length; between them, the shares below (60 s: 5–14.7 skenario, … , penutup to 55, cta 55–60). 30 s keeps the shape, shorter.
   'bagaimana-jika': {
     hookEnd: 5,
-    tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'pertanyaan ke penonton lalu ajakan follow ("Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."), diucapkan persis seperti beats.json "cta", di atas adegan penutup di dalam dunia film (ending.js makeEndScene)' },
+    tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'hanya kalimat ajakan, diucapkan persis seperti beats.json "cta", di atas adegan penutup di dalam dunia film (ending.js makeEndScene): tombol FOLLOW, lalu SUBSCRIBE, lalu karakter mengetuk' },
+    // a CTA that asks the viewer first ("Menurut kamu, …? Komen di bawah, …"): the question closes the penutup (no buttons), the cta beat
+    // is the call alone, so the follow and subscribe buttons never come up while the narrator still asks
+    ask: { tail: 4, penutup: { w: 14, hint: '"Sekarang coba kamu lihat [benda dari hook]." dengan arti barunya, lalu pertanyaan ke penonton persis seperti beats.json "ask", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar' } },
     hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: ajakan berimajinasi', hint: '"Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis terjadi]?", diucapkan di baris pertama, paling lama 5 detik' },
     beats: [
       { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi ("kamu lihat …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
       { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)' },
       { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: 'dibuka dengan transisi twist film ini (satu dari TRANSISI_TWIST): pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)' },
       { id: 'insight', fn: 'insight', w: 10, emo: 'paham', label: 'Insight', hint: '"Jadi [topik] bukan cuma soal [hal permukaan]." lalu peran tersembunyinya; satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
-      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: benda dari hook', hint: '"Sekarang coba kamu lihat [benda dari hook]." dengan arti barunya; pertanyaan ke penonton ada di CTA; tanpa disclaimer dan tanpa label layar' },
+      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: benda dari hook', hint: '"Sekarang coba kamu lihat [benda dari hook]." dengan arti barunya, lalu satu pertanyaan ke penonton; tanpa tombol, tanpa disclaimer dan tanpa label layar' },
     ],
   },
 };
 
 const r1 = x => Math.round(x * 10) / 10;
 
+// a CTA sentence → { ask, cta }: ask = the question to the viewer in front of the call ("Menurut kamu, …?"), cta = the call alone
+// ("Komen di bawah, dan jangan lupa follow."). Without a question, or with nothing after it, the whole text is the cta
+function splitCta(text) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim(), q = s.lastIndexOf('?'), rest = s.slice(q + 1).trim();
+  return q > 0 && /[\p{L}]/u.test(rest) ? { ask: s.slice(0, q + 1), cta: rest } : { ask: '', cta: s };
+}
+
 // the beat sheet for a genre and a duration: [{ id, fn, label, hint, t: [start, end], max_chars, required, emo? }]
-function beatSheet(genre, dur) {
+// ask: the film's CTA opens with a question to the viewer (splitCta), said at the end of the penutup
+function beatSheet(genre, dur, { ask = false } = {}) {
   const g = G.isGenre(genre) ? genre : 'edukasi', sh = SHEETS[g], D = Number(dur);
   if (!(D >= 10 && D <= 600)) throw new Error('duration out of range');
   const hookEnd = sh.hookEnd || r1(Math.max(HOOK + .6, .12 * D));
-  const rest = sh.beats.filter(b => !b.min || D >= b.min), wsum = rest.reduce((s, b) => s + b.w, 0);
+  const asks = ask && sh.ask, rest = sh.beats.filter(b => !b.min || D >= b.min).map(b => (asks && asks[b.id] ? { ...b, ...asks[b.id] } : b)), wsum = rest.reduce((s, b) => s + b.w, 0);
   const out = [{ id: 'hook', fn: sh.hook.fn, label: sh.hook.label, hint: sh.hook.hint, t: [0, hookEnd], max_chars: Math.round(hookEnd * CPS * FILL), required: true }];
   if (sh.hook.emo) out[0].emo = sh.hook.emo;
-  const tail = sh.tail || null, bodyEnd = tail ? D - tail.dur : D;           // a fixed last beat (Bagaimana Jika: the CTA)
+  const tail = sh.tail ? { ...sh.tail, ...(asks ? { dur: asks.tail } : {}) } : null, bodyEnd = tail ? D - tail.dur : D;           // a fixed last beat (Bagaimana Jika: the CTA)
   let t = hookEnd;
   rest.forEach((b, i) => {
     const end = i === rest.length - 1 ? bodyEnd : r1(t + (bodyEnd - hookEnd) * b.w / wsum);
@@ -108,14 +119,16 @@ function whatifFacts(form = {}) {
 // visual lint (tools/visual_lint.mjs --save) adds the signature the finished film really has
 function beatsFile(v, { visual = null } = {}) {
   const genre = G.isGenre(v.genre) ? v.genre : 'edukasi';
-  const f = { version: 1, genre, dur: v.dur, cps: CPS, hook_by: HOOK, beats: beatSheet(genre, v.dur) };
+  const call = genre === G.WHATIF ? splitCta(v.cta || G.WHATIF_CTA) : { ask: '' };
+  const f = { version: 1, genre, dur: v.dur, cps: CPS, hook_by: HOOK, beats: beatSheet(genre, v.dur, { ask: !!call.ask }) };
   if (genre === 'marketing') { f.product = v.product || ''; f.cta = v.cta || ''; }
   if (genre === G.WHATIF) {
     f.scenario = G.isScenario(v.scenario) ? v.scenario : G.scenarioFor(v.title); f.character = v.character || ''; f.object = v.object || ''; f.twist = v.twist || '';
-    f.cta = v.cta || G.WHATIF_CTA; f.channel = v.channel || ''; f.research = !!v.research;
+    if (call.ask) f.ask = call.ask;               // said at the end of the penutup, with no buttons on screen
+    f.cta = call.cta; f.channel = v.channel || ''; f.research = !!v.research;
   }
   if (visual) f.visual = { plan: visual.plan, ending_plan: visual.ending, at: visual.at || '' };
   return f;
 }
 
-module.exports = { beatSheet, beatsFile, marketingFacts, whatifFacts, SHEETS, CPS, HOOK };
+module.exports = { beatSheet, splitCta, beatsFile, marketingFacts, whatifFacts, SHEETS, CPS, HOOK };

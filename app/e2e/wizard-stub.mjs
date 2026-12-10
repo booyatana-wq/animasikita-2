@@ -215,7 +215,7 @@ try {
       '- Kind of scenario (beats.json "scenario"): KEJUTAN', 'spoken word for word): "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."', 'Channel name on the end card: "AnimasiKita"', 'makeEndCard', 'never copy their phrases'].every(x => wbrief.includes(x)));
   await win.screenshot({ path: path.join(out, '7b-wizard-whatif-done.png') });
 
-  // the golden example (the owner's script, with its own beats.json: Bu Tuti asked for, the owner's CTA) in this film, first without the CTA
+  // the golden example (the owner's script, with its own beats.json: Bu Tuti asked for, the owner's question and CTA) in this film, first without the CTA
   await win.getByTestId('w-open-film').click();
   await win.getByTestId('run').waitFor({ timeout: 10000 });
   const golden = JSON.parse(fs.readFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'lines.json'), 'utf8'));

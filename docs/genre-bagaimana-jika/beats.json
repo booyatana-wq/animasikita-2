@@ -25,9 +25,9 @@
    "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
-    14.8
+    14.1
    ],
-   "max_chars": 140,
+   "max_chars": 130,
    "required": true,
    "emo": "akrab"
   },
@@ -37,10 +37,10 @@
    "label": "Eskalasi",
    "hint": "dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
    "t": [
-    14.8,
-    25.6
+    14.1,
+    24.1
    ],
-   "max_chars": 154,
+   "max_chars": 143,
    "required": true,
    "emo": "cemas"
   },
@@ -50,10 +50,10 @@
    "label": "Twist",
    "hint": "dibuka dengan transisi twist film ini (satu dari TRANSISI_TWIST): pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)",
    "t": [
-    25.6,
-    36.4
+    24.1,
+    34.1
    ],
-   "max_chars": 154,
+   "max_chars": 143,
    "required": true,
    "emo": "kaget"
   },
@@ -63,10 +63,10 @@
    "label": "Insight",
    "hint": "\"Jadi [topik] bukan cuma soal [hal permukaan].\" lalu peran tersembunyinya; satu kalimat yang bisa dikutip, paling banyak 14 kata (\"quote\": true)",
    "t": [
-    36.4,
-    46.2
+    34.1,
+    43.2
    ],
-   "max_chars": 140,
+   "max_chars": 130,
    "required": true,
    "emo": "paham"
   },
@@ -74,12 +74,12 @@
    "id": "penutup",
    "fn": "penutup",
    "label": "Penutup: benda dari hook",
-   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya; pertanyaan ke penonton ada di CTA; tanpa disclaimer dan tanpa label layar",
+   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya, lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
    "t": [
-    46.2,
-    55
+    43.2,
+    56
    ],
-   "max_chars": 125,
+   "max_chars": 182,
    "required": true,
    "emo": "hangat"
   },
@@ -87,12 +87,12 @@
    "id": "cta",
    "fn": "cta",
    "label": "CTA",
-   "hint": "pertanyaan ke penonton lalu ajakan follow (\"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.\"), diucapkan persis seperti beats.json \"cta\", di atas adegan penutup di dalam dunia film (ending.js makeEndScene)",
+   "hint": "hanya kalimat ajakan, diucapkan persis seperti beats.json \"cta\", di atas adegan penutup di dalam dunia film (ending.js makeEndScene): tombol FOLLOW, lalu SUBSCRIBE, lalu karakter mengetuk",
    "t": [
-    55,
+    56,
     60
    ],
-   "max_chars": 71,
+   "max_chars": 57,
    "required": true,
    "emo": "mengajak"
   }
@@ -101,7 +101,8 @@
  "character": "Bu Tuti",
  "object": "dompet",
  "twist": "freelancer yang dibayar dollar, eksportir kopi dan pengusaha yang menjual ke luar negeri justru untung",
- "cta": "Menurut kamu, Indonesia siap nggak kalau ini terjadi? Komen di bawah, dan jangan lupa follow.",
+ "ask": "Menurut kamu, Indonesia siap nggak kalau ini terjadi?",
+ "cta": "Komen di bawah, dan jangan lupa follow.",
  "channel": "AnimasiKita",
  "research": false
 }

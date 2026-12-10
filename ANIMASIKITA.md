@@ -398,9 +398,9 @@ Untuk semua tujuan:
 
 - **Dunia per domain** (`styles/doodle-cerita/engine/env.js`): `makeWorld(domain, opts)` dengan sembilan dunia (desa, langit berbintang, angkasa, pantai, hutan, kota, kamar, dapur, halaman), jam (pagi, siang, senja, malam), palet, partikel dan set piece modular. `makeWorld()` tanpa argumen tetap desa siang, jadi film lama tidak berubah.
 - **Rencana per film** (`app/electron/lib/visual.cjs`): saat wizard membuat film, Render Studio memilih dunia, jam dan palet yang cocok dengan topik dan tidak dipakai 3 film terakhir, menulisnya ke `beats.json` (`visual.plan`) dan ke brief. Brief melarang menyalin `props.js` atau dunia film saudara.
-- **Ending di dalam dunia** (`engine/ending.js`, `makeEndScene`): karton, papan tulis atau HP; tombol FOLLOW lalu SUBSCRIBE muncul berurutan, dunia dan objek penutup tetap hidup, kamera push-in (`grammar.js`, `ctaPush`), musik naik (`engine/swell.py`). Ucapan CTA tidak berubah.
+- **Ending di dalam dunia** (`engine/ending.js`, `makeEndScene`): karton, papan tulis atau HP; tombol FOLLOW lalu SUBSCRIBE muncul berurutan, dunia dan objek penutup tetap hidup, kamera push-in (`grammar.js`, `ctaPush`), musik naik (`engine/swell.py`). Ucapan CTA tidak berubah. **Tombol hanya muncul di kalimat CTA** ("Komen di bawah …"): saat narator masih bertanya "Menurut kamu, …?" karakternya berpikir dan belum ada tombol (`grammar.js` `ctaCue` membacanya dari suara).
 - **Visual lint** `tools/visual_lint.mjs`: `node tools/visual_lint.mjs films/<film> [--save] [--strict] [--json]`. `--save` membuka halaman film dan menyimpan signature (dunia + palet + set piece) serta gerak kamera ke `beats.json` (`visual`).
-  - `lingkungan`: signature berbeda dari 3 film sebelumnya; `salinan`: `props.js` bukan salinan film lain (≥ 60 %); `ending`: di dalam dunia; `kamera`: setiap beat bergerak, CTA push-in atau orbit.
+  - `lingkungan`: signature berbeda dari 3 film sebelumnya; `salinan`: `props.js` bukan salinan film lain (≥ 60 %); `ending`: di dalam dunia; `tombol`: FOLLOW, SUBSCRIBE lalu ketukan muncul di kalimat CTA, tidak saat pertanyaan; `kamera`: setiap beat bergerak, CTA push-in atau orbit.
   - Masalah = WARN; dengan `--strict` atau `VISUAL_STRICT=1` = FAIL (exit 1). Film lama tanpa `visual` di `beats.json` = NONE. Laporan film dan log build di Render Studio menampilkan hasilnya.
 - Tes: `app/test/visual.test.mjs`.
 
@@ -416,7 +416,7 @@ Untuk semua tujuan:
   | Marketing | hook (masalah) → problem → product → proof1 → proof2 → cta |
   | Edukasi | hook → fact1 → fact2 → fact3 (≥ 45 dtk) → mechanism → takeaway → close |
   | Storytelling | hook (tokoh + tujuan) → setup (senang) → conflict (cemas) → twist (kaget) → resolution (lega) → ending (hangat) |
-  | Bagaimana Jika | hook (ajakan, penasaran, selalu 0–5 dtk) → skenario (akrab) → eskalasi (cemas) → twist (kaget) → insight (paham) → penutup: objek (hangat) → cta (mengajak, selalu 5 dtk terakhir). 60 dtk: 0–5, 5–14,8, 14,8–25,6, 25,6–36,4, 36,4–46,2, 46,2–55, 55–60 (855 karakter); 30 dtk: bentuk yang sama, lebih pendek |
+  | Bagaimana Jika | hook (ajakan, penasaran, selalu 0–5 dtk) → skenario (akrab) → eskalasi (cemas) → twist (kaget) → insight (paham) → penutup: objek (hangat) → cta (mengajak, selalu 5 dtk terakhir). 60 dtk: 0–5, 5–14,8, 14,8–25,6, 25,6–36,4, 36,4–46,2, 46,2–55, 55–60 (855 karakter). Bila CTA diawali pertanyaan (rumus: "Menurut kamu, …? Komen di bawah, …"), pertanyaannya (`ask`) menutup beat penutup tanpa tombol, dan beat cta hanya kalimat ajakan: penutup 43,2–56, cta 56–60; 30 dtk: bentuk yang sama, lebih pendek |
 
 - **Produk dan CTA:** untuk Marketing, wizard punya field **Produk** dan **CTA**. Bila kosong, Render Studio mengambilnya dari topik (`Nama produk: …` dan CTA di antara tanda kutip). Keduanya masuk ke brief dan `beats.json`.
 - **Linter** `tools/script_lint.mjs`:
@@ -442,7 +442,7 @@ Untuk semua tujuan:
   | `fakta` (Bagaimana Jika) | > 2 fakta eksternal, fakta tanpa sumber, atau sumber bertanda belum dicek | – |
   | `penutup` (Bagaimana Jika) | tidak ada baris penutup | – (tidak ada disclaimer lisan yang dituntut: film berangka ilustrasi tanpa "contoh, bukan ramalan" = PASS; kejujuran angka dijaga di `FACTS.md`, jenis ilustrasi) |
   | `framing` (Bagaimana Jika) | frasa lompat waktu ("besok pagi", "tiba-tiba") pada jenis selain `KEJUTAN` dan `HILANG_ADA`; hook tanpa frasa jenisnya **bila SCRIPT_STRICT** | hook tanpa frasa jenisnya (SCRIPT_STRICT=0); jenis skenario belum diisi; frasa framing juga ada di hook film what-if lain atau contoh ("hook monoton") |
-  | `cta` (Bagaimana Jika) | CTA hilang, tidak diucapkan persis, atau bukan beat terakhir, **bila SCRIPT_STRICT** | sama, dengan SCRIPT_STRICT=0 |
+  | `cta` (Bagaimana Jika) | CTA hilang, tidak diucapkan persis, bukan beat terakhir, atau pertanyaan `ask` ada di beat cta atau tidak ada di penutup, **bila SCRIPT_STRICT** | sama, dengan SCRIPT_STRICT=0 |
   | `pov_kamu` (Bagaimana Jika) | – | "kamu" < 2 kali di narasi (beat cta tidak dihitung) |
   | `hook_imajinatif` (Bagaimana Jika) | – | hook tidak diawali bayangkan / coba / kalau kamu / andaikan, atau "bagaimana jika" yang menyebut "kamu" |
   | `sensory` (Bagaimana Jika) | – | tanpa "kamu lihat/melihat", "kamu dengar/mendengar", "kamu rasakan/merasakan", "kamu cek", "kamu buka" atau "kamu pegang" (boleh satu kata di antaranya: "kamu mulai merasakan") |
