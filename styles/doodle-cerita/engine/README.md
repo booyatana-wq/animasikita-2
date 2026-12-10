@@ -7,7 +7,11 @@ They import `three` (the page's import map) and `/core/lib.js` (the library root
 |---|---|---|
 | `people-doodle.js` | new for this style | `makeDoodle(pal, o, H, name)`: the doodle people (round head, face decal, printed shirt, stick limbs) on the KafeKita rig |
 | `scenes.js` | new for this style | the village kit: `makeWarung`, `makeSawah`, `makeRumah`, `makeJalan` (road, cooperative barn, market stall) and the props (`makeSack`, `makeNotes`, `makeScale`, `makePriceBoard`, `makeTag`, `makeTruck`, `makePalm`, `makeWall`, `makeRiceBag`, `makeJerrycan`, `makeSlip`, `makeSpanduk`); `PAL`, `mat`, `box`, `rb`, `signCanvas`, `board`, `planeCorners` |
-| `world.js` | KafeKita Flat `world.js`, reworked | `makeWorld()` → renderer, scene, camera, sun, `SUNDIR`, `tex`, sky dome with clouds; `ground(world, size, base)`, `sandTile`, `rbox`, `pill`; `SKY` |
+| `world.js` | KafeKita Flat `world.js`, reworked | `makeWorld(domain?, opts?)` → (no arguments: the village daylight, as before; with a domain: that world of `env.js`) renderer, scene, camera, sun, `SUNDIR`, `tex`, sky dome with clouds; `ground(world, size, base)`, `sandTile`, `rbox`, `pill`; `SKY` |
+| `env.js` | new | the environment kit: nine worlds built from set pieces, `makeEnv(world, domain, opts)`; `DOMAINS`, `TIMES`, `PALETTES`, `PARTICLE_IDS` |
+| `grammar.js` | new | the shot grammar: `establishing`, `pushIn`, `pullOut`, `orbit`, `handheld`, `ctaPush`; `moveOf` (what the visual lint measures) |
+| `ending.js` | new | `makeEndScene`: the CTA inside the film's world (replaces `whatif.js` `makeEndCard`) |
+| `swell.py` | new | `swell(x, sr, t0, t1, db)`: the music opens up under the CTA; copy it to the film's `audio/` |
 | `camera.js` | KafeKita Flat `camera.js`, reworked for cuts | `makeRig(ctx, camera, SHOTS, SHAKES, { voff = 140 })` → `{ apply(t, jx, jy) → { tg, d }, target(t), shotAt(t), shots }` |
 | `whatif.js` | new, for the Bagaimana Jika genre | `makePriceMontage` (escalation: price tags flip to the new price one after another), `makeSplit` (twist: the losing and the gaining side of one set), `makeEndCard` (the CTA: channel name, follow and subscribe) |
 | `captions.js` | KafeKita Flat `captions.js` + karaoke | `makeSubs(VO, END, { mode = 'karaoke' \| 'plate', hold = 'next', band = SUBTITLE_BAND, h = 1920 })`, `chunks(text, maxC = 24, maxW = 4)`; `SUBTITLE_BAND = 0.79` (centre of the subtitle block, fraction of the frame height; both modes) |
@@ -34,6 +38,34 @@ They import `three` (the page's import map) and `/core/lib.js` (the library root
 - Every set builder returns a `THREE.Group` to place at its origin, with `userData.A` holding named anchors (local points for people, props and the camera). Signs expose world-corner getters (`userData.corners`, `userData.face`, `userData.head`, `userData.card`, `userData.label`) for `ctx.read`.
 - Props with state: `makeNotes(N).userData.set(n)` shows n notes; `makeScale().userData.setNeedle(0..1)`; `makePriceBoard(a, b).userData.setFlip(0..1)` swings card B over card A.
 
+## env.js (the worlds)
+
+Every film picks a world for its topic, and a palette the last films did not use (Render Studio plans it: `beats.json` `visual.plan`; `tools/visual_lint.mjs` checks it).
+
+| World | Hours (first = default) | Palettes | Set pieces (default ones first; the rest after `·`) |
+|---|---|---|---|
+| `desa` | siang, pagi, senja, malam | desa | warung · sawah, rumah, jalan |
+| `langit` | malam, senja | indigo, lavender | bukit, bulan, rasi, teropong, pinus, galaksi · tenda |
+| `angkasa` | malam | lavender, indigo, koral | kawah, bumi, planet, roket, batu |
+| `pantai` | siang, senja, pagi, malam | laut, koral, mint | laut, palem, payung, perahu, karang, surya · pasirist |
+| `hutan` | pagi, siang, malam, senja | kebun, mint, lavender | pohon, semak, jamur, sungai, cahaya · bedeng, pagar |
+| `kota` | senja, malam, siang, pagi | bata, koral, indigo | jalan, gedung, lampu, kabel, mobil, kaki |
+| `kamar` | malam, pagi, siang, senja | koral, lavender, mint, indigo | jendela, ranjang, meja, rak, karpet, lampu, poster |
+| `dapur` | pagi, siang, malam, senja | mint, koral, laut | jendela, konter, kompor, kulkas, rak, lampu, meja |
+| `halaman` | senja, pagi, siang, malam | kebun, koral, mint | rumah, jemuran, pagar, pohon, tanaman, setapak, gentong |
+
+- One world: `export const WORLD = { domain: 'pantai', time: 'senja', palette: 'koral', pieces: [...], without: [...], particles: ['kabut'] }` in `film.js`; `main.js` builds it as `ctx.world.env`.
+- More worlds: `const hutan = makeEnv(world, 'hutan', { time: 'malam' }).at(new THREE.Vector3(150, 0, 0))`, and `world.show(hutan)` in `update(t)` (sky, sun, fog and particles change with it).
+- `palette` is a name or `{ base: 'koral', accent: '#…' }`. Particles: `bintang`, `hujan`, `debu`, `kabut`, `kunang` (fireflies).
+- The stage is the clear floor at the world's origin (|x| < 1.6, −1 < z < 2.5); people stand there, scenery is behind. `env.nodes.<piece>` is a set piece to animate (`env.nodes.bulan.scale`).
+- **The film's own set pieces** go in with `env.add(id, object)`, so they count in the signature. At least two per film; never a sibling film's `props.js` copied over.
+
+## grammar.js and ending.js
+
+`SHOTS = [establishing('A', t0, t1, target, o), pushIn(…), …]`: each helper is one shot with its move in it (`o`: `from`, `to`, `az`, `az2`, `el`, `el2`, `fov`, `off`, `hand`). At least one move in every beat, and a push-in or an orbit in the CTA.
+
+`makeEndScene(world, { kind: 'karton' | 'papan' | 'hp', who, channel, callback, front })` → a group for the stage of the penutup's world (`env.add('penutup', end)`). `who` is the film's main doodle (or `makeDoodle` options); `callback` the penutup's object. `end.userData.set(t, t0, t1)` in `update(t)`, after the other poses: the card comes up, FOLLOW at 20 %, SUBSCRIBE at 38 %, the tap and the confetti at 72 % of the beat. Shoot it with `ctaPush('CTA', t0, t1, target)` (target: `end.userData.A.target` in the world); `ctx.read.push(...end.userData.reads(t0, t1))` in `build` (the words on the card pass readcheck in a 5 s beat).
+
 ## captions.js
 
 - `'karaoke'` (default): each line in `VO` (`{ id, t0, t1, zh, words }`, `zh` is the displayed text whatever the language) is cut by `chunks()`; the current chunk shows in `#kara`, the current word gets class `on`. `words[i]` is the start of displayed word i on the film clock (from `tools/timeline.py`); without it the words are spread evenly.
@@ -46,7 +78,7 @@ A what-if film is imagination, not a statistics report: its numbers are round il
 
 - `makePriceMontage([{ name, from, to, fromNote?, toNote? }], { spacing = 1.02 })`: a row of price tags on stakes. `userData.set(t, t0, { step = 1, popD = .35, flipD = .45 })`: tag i pops up at `t0 + i·step` and its new-price card flips down over the old one. `userData.tags[i].head / .card` are world-corner getters for `ctx.read`; `userData.A.cam` frames the whole row.
 - `makeSplit({ left: { title, col }, right: { title, col }, w = 6, d = 3.2 })`: one set split down the middle by a white divider, each half tinted, a head sign at the back of each (`YANG RUGI` red, `YANG UNTUNG` green by default). `userData.set(u)` 0..1 reveals it; place the people of each side at `userData.A.left` / `.right`; `userData.heads` for `ctx.read`.
-- `makeEndCard({ channel = '', follow = 'FOLLOW', subscribe = 'SUBSCRIBE', col })`: the last beat (cta, the last 5 s). A board on two posts with the channel's avatar (its initial) and name, and below it the follow and subscribe buttons. `userData.set(u)` 0..1 over the beat: the board pops, then follow, then subscribe, and subscribe is pressed once near the end. With `channel: ''` the name board is left out. A portrait camera at `userData.A.cam` looking at `userData.A.target` (fov 42°) holds the card in the top half of the frame, above the subtitle band, so the CTA's subtitle reads under it. `userData.read` lists the card's words for `ctx.read`.
+- `makeEndCard` (kept for the films that have it; **new films use `ending.js`**): `makeEndCard({ channel = '', follow = 'FOLLOW', subscribe = 'SUBSCRIBE', col })`: the last beat (cta, the last 5 s). A board on two posts with the channel's avatar (its initial) and name, and below it the follow and subscribe buttons. `userData.set(u)` 0..1 over the beat: the board pops, then follow, then subscribe, and subscribe is pressed once near the end. With `channel: ''` the name board is left out. A portrait camera at `userData.A.cam` looking at `userData.A.target` (fov 42°) holds the card in the top half of the frame, above the subtitle band, so the CTA's subtitle reads under it. `userData.read` lists the card's words for `ctx.read`.
 
 ## camera.js and the cut list
 

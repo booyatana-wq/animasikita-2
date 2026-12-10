@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { makeWorld } from './world.js';
 import { makePost } from './post.js';
 import { makeRig } from './camera.js';
+import { moveOf } from './grammar.js';
 import { makeSubs } from './captions.js';
 import { SHOTS, SHAKES } from './shots.js';
 import * as F from './film.js';
@@ -16,11 +17,13 @@ const OFF = +(Q.get('off') || 0);
 window.DUR = F.DUR - OFF;
 await Promise.all([document.fonts.load('500 20px DM'), document.fonts.load('600 20px MN'), document.fonts.load('700 40px MN'), document.fonts.load('800 40px MN')]);
 
-const world = makeWorld(), { renderer, scene, camera, sun, SUNDIR, sky } = world;
+// film.js may export WORLD = { domain, time, palette, pieces, … } (env.js); without it the world is the village daylight
+const world = makeWorld(F.WORLD?.domain, F.WORLD), { renderer, scene, camera, sun, SUNDIR, sky } = world;
 const ev = [];
 const ctx = { world, subj: {}, ev, camera, read: [] };
 const update = F.build(ctx);
 const rig = makeRig(ctx, camera, SHOTS, SHAKES);
+ctx.rig = rig;
 ctx.shotAt = rig.shotAt;
 const caps = makeSubs(F.VO, F.END, { mode: 'karaoke' });
 const post = makePost(renderer, scene, camera, 1080, 1920);
@@ -31,7 +34,7 @@ function applyAt(t, jx, jy) {
   update(t);
   const { tg, d } = rig.apply(t, jx, jy);
   camera.updateMatrixWorld(); update.after?.(camera, t);
-  sky.position.copy(camera.position);
+  sky.position.copy(camera.position); world.tick(t);
   const hs = Math.min(26, Math.max(2.5, d * .9));
   sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(SUNDIR, hs * 2.2);
   Object.assign(sun.shadow.camera, { left: -hs, right: hs, top: hs, bottom: -hs, near: .1, far: hs * 5 }); sun.shadow.camera.updateProjectionMatrix();
@@ -68,6 +71,8 @@ window.TEXTS = t => {
   return out;
 };
 window.EV = ev;
+// what the visual lint reads (tools/visual_lint.mjs --save): the world and the camera moves of every shot, and the ending
+window.VISUAL = () => ({ dur: F.DUR, shots: rig.shots.map((s, i) => { const t1 = Math.min(F.DUR, rig.shots[i + 1]?.t0 ?? F.DUR), m = (s.t0 + t1) / 2; update(m); return { name: s.name || '', t0: s.t0, t1, moves: moveOf(s, s.t0, t1), world: world.cur ? world.cur.sig : null }; }), ending: world.ending });
 applyAt(0, 0, 0); renderer.compile(scene, camera);
 window.READY = true;
 window.DBG = (t, names = []) => { applyAt(t, 0, 0); const r = { shot: rig.shotAt(t), cam: camera.position.toArray().map(v => +v.toFixed(3)), tg: rig.target(t).toArray().map(v => +v.toFixed(3)) }; for (const n of names) r[n] = ctx.subj[n](t).toArray().map(v => +v.toFixed(3)); return r; };

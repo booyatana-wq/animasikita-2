@@ -14,6 +14,7 @@ const setup = require('./lib/setup.cjs');
 const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
 const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
 const { beatsFile } = require('./lib/beats.cjs');
+const VIS = require('./lib/visual.cjs');
 const topics = require('./lib/topics.cjs');
 const G = require('./lib/genre.cjs');
 const sceneLib = require('./lib/scene.cjs');
@@ -54,6 +55,15 @@ async function lintScript(dir, opts = {}) {
     return linter.lintScript(dir, { strict: opts.strict !== false });
   } catch (err) { return { status: 'ERROR', checks: [], error: err.message }; }
 }
+// the visual lint (tools/visual_lint.mjs): the world, the copied props, the ending and the camera moves; NONE for a film made before it
+let vLinter = null, vLinterRoot = null;
+async function lintVisual(dir) {
+  const f = path.join(ROOT, 'tools', 'visual_lint.mjs'); if (!fs.existsSync(f)) return { status: 'NONE', checks: [] };
+  try {
+    if (!vLinter || vLinterRoot !== ROOT) { vLinter = await import(pathToFileURL(f).href); vLinterRoot = ROOT; }
+    return vLinter.lintVisual(dir, { root: ROOT });
+  } catch (err) { return { status: 'ERROR', checks: [], error: err.message }; }
+}
 const scriptSummary = r => (r ? { status: r.status, genre: r.genre || null, fails: (r.checks || []).filter(c => c.status === 'FAIL').map(c => c.id) } : null);
 
 async function listFilms() {
@@ -73,8 +83,8 @@ ipcMain.handle('film:report', async (_e, id, voice, withMedia = true) => {
   const mp4 = latestMp4(dir);
   const coverage = strip(filmCoverage(dir, VO_DIR[voice] || 'vo'));
   const media = withMedia && mp4 ? await mediaReport(mp4.path) : null;
-  const script = await lintScript(dir);
-  return { id, dur: duration(dir), coverage, script, mp4: mp4 ? { name: mp4.name, size: mp4.size, mtimeMs: mp4.mtimeMs } : null, media };
+  const script = await lintScript(dir), visual = await lintVisual(dir);
+  return { id, dur: duration(dir), coverage, script, visual, mp4: mp4 ? { name: mp4.name, size: mp4.size, mtimeMs: mp4.mtimeMs } : null, media };
 });
 ipcMain.handle('film:open', (_e, id, what) => {
   const dir = filmDir(ROOT, id);
@@ -101,6 +111,8 @@ ipcMain.handle('build:run', async (e, id, opts) => {
   const rel = path.relative(ROOT, path.join(dir, 'build.sh')).split(path.sep).join('/');
   const flags = ['TTS', 'ASR_STRICT', 'NARR_STRICT', 'SCRIPT_STRICT', 'VOICE_ONLY', 'SUBF', 'EL_VOICE', 'EL_SPEED'].filter(k => env[k] !== undefined).map(k => `${k}=${env[k]}`).join(' ');
   send('build:log', `[studio] script lint: ${lint.status}${lint.status === 'FAIL' ? ' (SCRIPT_STRICT=0: dilaporkan, build jalan)' : ''}\n`);
+  const vis = await lintVisual(dir);
+  if (vis.status !== 'NONE') send('build:log', `[studio] visual lint: ${vis.status}${vis.checks.filter(c => c.status !== 'PASS').map(c => ` · ${c.id}: ${c.detail}`).join('')}\n`);
   send('build:log', `$ ${flags} sh ${rel}\n`);
   const started = Date.now();
   const p = spawn(bash, ['-c', `sh "${rel}"`], { cwd: ROOT, env, windowsHide: true });
@@ -136,10 +148,12 @@ ipcMain.handle('agent:create', (e, form) => {
   if (!auth.ok) return { ok: false, error: auth.loggedIn ? 'CLI login bukan langganan Claude (Pro): tidak dijalankan, supaya tidak memakai API key berbayar' : 'CLI belum login: jalankan `claude auth login` dengan akun Pro' };
   const slug = uniqueSlug(ROOT, slugify(v.title), branchTaken);
   const base = git('rev-parse', '--abbrev-ref', 'HEAD') || 'HEAD';
-  const brief = buildBrief(v, slug, { baseBranch: base });
+  // Doodle Cerita: a world for the topic that the last films did not use (visual.cjs)
+  const visual = v.style.slug === VIS.STYLE ? { ...VIS.planVisual(v.title, v.topic, slug, VIS.recentVisuals(ROOT, { except: slug })), at: new Date().toISOString() } : null;
+  const brief = buildBrief(v, slug, { baseBranch: base, visual });
   try {                                                                  // brief level 2: the beat sheet the agent fills and the lint checks
     const fd = path.join(ROOT, 'films', slug); fs.mkdirSync(fd, { recursive: true });
-    fs.writeFileSync(path.join(fd, 'beats.json'), JSON.stringify(beatsFile(v), null, 1) + '\n');
+    fs.writeFileSync(path.join(fd, 'beats.json'), JSON.stringify(beatsFile(v, { visual }), null, 1) + '\n');
   } catch (err) { return { ok: false, error: `beats.json tidak bisa ditulis: ${err.message}` }; }
   setPreset(slug, v.preset);
   const noWeb = v.genre === G.WHATIF && !v.research;                          // Bagaimana Jika: no web research unless the owner allows it

@@ -4,12 +4,16 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as K from './cards.js';
+import { makeEnv } from './env.js';
 import { hash } from '/core/lib.js';
 
 export const W = 1080, H = 1920;
 export const SKY = { top: '#3f8fd8', mid: '#86bfe8', low: '#d9ecf4', haze: '#cfe3ec' };
 
-export function makeWorld() {
+// makeWorld() is the village daylight every film had (nothing changes for them). makeWorld(domain, opts) adds one of the worlds of env.js
+// (langit, angkasa, pantai, hutan, kota, kamar, dapur, halaman, desa) with opts { time, palette, pieces, particles, without }; more
+// worlds for other scenes: makeEnv(world, domain, opts).at(origin), and world.show(env) in update(t) picks the one on screen.
+export function makeWorld(domain = null, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1); renderer.setSize(W, H); document.body.prepend(renderer.domElement);
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
@@ -20,14 +24,18 @@ export function makeWorld() {
   scene.fog = new THREE.Fog(HAZE, 40, 160);
   const camera = new THREE.PerspectiveCamera(42, W / H, .05, 400);
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
-  scene.add(new THREE.HemisphereLight(0xbfdcff, 0xd9a874, 1.05));   // sky blue above, warm sand bounce below
+  const hemi = new THREE.HemisphereLight(0xbfdcff, 0xd9a874, 1.05); scene.add(hemi);   // sky blue above, warm sand bounce below
   const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);             // soft midday sun, a little from the front-left
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.shadow.radius = 3;
   scene.add(sun, sun.target);
   const SUNDIR = new THREE.Vector3(-.55, 1.35, .75).normalize();
   const tex = (cv, rep) => { const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = ANISO; if (rep) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(...rep); } return x; };
   const sky = makeSky(tex); scene.add(sky);
-  return { renderer, scene, camera, sun, SUNDIR, ANISO, tex, sky };
+  const world = { renderer, scene, camera, sun, hemi, SUNDIR, ANISO, tex, sky, envs: [], cur: null, ending: null };
+  world.show = env => { if (world.cur === env) return env; for (const e of world.envs) e.visible(e === env); world.cur = env; env.apply(); return env; };
+  world.tick = t => { if (world.cur) world.cur.tick(t); };
+  if (domain) world.env = makeEnv(world, domain, opts);
+  return world;
 }
 
 // the sky: a dome that follows the camera (gradient + painted clouds on a band), never fogged

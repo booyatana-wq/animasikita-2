@@ -4,6 +4,7 @@ const path = require('path');
 const { MODELS } = require('./settings.cjs');
 const G = require('./genre.cjs');
 const B = require('./beats.cjs');
+const VIS = require('./visual.cjs');
 const D = require('./domain.cjs');
 
 const DURATIONS = [30, 40, 45, 50, 60, 120, 180];
@@ -69,7 +70,24 @@ function filmTransitions(topic, slug) {
 }
 
 // the prompt for `claude -p` (read from stdin). Everything the agent needs to work alone; the owner reviews afterwards.
-function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
+// visual: the plan of visual.cjs planVisual (the world, hour and palette this film should use, and the films it must not look like)
+function visualLines(visual, slug, genre) {
+  const { plan, worlds, ending, recent } = visual, L = [], x = s => `${s.domain}/${s.time || '?'}/${s.palette}`;
+  L.push('');
+  L.push('## World, camera and ending (the visual quality gate: no two films may look alike)');
+  L.push(`- World: styles/doodle-cerita/engine/env.js (read its header and engine/README.md). This film's plan, in beats.json "visual.plan": world "${plan.domain}" (${VIS.WORLDS[plan.domain].label}), time "${plan.time}", palette "${plan.palette}". film.js exports WORLD = { domain, time, palette, pieces, … } and main.js builds it (world.env). Worlds that fit this topic: ${worlds.join(', ')}; two or three worlds in one film are welcome (makeEnv(world, domain, opts).at(origin), then world.show(env) in update(t)). You may choose another world, hour or palette when the topic asks for it, but not one a recent film used.`);
+  L.push(`- The ${recent.length ? `last films looked like this, so this film must not: ${recent.map(r => `${r.slug} = ${x(r.sig)}`).join('; ')}` : 'other films: none yet'}.`);
+  L.push('- FORBIDDEN: copying a sibling film\'s props.js, sets.js or world as it is (films/*/src). Drawing helpers may be reused; the set pieces and the palette must be new. Build at least two set pieces of this film\'s own for its topic and put them in the world with env.add(id, object), so they count in the signature.');
+  L.push('- Camera: at least one camera move in every beat, and a push-in or an orbit in the last beat. Use engine/grammar.js (establishing, pushIn, pullOut, orbit, handheld, ctaPush) in src/shots.js: open a new place with establishing, push in on the point, orbit an object worth looking at, handheld for unease. Never a locked-off shot.');
+  if (genre === G.WHATIF) {
+    L.push(`- Ending (the cta beat): never a flat card on an empty ground. engine/ending.js makeEndScene(world, { kind: "${ending}", who, callback, channel }) plays it inside the film's last world: kind "karton" (a cardboard sign the doodle holds), "papan" (a chalkboard) or "hp" (a phone); follow and subscribe appear one after the other, then the tap. Pass the film's main doodle as who and the penutup's object as callback; put it on the stage of the penutup's world (env.add('penutup', end)) so that world stays alive behind it; shoot it with ctaPush. The CTA is spoken exactly as before. makeEndCard (whatif.js) is the old flat card: do not use it.`);
+    L.push('- Music: swell under the cta beat (engine/swell.py: copy it to audio/, call it at the end of compose.py); the voice stays at least 6 dB above the music (mix.py checks it).');
+  } else L.push('- The last beat plays inside the film\'s world too (no flat card on an empty ground); when it calls the viewer to act, engine/ending.js makeEndScene puts the buttons in the world.');
+  L.push(`- Check: node tools/visual_lint.mjs films/${slug} --save --strict, after the picture is done: it reads the worlds and the camera moves from the film's page, writes them into beats.json "visual" and must say PASS (lingkungan, salinan, ending, kamera). build.sh runs node tools/visual_lint.mjs films/${slug} --save before the render (a WARN there never stops the build).`);
+  return L;
+}
+
+function buildBrief(v, slug, { baseBranch = 'HEAD', visual = null } = {}) {
   const t = tier(v.dur), st = v.style, flat = st.slug === 'kafekita-flat', br = `feat/film-${slug}`;
   const genre = G.isGenre(v.genre) ? v.genre : G.defaultGenre(st), rub = G.scriptRubric(genre);
   // the film's domain: from the title (the topic when the title names none); a marketing film is always the economy
@@ -119,7 +137,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     const ft = filmTransitions(v.topic, slug), tt = G.transitionText(ft.turns), q = l => l.map(x => `"${x}"`).join(' | ');
     L.push(`- Transitions (the narration must not sound like a template): this film opens the skenario with "${tt.skenario}", the eskalasi with "${tt.eskalasi}" and the twist with "${tt.twist}" (${ft.from === 'topic' ? 'the topic\'s own: keep them' : 'picked at random for this film'}). The lists: Skenario ${q(G.TRANSISI_SKENARIO)}; Eskalasi ${q(G.TRANSISI_ESKALASI)} ("Beberapa hari kemudian" takes any unit of time); Twist ${q(G.TRANSISI_TWIST)}. Never the same transition twice in a row in one script (two lines of one beat included), and never the golden scripts' three ("${G.TRANSISI_SKENARIO[0]}", "${G.TRANSISI_ESKALASI[0]}", "${G.TRANSISI_TWIST[0]}") together. CONTOH.md: "${G.TRANSISI_NOTE}"`);
     L.push(`- Personal object (the thing at home named in the hook; it comes back in the penutup): ${v.object ? '"' + v.object + '"' : 'not given: pick one concrete thing at home that stands for the topic and write it into beats.json "object"'}`);
-    L.push(`- Twist (an unexpected party that gains or thrives because of the premise, opened with this film's twist transition):${v.twist ? '"' + v.twist + '"' : 'not given: take it from the topic, or pick it yourself, and write it into beats.json "twist"'}`);
+    L.push(`- Twist (an unexpected party that gains or thrives because of the premise, opened with this film's twist transition): ${v.twist ? '"' + v.twist + '"' : 'not given: take it from the topic, or pick it yourself, and write it into beats.json "twist"'}`);
     const sc = G.scenarioOf(v.scenario) || G.scenarioOf(G.scenarioFor(v.title));
     L.push(`- Kind of scenario (beats.json "scenario"): ${sc.id} (${sc.label}): ${sc.hint}. The hook's framing must fit it (below).`);
     L.push(`- CTA (the cta beat, the last line of the film, spoken word for word): "${v.cta || G.WHATIF_CTA}"`);
@@ -148,7 +166,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     L.push('  The example hooks in CONTOH.md show the structure only: never copy their phrases. The lint warns ("hook monoton") when the hook\'s framing phrase is already in another what-if film or example.');
     L.push('- lines.json fields: "screen": ["…"] for words shown on screen during the line that the lint must see (a sign, a name the wizard asked for; never a CONTOH label); "quote": true on the insight line.');
     L.push('- The script lint adds what-if checks: tanya (the hook opens the what-if, "Bayangkan kamu …" / "Coba bayangkan …" / "Kalau kamu …" / "Andaikan …" / "Bagaimana jika …?", within 5 s), tokoh (the viewer is the protagonist; a third name only when the wizard gave one, then in at least one line), objek (the personal object in the scenario and again in the penutup), twist (present, a contrast, no new fact), insight (the quote line <= 14 words), ilustrasi (every number has its FACTS.md row; a CONTOH label in any "screen" text fails), fakta (<= 2 external facts, each with a source), penutup (there; no disclaimer asked for), framing (the hook fits the kind of scenario; a jump in time outside KEJUTAN fails; a framing phrase shared with another what-if film warns), cta (the exact CTA spoken in the last beat), and five style checks that only warn for now: pov_kamu ("kamu" in the narration at least twice), hook_imajinatif (the hook opens with bayangkan / coba / kalau kamu / andaikan, or "bagaimana jika" with "kamu"), sensory (a "kamu lihat / dengar / rasakan / cek / buka / pegang" moment, "melihat", "mendengar", "merasakan" too, one word between allowed), dramatis ("eh tunggu", "tapi coba tebak", "dan yang aneh", "tapi tunggu", "anehnya"), penutup_tanya (a question to the viewer, "?", in the penutup or the CTA). Framing that does not fit and a missing CTA fail under SCRIPT_STRICT.');
-    if (st.slug === 'doodle-cerita') L.push('- Engine helpers for this genre: styles/doodle-cerita/engine/whatif.js (copy it into src/ with the rest): makePriceMontage (eskalasi: price tags flip from the old to the new price, one after another), makeSplit (twist: one set split down the middle, the side that loses and the side that gains), makeEndCard (the cta beat: the channel name with the follow and subscribe icons, kept above the subtitle band). None of them draws a CONTOH label.');
+    if (st.slug === 'doodle-cerita') L.push('- Engine helpers for this genre: styles/doodle-cerita/engine/whatif.js (copy it into src/ with the rest): makePriceMontage (eskalasi: price tags flip from the old to the new price, one after another), makeSplit (twist: one set split down the middle, the side that loses and the side that gains), makeEndScene of engine/ending.js (the cta beat: the channel name with the follow and subscribe buttons, inside the film\'s world, kept above the subtitle band; it replaces makeEndCard, the old flat card). None of them draws a CONTOH label.');
     else L.push('- This style has no what-if helpers: draw an end card for the CTA (the channel name, follow and subscribe icons) above the subtitles.');
   }
   L.push('');
@@ -164,6 +182,7 @@ function buildBrief(v, slug, { baseBranch = 'HEAD' } = {}) {
     L.push(dom.economy ? '- Doodle Cerita rule (anti-abstract): every cause and step is a concrete object or an action by the doodle people in the village (a price board, a sack, banknotes, a barn); no floating text or diagrams. Cuts land on word times (src/beats.js).'
       : `- Doodle Cerita rule (anti-abstract): every cause and step is a concrete object or an action by the doodle people, in ${genre === G.WHATIF ? 'the viewer\'s own home and life (the thing from the hook, then what the topic\'s steps name)' : `this film's own world (${dom.setting}: ${dom.objects})`}; no floating text or diagrams, and no village shop. Cuts land on word times (src/beats.js).`);
     L.push(`  Speech check with the medium Whisper model: core/tts/asr_check.py --lang id --model medium, 0 mismatches. Reference demo (technique only, after the treatment): films/kenapa-petani-miskin${dom.economy ? '' : ' (its village scenes and objects do not belong in this film)'}.`);
+    L.push(...visualLines(visual || VIS.planVisual(v.title, v.topic, slug), slug, genre));
   }
   if ((st.needs || []).includes('image-generation')) L.push('- This style needs an image generator: run python core/image/gen_image.py --check first; if it fails, stop and report "STUDIO_RESULT: {\\"ok\\": false, \\"reason\\": \\"no image generator\\"}". Never draw the characters in code instead.');
   L.push('');

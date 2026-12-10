@@ -41,7 +41,7 @@ const DOMAINS = [
   { id: 'TEKNOLOGI_AI', label: 'Teknologi/AI',
     words: ['ai', 'kecerdasan buatan', 'robot', 'komputer', 'laptop', 'server', 'kode', 'coding', 'program', 'internet', 'wifi', 'aplikasi', 'smartphone',
       'hp', 'ponsel', 'gawai', 'media sosial', 'satelit', 'listrik', 'baterai', 'chip', 'algoritma', 'mesin waktu', 'teleportasi', 'game', 'digital',
-      'siber', 'hacker'],
+      'siber', 'hacker', 'password', 'kata sandi', 'sandi', 'akun'],
     setting: 'kamar dan rumahmu, layar HP dan laptop, jalan kota, ruang server, orbit satelit',
     objects: 'robot, chip, kabel, layar penuh kode, satelit' },
   { id: 'EKONOMI', label: 'Ekonomi',

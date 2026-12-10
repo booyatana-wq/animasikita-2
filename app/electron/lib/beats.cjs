@@ -45,7 +45,7 @@ const SHEETS = {
   // length; between them, the shares below (60 s: 5–14.7 skenario, … , penutup to 55, cta 55–60). 30 s keeps the shape, shorter.
   'bagaimana-jika': {
     hookEnd: 5,
-    tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'pertanyaan ke penonton lalu ajakan follow ("Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."), diucapkan persis seperti beats.json "cta", di atas end card (makeEndCard)' },
+    tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'pertanyaan ke penonton lalu ajakan follow ("Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."), diucapkan persis seperti beats.json "cta", di atas adegan penutup di dalam dunia film (ending.js makeEndScene)' },
     hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: ajakan berimajinasi', hint: '"Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis terjadi]?", diucapkan di baris pertama, paling lama 5 detik' },
     beats: [
       { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi ("kamu lihat …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
@@ -104,8 +104,9 @@ function whatifFacts(form = {}) {
     scenario: sc || G.scenarioFor(form.title), cta: one('cta', 120, 'CTA') || fromTopic('CTA', 200) || G.WHATIF_CTA, channel: one('channel', 40, 'Nama channel') };
 }
 
-// the file Render Studio writes into the new film's folder
-function beatsFile(v) {
+// the file Render Studio writes into the new film's folder. visual: the plan of visual.cjs planVisual (Doodle Cerita films); the
+// visual lint (tools/visual_lint.mjs --save) adds the signature the finished film really has
+function beatsFile(v, { visual = null } = {}) {
   const genre = G.isGenre(v.genre) ? v.genre : 'edukasi';
   const f = { version: 1, genre, dur: v.dur, cps: CPS, hook_by: HOOK, beats: beatSheet(genre, v.dur) };
   if (genre === 'marketing') { f.product = v.product || ''; f.cta = v.cta || ''; }
@@ -113,6 +114,7 @@ function beatsFile(v) {
     f.scenario = G.isScenario(v.scenario) ? v.scenario : G.scenarioFor(v.title); f.character = v.character || ''; f.object = v.object || ''; f.twist = v.twist || '';
     f.cta = v.cta || G.WHATIF_CTA; f.channel = v.channel || ''; f.research = !!v.research;
   }
+  if (visual) f.visual = { plan: visual.plan, ending_plan: visual.ending, at: visual.at || '' };
   return f;
 }
 

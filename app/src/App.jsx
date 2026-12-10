@@ -61,6 +61,8 @@ function Report({ r, busy }) {
       <div className="rep-row" data-testid="script-report"><span className="k">Naskah</span><ScriptBadge s={r.script} full />
         {r.script?.checks?.length > 0 && <span className="script-checks">{r.script.checks.map(c => (
           <span key={c.id} className={`chk ${c.status.toLowerCase()}`} title={c.detail} data-testid={`script-${c.id}`}>{c.id} {c.status}</span>))}</span>}</div>
+      {r.visual?.checks?.length > 0 && <div className="rep-row" data-testid="visual-report"><span className="k">Visual</span><span className={`badge ${r.visual.status.toLowerCase()}`} data-testid="visual-badge">VISUAL {r.visual.status}</span>
+        <span className="script-checks">{r.visual.checks.map(c => <span key={c.id} className={`chk ${c.status.toLowerCase()}`} title={c.detail} data-testid={`visual-${c.id}`}>{c.id} {c.status}</span>)}</span></div>}
       {r.script?.checks?.filter(c => c.status === 'FAIL' || c.status === 'WARN').map(c => (
         <div key={c.id} className={`rep-row small ${c.status === 'FAIL' ? 'warn-t' : 'muted'}`}><span className="k" />{c.id}: {c.detail}</div>))}
       <div className="rep-row"><span className="k">MP4</span>{r.mp4 ? <span className="mono">{r.mp4.name}</span> : <span className="muted">belum ada</span>}{r.mp4 && <span className="muted">{fmtDate(r.mp4.mtimeMs)}</span>}</div>

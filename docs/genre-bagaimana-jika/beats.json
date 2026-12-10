@@ -87,7 +87,7 @@
    "id": "cta",
    "fn": "cta",
    "label": "CTA",
-   "hint": "pertanyaan ke penonton lalu ajakan follow (\"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.\"), diucapkan persis seperti beats.json \"cta\", di atas end card (makeEndCard)",
+   "hint": "pertanyaan ke penonton lalu ajakan follow (\"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.\"), diucapkan persis seperti beats.json \"cta\", di atas adegan penutup di dalam dunia film (ending.js makeEndScene)",
    "t": [
     55,
     60

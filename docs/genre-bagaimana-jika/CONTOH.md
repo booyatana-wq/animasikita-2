@@ -224,7 +224,7 @@ Uji bukti (di `app/test/whatif.test.mjs`), keduanya dengan jenis `SEJARAH_ALTERN
 - **Twist:** "Tapi anehnya" (v9): freelancer yang dibayar dollar, eksportir kopi dan pengusaha yang menjual ke luar negeri justru tersenyum. Kontras, tanpa angka.
 - **Insight:** v12 (`"quote": true`, 9 kata): "Jadi, dollar naik bukan berarti semua orang otomatis rugi."
 - **Penutup:** "angka di layar HP-mu" kembali, lalu objek personalnya, dompet dan piringmu (v15, v16). **Tanpa disclaimer lisan:** kejujuran angka ilustrasi dijaga di FACTS.md (jenis ilustrasi), bukan di narasi, dan tidak ada label atau stempel CONTOH di layar, di film mana pun.
-- **CTA:** v17 diucapkan persis seperti `beats.json` "cta" (kalimat CTA owner, diisi lewat field **CTA** di wizard), di 5 detik terakhir, di atas end card. CTA ini sekaligus membawa pertanyaan ke penonton ("Menurut kamu, Indonesia siap nggak …?"), sehingga `penutup_tanya` lulus lewat beat CTA. Kalimat bawaan wizard tetap "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."
+- **CTA:** v17 diucapkan persis seperti `beats.json` "cta" (kalimat CTA owner, diisi lewat field **CTA** di wizard), di 5 detik terakhir, di atas adegan penutup di dalam dunia film. CTA ini sekaligus membawa pertanyaan ke penonton ("Menurut kamu, Indonesia siap nggak …?"), sehingga `penutup_tanya` lulus lewat beat CTA. Kalimat bawaan wizard tetap "Kalau kamu suka video seperti ini, jangan lupa follow atau subscribe."
 
 ## Keputusan owner: teks utuh, tiga WARN diterima
 
@@ -457,7 +457,7 @@ Total anggarannya 855 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "cta",
    "fn": "cta",
    "label": "CTA",
-   "hint": "pertanyaan ke penonton lalu ajakan follow (\"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.\"), diucapkan persis seperti beats.json \"cta\", di atas end card (makeEndCard)",
+   "hint": "pertanyaan ke penonton lalu ajakan follow (\"Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.\"), diucapkan persis seperti beats.json \"cta\", di atas adegan penutup di dalam dunia film (ending.js makeEndScene)",
    "t": [
     55,
     60
@@ -503,7 +503,7 @@ Riset hanya diizinkan bila brief memang meminta fakta spesifik: centang **Izinka
 | twist | "Tapi anehnya": layar terbelah, warung di kiri, freelancer dan eksportir kopi di kanan | `makeSplit` (YANG RUGI / YANG UNTUNG) |
 | insight | kartu kutipan v12 di papan | `board` + `signCanvas` dari `scenes.js` |
 | penutup | layar HP-mu, lalu dompet dan piring di meja | `board` + `signCanvas` |
-| cta | end card: nama channel dan tombol; pertanyaan CTA lewat suara dan subtitle di bawahnya | `makeEndCard({ channel })`, kamera di `userData.A.cam` → `userData.A.target` menjaga kartu di atas pita subtitle |
+| cta | dunia penutup tetap hidup; tokohnya menunjukkan karton, papan tulis atau HP berisi nama channel, lalu tombol follow dan subscribe muncul berurutan; pertanyaan CTA lewat suara dan subtitle di bawahnya | `makeEndScene(world, { kind, who, callback, channel })` dari `ending.js`, kamera `ctaPush` dari `grammar.js` (push-in perlahan) |
 
 ## Hasil linter
 

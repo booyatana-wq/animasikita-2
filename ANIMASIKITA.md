@@ -392,7 +392,17 @@ Untuk semua tujuan:
 - **Engine Doodle Cerita** (`styles/doodle-cerita/engine/whatif.js`, file baru; modul lama tidak berubah):
   - `makePriceMontage`: montage label harga naik;
   - `makeSplit`: split-screen kontras, YANG RUGI dan YANG UNTUNG;
-  - `makeEndCard`: end card CTA (nama channel, tombol follow dan subscribe) di atas pita subtitle;
+  - `makeEndCard`: end card CTA datar (film lama); film baru memakai `makeEndScene` (lihat **Pagar mutu visual**);
+
+**Pagar mutu visual (Doodle Cerita): tidak ada dua film yang kembar.**
+
+- **Dunia per domain** (`styles/doodle-cerita/engine/env.js`): `makeWorld(domain, opts)` dengan sembilan dunia (desa, langit berbintang, angkasa, pantai, hutan, kota, kamar, dapur, halaman), jam (pagi, siang, senja, malam), palet, partikel dan set piece modular. `makeWorld()` tanpa argumen tetap desa siang, jadi film lama tidak berubah.
+- **Rencana per film** (`app/electron/lib/visual.cjs`): saat wizard membuat film, Render Studio memilih dunia, jam dan palet yang cocok dengan topik dan tidak dipakai 3 film terakhir, menulisnya ke `beats.json` (`visual.plan`) dan ke brief. Brief melarang menyalin `props.js` atau dunia film saudara.
+- **Ending di dalam dunia** (`engine/ending.js`, `makeEndScene`): karton, papan tulis atau HP; tombol FOLLOW lalu SUBSCRIBE muncul berurutan, dunia dan objek penutup tetap hidup, kamera push-in (`grammar.js`, `ctaPush`), musik naik (`engine/swell.py`). Ucapan CTA tidak berubah.
+- **Visual lint** `tools/visual_lint.mjs`: `node tools/visual_lint.mjs films/<film> [--save] [--strict] [--json]`. `--save` membuka halaman film dan menyimpan signature (dunia + palet + set piece) serta gerak kamera ke `beats.json` (`visual`).
+  - `lingkungan`: signature berbeda dari 3 film sebelumnya; `salinan`: `props.js` bukan salinan film lain (≥ 60 %); `ending`: di dalam dunia; `kamera`: setiap beat bergerak, CTA push-in atau orbit.
+  - Masalah = WARN; dengan `--strict` atau `VISUAL_STRICT=1` = FAIL (exit 1). Film lama tanpa `visual` di `beats.json` = NONE. Laporan film dan log build di Render Studio menampilkan hasilnya.
+- Tes: `app/test/visual.test.mjs`.
 
 **Brief level 2: beat sheet dan linter naskah.** Rubrik di atas kini juga diperiksa mesin.
 

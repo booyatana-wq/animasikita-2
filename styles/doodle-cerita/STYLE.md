@@ -8,11 +8,13 @@ Demo film (read it after your treatment exists, for technique only): `films/kena
 
 ## 1. Essence, and what it is not
 
-- **The village is the world.** A sunny midday under a blue sky with painted clouds; warm sandy ground; sets built from simple shapes with flat painted textures (planks, zinc, burlap, plaster, roof tiles). Every scene happens at a place the audience knows from daily life.
+- **Every film has its own world.** `engine/env.js` holds nine (the night sky, the Moon, a beach, a forest, a city street, a bedroom, a kitchen, a yard, the village), each at several hours and in several palettes; the topic picks the world, and no film repeats the world and palette of the three before it (`tools/visual_lint.mjs`). The village described below is one of them, the world of farming and shop stories; the materials, the doodles and the toy-like simplicity are the same in all.
+- **The village** (the default, for stories set there). A sunny midday under a blue sky with painted clouds; warm sandy ground; sets built from simple shapes with flat painted textures (planks, zinc, burlap, plaster, roof tiles). Every scene happens at a place the audience knows from daily life.
 - **People are doodles.** A big cream ball for a head with a dark ink rim, a 2D face (two eyes with pupils, line brows, a line mouth, blush cheeks when glad), a short tapered shirt (batik kawung, plain, or stripes), long black stick arms and legs, tiny black feet. They stand in the 3D world, take the sun and cast shadows.
 - **Faces carry the feeling.** Five expressions (netral, senang, sedih, kesal, kaget), a blink, a head turn and one gesture say "puzzled", "cheated", "glad" before any word does.
 - **Anti-abstract rule: causes and steps are objects or actions, never floating typography or diagrams.** A price drop is a roadside price board whose card flips from Rp 6.500 to Rp 5.000; a chain of middlemen is a sack hopping from hand to hand while a price tag grows; rising costs are fertiliser, seed, tractor rent and diesel taking banknotes off the table; the solution is a barn, a dryer, a stack of packed rice. Words in the world are only signs, labels, prices and the title spanduk.
 - **One story, one thread.** Follow one person and one object (Pak Darto and his one sack of gabah) through every set, so each cut has a reason.
+- **The ending stays in the world.** The last beat never cuts to a flat card on an empty ground: a doodle shows the follow and subscribe buttons on a cardboard sign, a chalkboard or a phone, with the film's world and the closing object alive around it (`engine/ending.js`), and the camera pushes in slowly.
 - **Cut, don't fly.** Wide to set the place, medium for the action, close for the face or the number. Cuts land on the voice.
 - **The voice explains from start to finish** (tier T1) and the karaoke subtitles carry every word.
 
@@ -73,6 +75,7 @@ Not KafeKita Flat (no desk, no dotted mat, no one-take flythrough, no flat-vecto
 - **Hold**: a shot holds at least about 1.2 s, and **at least 2.2 s for the closing medium** before the final wide; the final wide holds the title spanduk until the end (it must pass readcheck).
 - Inside a shot the camera makes one small move (a push-in, a drift, a follow); shots are written in `shots.js` as `[t, target, dist, az, el, fov, offset?, { ease }?]`, az 0 = camera on +z looking towards −z.
 - Never put a person between the lens and the face or sign the shot is about; check every shot's first and last frame.
+- **No still shots** (`engine/grammar.js`): every beat has at least one camera move (establishing, push-in, pull-out, orbit, a light handheld), and the last beat a push-in or an orbit (`ctaPush`).
 
 ## 7. Sound palette
 
@@ -80,6 +83,8 @@ Not KafeKita Flat (no desk, no dotted mat, no one-take flythrough, no flat-vecto
 - **The voice leads**: the music ducks under the voice and the mix asserts the voice is at least 6 dB above it during every line.
 - **Foley** (`audio/foley.py`), synthesized, no recordings: sack thumps, the scale, the price board flips, a truck, banknotes, barn doors, birds and a breeze; whooshes on cuts that need them.
 - **Mix**: about −16 LUFS before delivery; `core/render/mux.sh` masters to −14 LUFS, true peak ≤ −1 dBTP.
+
+- **The CTA swells**: the score opens up under the last beat (`engine/swell.py`), still at least 6 dB under the voice.
 
 ## 8. Native moves
 

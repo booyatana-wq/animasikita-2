@@ -567,9 +567,11 @@ describe('the Doodle Cerita helpers (styles/ keeps its folders; the old modules 
     const hits = files.filter(f => /['"`][^'"`\n]*\bCONTOH\b[^'"`\n]*['"`]|·\s*contoh\b/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\s*\/\/.*$/gm, '')));
     expect(hits).toEqual([]);
   });
+  // feat/visual-variety opened world.js, main.js and camera.js on purpose (the environment kit); without its options they draw what they
+  // drew before: makeWorld() with no arguments is the village (test/visual.test.mjs). The set builders and the people stay as they were.
   it('no other engine module changed (the asset catalog builds from them)', () => {
     const r = spawnSync('git', ['diff', '--name-only', 'main', '--', 'styles/'], { cwd: ROOT, encoding: 'utf8' });
     if (r.status !== 0) return;
-    expect(r.stdout.split('\n').filter(f => /\/engine\//.test(f) && !/engine\/(captions\.js|README\.md|whatif\.js)$/.test(f))).toEqual([]);
+    expect(r.stdout.split('\n').filter(f => /\/engine\//.test(f) && !/engine\/(captions\.js|README\.md|whatif\.js|world\.js|main\.js|camera\.js)$/.test(f))).toEqual([]);
   });
 });
