@@ -21,8 +21,8 @@ afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 const good = () => {
   write('beats.json', B.beatsFile({ genre: 'marketing', dur: 30, product: 'KafeKita', cta: 'Coba gratis 3 minggu di kafemu!' }));
   write('lines.json', [
-    { id: 'v1', beat: 'hook', text: 'Sudah tiga kali angkat tangan, akhirnya teriak.' },
-    { id: 'v2', beat: 'problem', text: 'Pelayan sibuk, sendok tak kunjung datang.' },
+    { id: 'v1', beat: 'hook', text: 'Udah tiga kali angkat tangan, akhirnya teriak, dong.' },
+    { id: 'v2', beat: 'problem', text: 'Pelayannya sibuk, sendok nggak datang-datang.' },
     { id: 'v3', beat: 'product', text: 'Dengan Kafe Kita, pesan dari meja.' },
     { id: 'v4', beat: 'proof1', text: 'Pindai QR, ketuk Panggil Pelayan.' },
     { id: 'v5', beat: 'proof2', text: 'Tablet kasir berbunyi: meja 7.' },
@@ -36,7 +36,7 @@ describe('script lint', () => {
     good();
     const r = lintScript(dir);
     expect(r.status).toBe('PASS');
-    expect(r.checks.map(c => `${c.id} ${c.status}`)).toEqual(['beats PASS', 'hook PASS', 'numbers PASS', 'filler PASS', 'product PASS', 'cta PASS', 'length PASS']);
+    expect(r.checks.map(c => `${c.id} ${c.status}`)).toEqual(['beats PASS', 'hook PASS', 'numbers PASS', 'filler PASS', 'product PASS', 'cta PASS', 'length PASS', 'gaya_ngobrol PASS']);
   });
   it('no lines.json: NONE, nothing to check', () => {
     expect(lintScript(dir).status).toBe('NONE');

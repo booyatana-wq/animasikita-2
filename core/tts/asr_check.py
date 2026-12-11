@@ -72,6 +72,20 @@ def norm_en(s):
     return out
 
 
+# Indonesian: two spellings of one spoken word are one word. Whisper writes the casual "nggak" as gak, ga or enggak, and glues the
+# preposition "di" to the next word ("di dalam" / "didalam"). Any other difference still fails the line.
+_ID_NGGAK = {'nggak', 'ngga', 'enggak', 'engga', 'gak', 'ga'}
+
+
+def norm_id(words):
+    out = []
+    for w in words:
+        w = 'nggak' if w in _ID_NGGAK else w
+        if out and out[-1] == 'di': out[-1] = 'di' + w
+        else: out.append(w)
+    return out
+
+
 def zh_int(run):
     """A whole number in digits and numerals → int: 十九 → 19, 两千零二十六 → 2026, 一万五 → 15000, 三亿五 → 350000000, 3万 → 30000, 1,000 → 1000.
     Without 十百千万亿 the digits are read one by one and returned as a string: 二〇二六 → '2026'."""
@@ -154,6 +168,7 @@ def compare(want, got, lang, threshold=0.92):
         tries = [zh_check(zh_tokens(want, True, dd), zh_tokens(got, dec, not dec), threshold) for dd in (False, True) for dec in (True, False)]
         return next((t for t in tries if t[0]), tries[0])
     a, b = norm_en(want), norm_en(got)
+    if lang == 'id': a, b = norm_id(a), norm_id(b)
     return a == b, ''
 
 

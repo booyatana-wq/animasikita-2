@@ -75,7 +75,7 @@ describe('the wizard brief carries the beat sheet', () => {
     expect(b).toContain('"Coba gratis 3 minggu di kafemu!"');
     expect(b).toContain('node tools/script_lint.mjs films/pesan-dari-meja');
     expect(b).toContain('"beat"');
-    expect(b).toMatch(/lines\.json, beats\.json, src\//);                // committed with the film
+    expect(b).toMatch(/lines\.json, beats\.json, voice\.json, src\//);                // committed with the film
   });
   it('without a product name the brief says not to invent one', () => {
     const v = validate(form({ topic: 'Pelanggan harus berteriak memanggil pelayan di kafe.' }), STYLES);

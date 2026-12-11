@@ -89,7 +89,7 @@ const GENRE_HINT = {
   marketing: 'masalah nyata → produk (nama wajib) → 2 bukti konkret → CTA persis',
   edukasi: 'hook ≤ 3 dtk → 2–3 fakta + sumber → mekanisme lewat benda → takeaway → penutup',
   cerita: 'tokoh + tujuan → konflik → twist/resolusi · emosi naik-turun · pesan tersirat',
-  'bagaimana-jika': 'ajakan "Bayangkan kamu …" ≤ 5 dtk → kamu (penonton) + objekmu → 3 dampak → "Eh, tunggu": twist (yang justru untung) → insight ≤ 14 kata → objek kembali + pertanyaan ke kamu (di penutup atau CTA) → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
+  'bagaimana-jika': 'gaya ngobrol · ajakan "Bayangin kamu …" ≤ 5 dtk → kamu (penonton) + objekmu → 3 dampak → "Eh, tunggu": twist (yang justru untung) → insight ≤ 14 kata · 1 fakta + 1 mitos yang dibantah + humor ringan → penutup serius: objek kembali + pertanyaan ke kamu (di penutup atau CTA) → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
 };
 const WHATIF = 'bagaimana-jika';
 const DUR_LABEL = d => (d >= 120 ? `${d / 60} menit` : `${d} dtk`);
@@ -97,7 +97,7 @@ const tierOf = d => (d <= 60 ? 'T1' : d <= 120 ? 'T2' : 'T3');
 
 function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop, onOpenFilm }) {
   const [meta, setMeta] = useState(null);
-  const [f, setF] = useState({ title: '', topic: '', product: '', cta: '', character: '', object: '', twist: '', scenario: '', channel: '', research: false, dur: 30, style: '', genre: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft', model: defaults.agentModel || 'claude-sonnet-5-5' });
+  const [f, setF] = useState({ title: '', topic: '', product: '', cta: '', character: '', object: '', twist: '', scenario: '', channel: '', research: false, dur: 60, delivery: 'conversational', style: '', genre: '', voiceId: defaults.voiceId, speed: defaults.speed, preset: defaults.defaultPreset || 'draft', model: defaults.agentModel || 'claude-sonnet-5-5' });
   const gbs = useRef(defaults.genreByStyle || {});                    // TUJUAN KONTEN last chosen per style (settings.json)
   const genreOf = (m, slug) => { const g = gbs.current[slug]; return m?.genres?.some(x => x.id === g) ? g : (m?.styles.find(s => s.slug === slug)?.genre || 'edukasi'); };
   const [slug, setSlug] = useState(''), [err, setErr] = useState(''), [pending, setPending] = useState([]);
@@ -105,7 +105,8 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   useEffect(() => {
     Promise.all([api.styles(), api.getSettings()]).then(([m, s]) => {
       gbs.current = s.genreByStyle || {}; setMeta(m);
-      setF(x => { const style = x.style || m.def || ''; return { ...x, style, genre: genreOf(m, style), model: s.agentModel || x.model }; });
+      const dv = m.deliveries?.find(d => d.id === m.delivery);           // a new film speaks conversationally, whatever voice Settings has
+      setF(x => { const style = x.style || m.def || ''; return { ...x, style, genre: genreOf(m, style), model: s.agentModel || x.model, ...(dv ? { delivery: dv.id, voiceId: dv.voice_id, speed: dv.speed } : {}) }; });
     });
   }, []);                                                                                  // eslint-disable-line react-hooks/exhaustive-deps
   const setStyle = e => { const style = e.target.value; setF(x => ({ ...x, style, genre: genreOf(meta, style) })); };
@@ -117,7 +118,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   const scenarioSuggest = (() => {
     if (!meta?.scenarios) return 'KEJUTAN';
     const by = Object.fromEntries(meta.scenarios.map(x => [x.id, x]));
-    return (meta.suggestOrder || []).find(id => by[id] && new RegExp(by[id].title, 'i').test(f.title)) || 'KEJUTAN';
+    return (meta.suggestOrder || []).find(id => by[id] && new RegExp(by[id].title, 'i').test(f.title.replace(/\b(?:nggak|ngga|enggak|gak)\b/gi, 'tidak'))) || 'KEJUTAN';
   })();
   const scenario = f.scenario || scenarioSuggest, scenarioInfo = meta?.scenarios?.find(x => x.id === scenario);
   useEffect(() => { if (!running) api.pendingAgents().then(setPending); }, [running, exit]);
@@ -130,13 +131,19 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   const create = async () => { setErr(''); const r = await onCreate({ ...f, ...(f.genre === WHATIF ? { scenario } : {}), dur: Number(f.dur), speed: Number(f.speed) }); if (!r.ok) setErr(r.error); };
   const locked = !!running;
   // "Buatkan 3 topik": options from a cheap sonnet call; picking one fills TOPIK
-  const [tp, setTp] = useState({ busy: false, options: [], error: '', sel: null, seconds: null });
+  // Bagaimana Jika: every option has its own duration; DURASI is the lower limit (durMin: what the owner chose by hand), and picking
+  // an option sets the film's duration (f.dur) to that option's
+  const [tp, setTp] = useState({ busy: false, options: [], durations: [], error: '', sel: null, seconds: null });
+  const [durMin, setDurMin] = useState(60);
+  const setDur = e => { const dur = Number(e.target.value); setDurMin(dur); setF(x => ({ ...x, dur })); };
+  const setDelivery = e => { const d = meta.deliveries.find(x => x.id === e.target.value); setF(x => ({ ...x, delivery: d.id, voiceId: d.voice_id, speed: d.speed })); };
+  const durations = [...new Set([...(meta?.durations || [30, 40, 45, 50, 60, 75, 90, 120, 180]), Number(f.dur)])].sort((p, q) => p - q);
   const suggest = async () => {
     setTp(x => ({ ...x, busy: true, error: '' }));
-    const r = await api.suggestTopics({ title: f.title, dur: Number(f.dur), style: f.style, genre: f.genre, ...(f.genre === WHATIF ? { scenario } : {}) }).catch(() => ({ ok: false, options: [], error: 'Gagal memanggil CLI.' }));
-    setTp(x => ({ busy: false, sel: r.options.length ? null : x.sel, options: r.options.length ? r.options : x.options, error: r.ok ? '' : r.error || 'Gagal membuat topik.', seconds: r.seconds ?? null }));
+    const r = await api.suggestTopics({ title: f.title, dur: f.genre === WHATIF ? durMin : Number(f.dur), style: f.style, genre: f.genre, ...(f.genre === WHATIF ? { scenario } : {}) }).catch(() => ({ ok: false, options: [], error: 'Gagal memanggil CLI.' }));
+    setTp(x => ({ busy: false, sel: r.options.length ? null : x.sel, options: r.options.length ? r.options : x.options, durations: r.options.length ? r.durations || [] : x.durations, error: r.ok ? '' : r.error || 'Gagal membuat topik.', seconds: r.seconds ?? null }));
   };
-  const pick = i => { setTp(x => ({ ...x, sel: i })); setF(x => ({ ...x, topic: tp.options[i] })); };
+  const pick = i => { setTp(x => ({ ...x, sel: i })); setF(x => ({ ...x, topic: tp.options[i], ...(tp.durations[i] ? { dur: tp.durations[i] } : {}) })); };
   return (
     <section className="detail" data-testid="wizard">
       <header className="d-head"><div><h1>New Film</h1><span className="muted">Brief untuk agent headless (Claude Code, langganan Pro). Agent menulis film di films/&lt;slug&gt;/ dan meng-commit source-nya di branch sendiri.</span></div></header>
@@ -146,7 +153,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
         <div className="field ta"><span className="k">Topik</span><textarea rows={5} value={f.topic} onChange={set('topic')} disabled={locked} placeholder="Apa yang harus dijelaskan film ini, untuk siapa, fakta atau nama yang wajib muncul." data-testid="w-topic" aria-label="Topik" />
           <div className="topic-side">
             <button onClick={() => suggest()} disabled={locked || tp.busy || !f.title.trim() || !auth?.ok} title="claude -p --model sonnet · judul, durasi, gaya dan tujuan terpilih" data-testid="w-suggest">Buatkan 3 topik</button>
-            {tp.busy && <span className="muted small" data-testid="w-topics-busy">membuat topik…</span>}
+            {tp.busy && <span className="muted small" data-testid="w-topics-busy">{f.genre === WHATIF ? 'membuat topik… (2–4 menit)' : 'membuat topik…'}</span>}
             {!tp.busy && tp.seconds != null && tp.options.length > 0 && <span className="muted small">sonnet · {tp.seconds} dtk</span>}
           </div></div>
         {tp.error && !tp.busy && <div className="topics-err small" data-testid="w-topics-error"><span className="warn-t">{tp.error}</span>
@@ -156,13 +163,15 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
             {tp.options.map((o, i) => (
               <label key={i} className={`topic-opt ${tp.sel === i ? 'on' : ''}`} data-testid={`w-opt-${i + 1}`}>
                 <input type="radio" name="topic-opt" checked={tp.sel === i} onChange={() => pick(i)} disabled={locked} />
-                <span className="n">{i + 1}</span><span className="t">{o}</span></label>))}
-            <div className="topics-foot"><span className="muted small">Pilih satu untuk mengisi TOPIK (tetap bisa diedit).</span>
+                <span className="n">{i + 1}</span><span className="t">{o}</span>
+                {tp.durations[i] ? <span className="badge opt-dur" title="durasi film bila opsi ini dipilih" data-testid={`w-opt-dur-${i + 1}`}>±{tp.durations[i]} dtk</span> : null}</label>))}
+            <div className="topics-foot"><span className="muted small">Pilih satu untuk mengisi TOPIK{tp.durations.length ? ' dan DURASI film' : ''} (tetap bisa diedit).</span>
               <button onClick={() => suggest()} disabled={locked || tp.busy || !f.title.trim() || !auth?.ok} data-testid="w-topics-retry">Ulangi</button></div>
           </div>)}
         <div className="row2">
           <label className="field"><span className="k">Durasi</span>
-            <select value={f.dur} onChange={set('dur')} disabled={locked} data-testid="w-dur">{(meta?.durations || [30, 40, 45, 50, 60, 120, 180]).map(d => <option key={d} value={d}>{DUR_LABEL(d)} · {tierOf(d)}</option>)}</select></label>
+            <select value={f.dur} onChange={setDur} disabled={locked} data-testid="w-dur">{durations.map(d => <option key={d} value={d}>{DUR_LABEL(d)} · {tierOf(d)}</option>)}</select>
+            {f.genre === WHATIF && <span className="muted small" data-testid="w-dur-hint">{Number(f.dur) !== durMin ? `film ${f.dur} dtk, dari opsi yang dipilih · batas bawah opsi: ${Math.max(60, durMin)} dtk` : `batas bawah: setiap opsi topik berdurasi ${Math.max(60, durMin) + 1}–119 dtk`}</span>}</label>
           <label className="field"><span className="k">Gaya</span>
             <select value={f.style} onChange={setStyle} disabled={locked} data-testid="w-style">
               {mine.length > 0 && <optgroup label="Style saya">{mine.map(s => <option key={s.slug} value={s.slug}>{s.name}</option>)}</optgroup>}
@@ -198,8 +207,12 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
           <label className="field"><span className="k">Produk</span><input value={f.product} onChange={set('product')} disabled={locked} maxLength={60} placeholder="nama produk persis (kosong: dari topik)" data-testid="w-product" /></label>
           <label className="field"><span className="k">CTA</span><input value={f.cta} onChange={set('cta')} disabled={locked} maxLength={200} placeholder='ajakan persis, mis. Pesan lewat QR di meja sekarang!' data-testid="w-cta" /></label>
         </div>}
+        <label className="field"><span className="k">Gaya suara</span>
+          <select value={f.delivery} onChange={setDelivery} disabled={locked || !meta} data-testid="w-delivery" aria-label="Gaya suara">
+            {(meta?.deliveries || []).map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</select>
+          <span className="muted small" data-testid="w-delivery-hint">{(d => d ? `${d.voice} · stability ${d.stability} · style ${d.style} · disimpan di voice.json film` : '')(meta?.deliveries?.find(x => x.id === f.delivery))}</span></label>
         <div className="row2">
-          <label className="field"><span className="k">Voice</span><input className="mono" value={f.voiceId} onChange={set('voiceId')} disabled={locked} data-testid="w-voice" /><span className="muted small">{f.voiceId === '2lcxSPWqG78QhJnKPyMX' ? 'Genesius' : ''}</span></label>
+          <label className="field"><span className="k">Voice</span><input className="mono" value={f.voiceId} onChange={set('voiceId')} disabled={locked} data-testid="w-voice" /><span className="muted small">{meta?.deliveries?.find(d => d.voice_id === f.voiceId)?.voice || ''}</span></label>
           <label className="field"><span className="k">Speed</span><input type="number" min=".7" max="1.2" step=".05" value={f.speed} onChange={set('speed')} disabled={locked} data-testid="w-speed" /></label>
         </div>
         <label className="field"><span className="k">Model</span>

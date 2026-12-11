@@ -43,6 +43,7 @@ function buildEnv(base, opts, settings, key) {
   if (opts.preset === 'draft') env.SUBF = '4'; else if (opts.preset === 'final') env.SUBF = '10';   // build.sh: SUBF=${SUBF:-10}
   if (settings && settings.voiceId) env.EL_VOICE = String(settings.voiceId);
   if (settings && settings.speed) env.EL_SPEED = String(settings.speed);
+  if (settings && settings.model) env.EL_MODEL = String(settings.model);   // only a film's own voice.json says one (delivery.cjs filmVoice)
   if (env.TTS === 'elevenlabs' && key) env[KEY] = key;             // only the ElevenLabs engine gets the key
   env.PYTHONUTF8 = '1';
   return env;

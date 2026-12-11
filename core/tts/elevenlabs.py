@@ -1,8 +1,11 @@
 """ElevenLabs voice (online, paid API): python core/tts/elevenlabs.py lines.json out_dir [--voice VOICE_ID] [--model eleven_multilingual_v2]
-       [--speed 1.0 | --rate +10%] [--stability 0.5] [--similarity 0.75] [--style 0.0] [--lang id] [--seed N]
+       [--config voice.json] [--speed 1.0 | --rate +10%] [--stability 0.5] [--similarity 0.75] [--style 0.0] [--lang id] [--seed N]
 lines.json = [{"id":..., "text":..., "say":"...", "voice":"<voice id>", "speed":1.05, "rate":"+5%", "lang":"id", "stability":0.4, ...}, ...]
   "say" (optional) = what is spoken when it differs from "text" (numbers and abbreviations written out); subtitles still use "text".
   Per line, "voice", "speed" (or tts_zh's "rate"), "lang", "stability", "similarity", "style" and "seed" override the command line.
+  A film's own voice settings live in voice.json beside lines.json (Render Studio writes it; --config names another file): {"voice_id",
+  "model", "stability", "similarity_boost", "style", "use_speaker_boost", "speed"}, all optional. A line's own field wins, then the
+  command line, then voice.json, then the environment, then the defaults. Without the file nothing changes.
   A per-line Microsoft voice name (zh-CN-XiaoxiaoNeural, id-ID-GadisNeural...) is ignored with a warning, so a lines.json written for
   tts_zh.py works here unchanged.
 Output is the same as tts.py and tts_zh.py: out_dir/<id>.wav (24 kHz mono, leading/trailing silence trimmed) and out_dir/dur.json,
@@ -84,18 +87,37 @@ def to_wav(mp3):
     return (a, sr) if len(a) >= .15 * sr and float(np.abs(a).max()) > 1e-3 else None
 
 
+def film_config(path, lines_path):
+    """The film's voice settings: --config, else voice.json beside lines.json when there is one, else nothing"""
+    f = path or os.path.join(os.path.dirname(os.path.abspath(lines_path)), 'voice.json')
+    if not path and not os.path.exists(f): return {}
+    try: c = json.load(open(f, encoding='utf-8'))
+    except Exception as e: die(f'cannot read {f}: {e}')
+    if not isinstance(c, dict): die(f'{f} must be an object with voice_id, model, stability, similarity_boost, style, use_speaker_boost, speed')
+    for k, lo, hi in (('stability', 0, 1), ('similarity_boost', 0, 1), ('style', 0, 1), ('speed', .7, 1.2)):
+        if c.get(k) is not None and not (isinstance(c[k], (int, float)) and not isinstance(c[k], bool) and lo <= c[k] <= hi): die(f'{f}: "{k}" must be a number from {lo} to {hi}, got {c[k]!r}')
+    return c
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('lines'); ap.add_argument('out_dir')
-    ap.add_argument('--voice', default=os.environ.get('ELEVENLABS_VOICE_ID') or DEFAULT_VOICE)
-    ap.add_argument('--model', default=os.environ.get('ELEVENLABS_MODEL') or DEFAULT_MODEL)
+    ap.add_argument('--config', default=None, help="the film's voice settings (default: voice.json beside lines.json, when there is one)")
+    ap.add_argument('--voice', default=None); ap.add_argument('--model', default=None)
     ap.add_argument('--speed', type=float, default=None, help='speech speed multiplier, 0.7-1.2 (default 1.0)')
     ap.add_argument('--rate', default=None, help="tts_zh.py style, e.g. +18%% (same as --speed 1.18)")
-    ap.add_argument('--stability', type=float, default=.5); ap.add_argument('--similarity', type=float, default=.75)
-    ap.add_argument('--style', type=float, default=0.0); ap.add_argument('--no-speaker-boost', action='store_true')
+    ap.add_argument('--stability', type=float, default=None, help='default 0.5'); ap.add_argument('--similarity', type=float, default=None, help='default 0.75')
+    ap.add_argument('--style', type=float, default=None, help='default 0'); ap.add_argument('--no-speaker-boost', action='store_true')
     ap.add_argument('--lang', default=None, help='ISO 639-1 language code sent as language_code (only some models accept it, e.g. eleven_flash_v2_5)')
     ap.add_argument('--seed', type=int, default=None, help='fixed seed for more repeatable takes')
     a = ap.parse_args()
+    c = film_config(a.config, a.lines)
+    def pick(cli, key, *rest): return next((x for x in (cli, c.get(key), *rest) if x is not None))
+    a.voice = pick(a.voice, 'voice_id', os.environ.get('ELEVENLABS_VOICE_ID') or None, DEFAULT_VOICE)
+    a.model = pick(a.model, 'model', os.environ.get('ELEVENLABS_MODEL') or None, DEFAULT_MODEL)
+    a.stability, a.similarity, a.style = pick(a.stability, 'stability', .5), pick(a.similarity, 'similarity_boost', .75), pick(a.style, 'style', 0.0)
+    if a.speed is None and not a.rate: a.speed = c.get('speed')
+    if c.get('use_speaker_boost') is False: a.no_speaker_boost = True
 
     key = os.environ.get('ELEVENLABS_API_KEY', '').strip()     # checked only when a line is not in the cache: a cached rebuild needs no key
     base = os.environ.get('ELEVENLABS_BASE_URL', 'https://api.elevenlabs.io')

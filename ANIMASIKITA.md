@@ -266,10 +266,10 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
 - **Formulir:**
   - judul (menjadi slug `films/<slug>/` dan branch `feat/film-<slug>`; huruf ASCII kecil, maks. 48 karakter, nama yang sudah dipakai mendapat `-2`, `-3`);
   - topik, diketik sendiri atau dipilih dari **Buatkan 3 topik** (lihat di bawah);
-  - durasi 30/40/45/50/60/120/180 dtk; tier narasi mengikuti durasi: ≤ 60 dtk T1, ≤ 120 dtk T2, lebih panjang T3;
+  - durasi 30/40/45/50/60/75/90/120/180 dtk (bawaan 60); untuk Bagaimana Jika, field ini **batas bawah** dan setiap opsi topik membawa durasinya sendiri di antara 60 dan 120 dtk (lihat **Durasi per topik**); tier narasi mengikuti durasi: ≤ 60 dtk T1, ≤ 120 dtk T2, lebih panjang T3;
   - gaya: style pribadi (`styles/*/my-style.json`) di atas, bawaan **KafeKita Flat**, lalu 99 style library (`styles/*/style.json`);
   - **tujuan konten** (sesudah GAYA): **Marketing & Promosi**, **Edukasi & Fakta**, **Storytelling & Hiburan** atau **Bagaimana Jika**. Judul berbentuk "Bagaimana jika …", "Apa jadinya jika …" atau "Bayangkan …" memunculkan tombol **Pakai tujuan Bagaimana Jika**. Bawaannya mengikuti gaya: KafeKita Flat → Marketing, Doodle Cerita → Edukasi, gaya lain → `default_for` di `my-style.json`, selain itu Edukasi. Pilihan terakhir per gaya disimpan di `settings.json` (`genreByStyle`). Lihat **Tujuan konten** di bawah;
-  - voice ID (bawaan Genesius) dan speed;
+  - **gaya suara** (*delivery*): **Ngobrol** (bawaan: Dimas, stability 0.35, similarity 0.75, style 0.4, speed 1.0) atau **Narator (gaya lama)** (Genesius 1.1); mengisi voice ID dan speed, yang tetap bisa diubah. Disimpan di `films/<slug>/voice.json` (lihat **ElevenLabs**);
   - **model** agent, diteruskan sebagai `claude -p --model …` (juga saat **Lanjutkan agent**). Pilihan terakhir disimpan di `settings.json` (`agentModel`):
     - **Sonnet (hemat, direkomendasikan)**, `claude-sonnet-5-5`, bawaan;
     - **Haiku (sangat hemat)**, `claude-haiku-5-5`;
@@ -300,7 +300,7 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
 - **Prompt** (`app/electron/lib/topics.cjs`) berisi judul, durasi, gaya, tier dan **tujuan konten** terpilih. Prompt meminta **tepat 3** opsi bernomor berbahasa Indonesia, masing-masing 3–5 kalimat padat, yang wajib memuat:
   - isi wajib tujuan kontennya (lihat **Tujuan konten** di bawah);
   - benda/aksi konkret sesuai gaya (anti-abstrak: di meja untuk KafeKita Flat, di desa untuk Doodle Cerita bila domainnya ekonomi, di dunia judulnya sendiri untuk domain lain, di layar untuk gaya lain);
-  - nada santai tanpa kata berawalan "ng-";
+  - **gaya ngobrol** (bawaan semua tujuan konten, `app/electron/lib/gaya.cjs`): bahasa lisan seperti ngobrol sama teman (nggak, bayangin, nah, bakal, lakuin, aja, gara-gara, …), tanpa kata baku kaku (merupakan, adalah, tersebut, whereby, "Awalnya kamu mungkin"); kata berawalan "ng-" selain "nggak" tetap dihindari;
   - kepadatan yang sesuai tier: sekitar 13 karakter narasi per detik, 2–3 poin untuk 30 dtk.
   - Larangan umum: kalimat pengisi tanpa informasi ("di era modern ini", "tahukah kamu", "semoga bermanfaat", "yuk simak").
 - **Deteksi domain** (`app/electron/lib/domain.cjs`), tahap pertama sebelum topik ditulis. Judul diklasifikasikan ke satu domain lewat kata kuncinya; kata terbanyak menang, dan bila seri, yang muncul lebih dulu di judul:
@@ -327,19 +327,21 @@ Tombol **New Film** membuka formulir brief. **Create** menjalankan agent headles
   4. Twist: [transisi twist] …, pihak tak terduga yang diuntungkan;
   5. Insight: "Jadi … bukan cuma soal …";
   6. Penutup: "Sekarang coba kamu lihat [benda dari hook] …";
-  7. CTA: "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow."
+  7. CTA: "Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau …? Komen di bawah, dan jangan lupa follow."
   - **Variasi transisi** (`TRANSISI_SKENARIO`, `TRANSISI_ESKALASI`, `TRANSISI_TWIST` di `app/electron/lib/genre.cjs`, dipakai `topics.cjs` dan `brief.cjs`), supaya narasi tidak terdengar seperti templat:
-    - Skenario: "Awalnya kamu mungkin", "Di hari pertama, semuanya terasa biasa saja", "Kamu pikir ini cuma hal kecil", "Beberapa jam kemudian, kamu sadar ada yang berbeda", "Kamu coba jalani seperti biasa";
-    - Eskalasi: "Tapi tunggu dulu", "Beberapa hari kemudian", "Dan di sinilah masalahnya mulai terlihat", "Tapi ada hal yang tidak kamu duga", "Seiring waktu berjalan";
-    - Twist: "Tapi anehnya", "Yang tidak terduga", "Di sisi lain", "Ternyata ada yang justru diuntungkan", "Ironisnya".
-    - Render Studio memilih transisi setiap opsi secara acak dan menuliskannya di prompt: ketiga opsi berbeda di setiap langkah, dan ketiga transisi bawaan (yang pertama di tiap daftar, milik naskah emas) tidak pernah dipakai bersamaan. "Beberapa jam/hari kemudian" boleh dengan satuan waktu lain. Transisi yang sama tidak boleh dipakai 2x berturut-turut dalam satu naskah.
+    - Skenario: "Awalnya sih kamu santai aja", "Hari pertama, semuanya masih biasa aja", "Kamu pikir ini cuma hal kecil", "Beberapa jam kemudian, kamu baru sadar ada yang beda", "Kamu coba jalanin aja kayak biasa";
+    - Eskalasi: "Tapi tunggu dulu", "Beberapa hari kemudian", "Nah, di sinilah masalahnya mulai kelihatan", "Tapi ada yang nggak kamu duga", "Makin lama";
+    - Twist: "Tapi anehnya", "Yang nggak disangka", "Di sisi lain", "Eh, ternyata ada yang malah untung", "Ironisnya".
+    - Render Studio memilih transisi setiap opsi secara acak dan menuliskannya di prompt: ketiga opsi berbeda di setiap langkah, dan ketiga transisi bawaan (yang pertama di tiap daftar) tidak pernah dipakai bersamaan. "Beberapa jam/hari kemudian" boleh dengan satuan waktu lain. Transisi yang sama tidak boleh dipakai 2x berturut-turut dalam satu naskah.
     - **Sesi:** Render Studio mengingat transisi setiap opsi yang sudah tampil selama aplikasi terbuka. Opsi yang memakai transisi naskah sebelumnya (opsi terakhir yang tampil, atau opsi lain di jawaban yang sama) diminta ulang sekali dengan transisi lain; bila masih sama, dibuang.
     - Brief agent memakai transisi dari topik yang dipilih; topik tanpa langkah berlabel (atau dengan ketiga transisi bawaan) mendapat pilihan acak per film, tetap sama untuk film yang sama.
-  - Prompt memuat rumus ini, contoh naskah owner (semut, tata surya; contoh dengan subjek yang sama dengan judul dilewati) dan contoh simpanan owner dari `docs/genre-bagaimana-jika/user-examples.json` (fase 2: tombol **Simpan sebagai contoh**).
+  - **Gaya ngobrol, fakta, mitos, humor:** setiap naskah wajib berisi satu fakta (angka, tahun atau "faktanya"), satu mitos berlabel yang langsung dibantah fakta, dan satu dua celetukan; Penutup serius tanpa humor. Opsi yang melanggar ditolak. Rinciannya di `docs/genre-bagaimana-jika/CONTOH.md` ("Gaya ngobrol").
+  - **Durasi per topik:** Render Studio mengundi tiga durasi bilangan bulat di antara max(60, field Durasi) dan 120 (61–119 bila field 60), satu di setiap sepertiga rentang dan berjarak paling sedikit 10 dtk. Panjang naskah tiap opsi ≈ durasi × 14,25 karakter (±10 %); yang tidak cocok ditolak. Opsi tampil dari yang terpendek dengan label **±90 dtk**; memilihnya menyetel durasi film, dan jendela beat mengikuti durasi itu. Batas bawah 99 dtk ke atas tidak menyisakan rentang: wizard memberi pesan.
+  - Prompt memuat rumus ini, dua naskah ngobrol sebagai contoh (semut, tata surya; contoh dengan subjek yang sama dengan judul dilewati) dan contoh simpanan owner dari `docs/genre-bagaimana-jika/user-examples.json` (fase 2: tombol **Simpan sebagai contoh**).
   - **Pemeriksaan otomatis** (`validateOption`) sebelum opsi tampil: tujuh langkah lengkap dan urut dengan kata pembukanya (Skenario, Eskalasi dan Twist: salah satu transisi daftarnya, tanpa transisi yang sama 2x); hook menyebut "kamu", berupa pertanyaan, memakai benda atau tempat di rumah, tanpa lompat waktu bila jenisnya melarang; benda di baris `Objek:` ada di hook dan kembali di penutup, bukan benda contoh, tiga opsi tiga benda; tanpa kata terlarang (desa di luar ekonomi; doodle, lab, laboratorium, observatorium, peneliti, ilmuwan kecuali judulnya menyebutnya).
   - Opsi yang gagal diminta ulang sekali dengan alasan per opsi; bila tiga opsi yang lolos belum terkumpul, yang gagal dibuang dan satu panggilan lagi menulis opsi baru. Paling banyak 3 panggilan; owner hanya melihat opsi yang lolos, satu langkah per baris.
   - Opsi yang dipilih mengisi TOPIK; baris `Objek:` dan `CTA:`-nya mengisi objek personal dan CTA film bila field wizard kosong.
-  - Satu panggilan Bagaimana Jika memakan sekitar 45 dtk (tiga naskah 7 langkah), jadi batas waktunya 120 dtk per panggilan.
+  - Satu panggilan Bagaimana Jika memakan sekitar 2 menit (tiga naskah 7 langkah, 61–119 dtk), jadi batas waktunya 240 dtk per panggilan.
   - Brief agent membawa domain yang sama: dari judul, atau dari topik bila judul tidak menyebut kata kunci apa pun. Aturan keras dan aturan "gaya, bukan adegan" ikut di brief, begitu juga aturan anti-abstrak Doodle Cerita, yang memakai dunia domain itu, bukan desa.
 - **Hasil:** parser membaca keluaran yang rapi maupun berantakan (pengantar, markdown, label "Opsi N", baris terbungkus, code fence, sub-daftar menjorok, atau tanpa nomor) dan menampilkannya sebagai 3 kartu radio.
   - Memilih satu kartu mengisi TOPIK, dan isinya tetap bisa diedit. **Ulangi** meminta opsi baru.
@@ -357,7 +359,7 @@ Dropdown **TUJUAN** menentukan isi wajib, dua kali: di prompt **Buatkan 3 topik*
 | **Marketing & Promosi** | masalah nyata → produk sebagai solusi (**nama produk wajib**, tidak mengarang merek) → 2 fitur/bukti konkret, masing-masing berupa benda/aksi → **CTA persis** |
 | **Edukasi & Fakta** | **hook ≤ 3 dtk** (fakta mengejutkan atau pertanyaan) → **2–3 fakta terverifikasi** (angka + sumber kredibel; "perlu dicek" bila ragu) → mekanisme sebab-akibat lewat **analogi benda** → **satu takeaway** yang mudah diingat → penutup yang mengikat fakta, bukan basa-basi |
 | **Storytelling & Hiburan** | tokoh (nama, satu sifat) + tujuan → konflik → twist/resolusi → emosi naik-turun → pesan tersirat → penutup yang memuaskan |
-| **Bagaimana Jika** | *speculative storytelling*, bukan edukasi ekonomi: narator mengajak **penonton ("kamu") sebagai tokoh**, nada santai, dramatis, sedikit imajinatif. **Rumus 7 langkah owner** (lihat **Buatkan 3 topik**): **hook ≤ 5 dtk** "Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis]?" → skenario dibuka dengan salah satu **transisi skenario** (kamu di rumah dan hidupmu sendiri, bukan profesi kecuali judulnya meminta; satu momen indrawi) → eskalasi dibuka dengan **transisi eskalasi**, waktu berlalu, **3 akibat** yang makin berat sampai menyentuh hidupmu → **twist** dibuka dengan **transisi twist**: pihak tak terduga, sebagai kontras → **insight ≤ 14 kata** "Jadi … bukan cuma soal …" → penutup "Sekarang coba kamu lihat [benda dari hook] …" → **CTA** "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau …? Komen di bawah, dan jangan lupa follow.", diucapkan persis di 5 dtk terakhir. Transisinya berbeda untuk setiap film (**Variasi transisi** di atas), tidak pernah ketiga transisi bawaan sekaligus. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi bulat, dicatat di `FACTS.md`, **tanpa label di layar dan tanpa disclaimer lisan**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
+| **Bagaimana Jika** | *speculative storytelling*, bukan edukasi ekonomi: narator mengajak **penonton ("kamu") sebagai tokoh**, nada santai, dramatis, sedikit imajinatif. **Rumus 7 langkah owner** (lihat **Buatkan 3 topik**): **hook ≤ 5 dtk** "Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis]?" → skenario dibuka dengan salah satu **transisi skenario** (kamu di rumah dan hidupmu sendiri, bukan profesi kecuali judulnya meminta; satu momen indrawi) → eskalasi dibuka dengan **transisi eskalasi**, waktu berlalu, **3 akibat** yang makin berat sampai menyentuh hidupmu → **twist** dibuka dengan **transisi twist**: pihak tak terduga, sebagai kontras → **insight ≤ 14 kata** "Jadi … bukan cuma soal …" → penutup "Sekarang coba kamu lihat [benda dari hook] …" → **CTA** "Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau …? Komen di bawah, dan jangan lupa follow.", diucapkan persis di 5 dtk terakhir. Transisinya berbeda untuk setiap film (**Variasi transisi** di atas), tidak pernah ketiga transisi bawaan sekaligus. Framing pertanyaan mengikuti **jenis skenario**. Angka = ilustrasi bulat, dicatat di `FACTS.md`, **tanpa label di layar dan tanpa disclaimer lisan**; paling banyak 2 fakta eksternal bersumber; **tanpa riset web** kecuali diizinkan |
 
 Untuk semua tujuan:
 
@@ -408,6 +410,7 @@ Untuk semua tujuan:
 
 - **Beat sheet** (`app/electron/lib/beats.cjs`):
   - Saat wizard membuat film, Render Studio menulis `films/<slug>/beats.json`: daftar beat untuk tujuan dan durasi film, masing-masing dengan jendela waktu dan anggaran karakter (±15 karakter/detik).
+  - Film 61–119 dtk (durasi dari opsi topik) memakai jendela yang sama, diskalakan ke durasinya.
   - Beat **hook** selalu mulai di 0 dtk dan panjangnya max(3,6 dtk, 12 % durasi).
   - Agent menulis `lines.json` dengan `"beat"` di setiap baris, lalu meng-commit `beats.json` bersama filmnya.
 
@@ -428,6 +431,8 @@ Untuk semua tujuan:
   | `beats` | beat wajib tanpa baris, beat tidak dikenal, urutan terbalik | ada baris tanpa `"beat"` (SKIP bila film tidak punya `beats.json`) |
   | `hook` | baris pertama mulai > 3 dtk (`vo_el/` atau `vo/timeline.json`); sebelum ada suara: baris pertama bukan beat hook | belum ada timeline dan `beats.json` |
   | `numbers` | angka berupa digit tidak ada di `FACTS.md` (6.500 = 6500) | angka berupa kata ("lima belas", "tiga ratus ribu") yang nilainya tidak ada di `FACTS.md` |
+  | `gaya_ngobrol` (film baru, `beats.json` `"gaya": "ngobrol"`) | – | kata baku kaku, kurang kata lisan, atau terlalu banyak kata buku |
+  | `mitos`, `fakta_isyarat`, `humor`, `penutup_serius` (Bagaimana Jika, film baru) | – | mitos tidak berlabel atau tidak diuji; tidak ada angka, tahun atau "faktanya"; tidak ada partikel humor; ada canda di penutup |
   | `filler` | kalimat pengisi ("tahukah kamu", "di era modern ini", "semoga bermanfaat", "yuk simak", …) | – |
   | `product` (Marketing) | nama produk tidak diucapkan (spasi dan huruf besar diabaikan) | nama produk belum diisi |
   | `cta` (Marketing) | CTA persis tidak ada di baris beat `cta` (boleh terbagi dua baris) | CTA belum diisi |
@@ -532,6 +537,8 @@ Pemakaian langsung:
 ```sh
 .venv/Scripts/python.exe core/tts/elevenlabs.py films/<nama>/vo/lines.json films/<nama>/vo_el --voice 2lcxSPWqG78QhJnKPyMX --speed 1.1
 ```
+
+**Gaya suara per film (`voice.json`).** Film baru dari Render Studio punya `films/<slug>/voice.json` (`app/electron/lib/delivery.cjs`): voice, model, stability, similarity_boost, style, use_speaker_boost dan speed. `elevenlabs.py` membacanya dari sebelah `lines.json` (atau lewat `--config`). Urutan yang menang: field di baris `lines.json`, lalu argumen baris perintah, lalu `voice.json`, lalu env, lalu bawaan. Saat build, Render Studio memakai voice dan speed `voice.json` film itu, bukan yang di Pengaturan. Film tanpa `voice.json` (semua film lama) tidak berubah. eleven_v3 tidak dipakai: model itu belum menerima style dan speaker boost.
 
 Opsi: `--model` (bawaan `eleven_multilingual_v2`), `--speed` 0.7–1.2 atau `--rate +10%`, `--stability`, `--similarity`, `--style`, `--lang id` (hanya model yang menerimanya), `--seed`. Per baris di `lines.json`: `voice`, `speed`/`rate`, `lang`, `stability`, `similarity`, `style`, `seed`, `say`. Nama voice Microsoft di sebuah baris diabaikan. Audio di-cache di `<out>/.cache/el_*.mp3`, jadi build ulang tanpa perubahan teks tidak memakai kredit, dan bila semua baris sudah ada di cache, `ELEVENLABS_API_KEY` tidak diperlukan.
 

@@ -76,6 +76,8 @@ textarea { flex: 1; min-width: 300px; resize: vertical; line-height: 1.4; }
 .topic-opt input { margin-top: 3px; }
 .topic-opt .n { font-weight: 600; min-width: 1em; }
 .topic-opt .t { flex: 1; white-space: pre-line; }
+
+.topic-opt .opt-dur { flex: none; background: #eef2ff; color: #3730a3; font-weight: 600; white-space: nowrap; }
 .topics-foot, .topics-err { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .topics-err { margin-left: 88px; justify-content: flex-start; }
 /* first-run setup */

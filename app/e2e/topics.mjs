@@ -55,7 +55,7 @@ try {
   await win.getByTestId('w-topics-busy').waitFor({ timeout: 5000 });
   step('status "membuat topik…" while it runs, button off', (await win.getByTestId('w-topics-busy').innerText()).includes('membuat topik') && await win.getByTestId('w-suggest').isDisabled());
   if (!REAL) await win.screenshot({ path: path.join(out, '1-busy.png') });
-  await win.getByTestId('w-topics').waitFor({ timeout: REAL ? 130000 : 15000 });
+  await win.getByTestId('w-topics').waitFor({ timeout: REAL ? 760000 : 15000 });
   const opts = await cards(win).locator('.t').allInnerTexts();
   fs.writeFileSync(path.join(out, 'options.json'), JSON.stringify({ title: TITLE, style: await win.getByTestId('w-style').inputValue(), genre: await win.getByTestId('w-genre').inputValue(), options: opts }, null, 1));
   step('three radio cards', opts.length === 3 && (await win.getByTestId('w-topics').locator('input[type=radio]').count()) === 3, opts.map(o => o.length + ' chars').join(', '));
@@ -102,8 +102,18 @@ try {
     const turns = [1, 2, 3].map(i => new Set(wopts.map(o => opener(o, i))).size);
     const golden = wopts.some(o => opener(o, 1) === 'Awalnya kamu mungkin' && opener(o, 2) === 'Tapi tunggu dulu' && opener(o, 3) === 'Tapi anehnya');
     step('Bagaimana Jika: three different transitions in every step, never the golden three together', turns.every(n => n === 3) && !golden, wopts.map(o => [1, 2, 3].map(i => opener(o, i)).join(' / ')).join(' | '));
-    await win.screenshot({ path: path.join(out, '4c-bagaimana-jika.png') });
+    // each option has its own duration (strictly between 60 and 120), shown on its card; the field is the lower limit
+    const badge = async i => Number((await win.getByTestId(`w-opt-dur-${i}`).innerText()).match(/^±(\d+) dtk$/)[1]);
+    const durs = [await badge(1), await badge(2), await badge(3)];
+    step('Bagaimana Jika: every option shows its own duration, 61 to 119 s, at least 10 s apart', durs.every(d => d > 60 && d < 120) && durs[1] - durs[0] >= 10 && durs[2] - durs[1] >= 10, durs.map(d => `±${d} dtk`).join(', '));
+    step('before a pick: DURASI is the lower limit', (await win.getByTestId('w-dur').inputValue()) === (process.env.E2E_DUR || '30') && (await win.getByTestId('w-dur-hint').innerText()).includes('batas bawah'), await win.getByTestId('w-dur-hint').innerText());
+    await win.screenshot({ path: path.join(out, '4c-bagaimana-jika.png'), fullPage: true });
+    await win.getByTestId('w-opt-3').click();
+    step('picking option 3 sets the film\'s duration to that option\'s', Number(await win.getByTestId('w-dur').inputValue()) === durs[2], `DURASI ${await win.getByTestId('w-dur').inputValue()} dtk`);
+    await win.getByTestId('w-dur').scrollIntoViewIfNeeded(); await win.screenshot({ path: path.join(out, '4d-opsi-3-durasi.png') });
     await win.getByTestId('w-opt-1').click();
+    step('picking option 1 instead: the duration follows', Number(await win.getByTestId('w-dur').inputValue()) === durs[0], `DURASI ${await win.getByTestId('w-dur').inputValue()} dtk; ${await win.getByTestId('w-dur-hint').innerText()}`);
+    await win.getByTestId('w-dur').scrollIntoViewIfNeeded(); await win.screenshot({ path: path.join(out, '4e-opsi-1-durasi.png') });
     step('picking one fills TOPIK with its eight lines', (await win.getByTestId('w-topic').inputValue()).split('\n').length === 8);
     await win.getByTestId('w-title').fill(title0);
     await win.getByTestId('w-style').selectOption('kafekita-flat');

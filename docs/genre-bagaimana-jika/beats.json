@@ -22,7 +22,7 @@
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil (boleh satu celetukan lucu) dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.1
@@ -35,7 +35,7 @@
    "id": "eskalasi",
    "fn": "eskalasi",
    "label": "Eskalasi",
-   "hint": "dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
+   "hint": "dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi; di sini atau di skenario: satu mitos berlabel yang langsung dibantah fakta (topik harga: montage label harga naik)",
    "t": [
     14.1,
     24.1
@@ -74,7 +74,7 @@
    "id": "penutup",
    "fn": "penutup",
    "label": "Penutup: benda dari hook",
-   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya, lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
+   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya (serius dan reflektif, tanpa humor), lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
    "t": [
     43.2,
     56

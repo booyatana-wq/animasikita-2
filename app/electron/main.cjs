@@ -12,9 +12,10 @@ const { findGitBash, readKey, keyPresent, buildEnv, scrub } = require('./lib/env
 const { loadSettings, saveSettings, settingsExists, MODELS } = require('./lib/settings.cjs');
 const setup = require('./lib/setup.cjs');
 const { discoverStyles, defaultStyle } = require('./lib/styles.cjs');
-const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS } = require('./lib/brief.cjs');
+const { slugify, uniqueSlug, validate, buildBrief, parseResult, PRESETS, DURATIONS, isDur } = require('./lib/brief.cjs');
 const { beatsFile } = require('./lib/beats.cjs');
 const VIS = require('./lib/visual.cjs');
+const DV = require('./lib/delivery.cjs');
 const topics = require('./lib/topics.cjs');
 const G = require('./lib/genre.cjs');
 const sceneLib = require('./lib/scene.cjs');
@@ -107,9 +108,9 @@ ipcMain.handle('build:run', async (e, id, opts) => {
   const bash = bashPath();
   if (!bash) return { ok: false, error: 'Git Bash not found: set its path in Settings' };
   const key = readKey(), send = (ch, ...a) => { if (!e.sender.isDestroyed()) e.sender.send(ch, ...a); };
-  const env = buildEnv(process.env, opts || {}, settings(), key);
+  const env = buildEnv(process.env, opts || {}, { ...settings(), ...(DV.filmVoice(dir) || {}) }, key);   // the film's own voice (voice.json) before Settings'
   const rel = path.relative(ROOT, path.join(dir, 'build.sh')).split(path.sep).join('/');
-  const flags = ['TTS', 'ASR_STRICT', 'NARR_STRICT', 'SCRIPT_STRICT', 'VOICE_ONLY', 'SUBF', 'EL_VOICE', 'EL_SPEED'].filter(k => env[k] !== undefined).map(k => `${k}=${env[k]}`).join(' ');
+  const flags = ['TTS', 'ASR_STRICT', 'NARR_STRICT', 'SCRIPT_STRICT', 'VOICE_ONLY', 'SUBF', 'EL_VOICE', 'EL_MODEL', 'EL_SPEED'].filter(k => env[k] !== undefined).map(k => `${k}=${env[k]}`).join(' ');
   send('build:log', `[studio] script lint: ${lint.status}${lint.status === 'FAIL' ? ' (SCRIPT_STRICT=0: dilaporkan, build jalan)' : ''}\n`);
   const vis = await lintVisual(dir);
   if (vis.status !== 'NONE') send('build:log', `[studio] visual lint: ${vis.status}${vis.checks.filter(c => c.status !== 'PASS').map(c => ` · ${c.id}: ${c.detail}`).join('')}\n`);
@@ -135,7 +136,7 @@ ipcMain.handle('settings:get', () => ({ ...settings(), version: app.getVersion()
 ipcMain.handle('agent:auth', () => { const cli = cliPath(); const a = authStatus(cli); return { cli: !!a.cli, loggedIn: a.loggedIn, subscription: a.subscription, ok: a.ok, version: a.cli ? version(cli) : null }; });
 
 // —— New Film wizard ——
-ipcMain.handle('styles:list', () => { const styles = ROOT ? discoverStyles(ROOT) : []; return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES, whatifRe: G.WHATIF_TITLE.source, scenarios: G.scenarioList(), suggestOrder: G.SUGGEST, whatifCta: G.WHATIF_CTA }; });
+ipcMain.handle('styles:list', () => { const styles = ROOT ? discoverStyles(ROOT) : []; return { styles, def: defaultStyle(styles, settings().defaultStyle), durations: DURATIONS, models: MODELS, genres: G.GENRES, whatifRe: G.WHATIF_TITLE.source, scenarios: G.scenarioList(), suggestOrder: G.SUGGEST, whatifCta: G.WHATIF_CTA, deliveries: DV.DELIVERIES, delivery: DV.DEFAULT }; });
 const branchTaken = s => git('rev-parse', '--verify', '--quiet', `refs/heads/feat/film-${s}`) !== null;
 ipcMain.handle('wizard:slug', (_e, title) => (ROOT ? uniqueSlug(ROOT, slugify(title), branchTaken) : slugify(title)));
 ipcMain.handle('agent:create', (e, form) => {
@@ -154,7 +155,8 @@ ipcMain.handle('agent:create', (e, form) => {
   try {                                                                  // brief level 2: the beat sheet the agent fills and the lint checks
     const fd = path.join(ROOT, 'films', slug); fs.mkdirSync(fd, { recursive: true });
     fs.writeFileSync(path.join(fd, 'beats.json'), JSON.stringify(beatsFile(v, { visual }), null, 1) + '\n');
-  } catch (err) { return { ok: false, error: `beats.json tidak bisa ditulis: ${err.message}` }; }
+    fs.writeFileSync(path.join(fd, DV.FILE), JSON.stringify(DV.voiceFile(v.delivery, { voiceId: v.voiceId, speed: v.speed }), null, 1) + '\n');   // how its voice speaks
+  } catch (err) { return { ok: false, error: `beats.json atau ${DV.FILE} tidak bisa ditulis: ${err.message}` }; }
   setPreset(slug, v.preset);
   const noWeb = v.genre === G.WHATIF && !v.research;                          // Bagaimana Jika: no web research unless the owner allows it
   setSession(slug, { id: null, done: false, model: v.model, noWeb });         // the model and the web rule, so a resume keeps them
@@ -225,7 +227,7 @@ ipcMain.handle('topics:suggest', async (_e, form) => {
   if (agentJob) return { ok: false, options: [], error: `agent ${agentJob.slug} sedang berjalan` };
   const f = form || {}, title = String(f.title || '').trim(), dur = Number(f.dur);
   if (title.length < 2 || title.length > 120) return { ok: false, options: [], error: 'Isi judul dulu (2–120 karakter).' };
-  if (!DURATIONS.includes(dur)) return { ok: false, options: [], error: 'Durasi tidak dikenal.' };
+  if (!isDur(dur)) return { ok: false, options: [], error: 'Durasi tidak dikenal.' };
   const style = discoverStyles(ROOT).find(s => s.slug === f.style);
   const cli = cliPath();
   if (!cli || !fs.existsSync(cli)) return { ok: false, options: [], error: 'Claude Code CLI tidak ditemukan: isi path-nya di Settings' };
@@ -240,7 +242,7 @@ ipcMain.handle('topics:suggest', async (_e, form) => {
     const r = await topics.suggest(cli, { title, dur, style, genre, scenario }, { cwd: path.join(app.getPath('userData'), 'topic-cwd'), timeoutS: Number(process.env.STUDIO_TOPICS_TIMEOUT_S) || topics.TIMEOUT_S, examplesFile, recent: whatifRecent });
     if (Array.isArray(r.transitions)) { whatifRecent.push(...r.transitions); whatifRecent.splice(0, Math.max(0, whatifRecent.length - 30)); }
     const logDir = path.join(app.getPath('userData'), 'agent-logs'); fs.mkdirSync(logDir, { recursive: true });
-    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${genre} · domain ${r.domain ? r.domain.id : '-'} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}${r.kind ? ` · ${r.kind} · ${r.calls} panggilan, ${r.dropped.length} opsi ditolak rumus 7 langkah` : r.retried ? ' · diulang sekali (kata terlarang)' : ''}\n`);
+    fs.appendFileSync(path.join(logDir, 'topics.log'), `${new Date().toISOString()} · model ${topics.MODEL} · ${dur} dtk · ${style ? style.slug : '-'} · ${genre} · domain ${r.domain ? r.domain.id : '-'} · ${r.seconds} dtk · ${r.ok ? '3 opsi' : `gagal: ${scrub(r.error, readKey())}`}${r.count > 3 ? ` (model memberi ${r.count})` : ''}${r.kind ? ` · ${r.kind} · ${r.calls} panggilan, ${(r.dropped || []).length} opsi ditolak${(r.durations || []).length ? ` · durasi ${r.durations.join('/')} dtk` : ''}` : r.retried ? ' · diulang sekali (kata terlarang)' : ''}\n`);
     return r;
   } finally { topicsBusy = false; }
 });

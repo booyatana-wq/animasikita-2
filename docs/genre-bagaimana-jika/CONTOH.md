@@ -28,12 +28,12 @@ Setiap topik dan setiap naskah Bagaimana Jika mengikuti tujuh langkah ini, berur
 | # | Langkah | Bentuk | Contoh |
 |---|---|---|---|
 | 1 | Hook | Bagaimana jika [waktu dekat] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? | Bagaimana jika besok pagi kamu buka HP, dan tidak ada sinyal? |
-| 2 | Skenario | [transisi skenario] [reaksi pertama: meremehkan, lega atau menjalani seperti biasa]. [Satu sisi positif kecil]. [Benda dari hook muncul lagi]. | Kamu pikir ini cuma hal kecil. Toh kamu tidak pernah ke Mars. |
-| 3 | Eskalasi | [transisi eskalasi] [waktu berlalu bila transisinya belum menyebutnya, mis. "beberapa minggu kemudian"], [akibat 1 yang makin berat]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung]. | Seiring waktu berjalan, orbit berubah. Musim kacau. Meteor menuju kita. |
-| 4 | Twist | [transisi twist], [pihak tak terduga yang diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2]. | Ironisnya, astronom justru senang. Wisata antariksa kebanjiran order. |
-| 5 | Insight | Jadi [topik] bukan cuma soal [hal permukaan]. Ia adalah [peran tersembunyi yang baru terlihat]. | Planet bukan cuma soal langit sepi. Mereka penjaga tak terlihat. |
-| 6 | Penutup | Sekarang coba kamu lihat [benda dari hook]. [Benda itu jadi bermakna baru]. | Poster tata surya di kamarmu jadi sangat kosong. |
-| 7 | CTA | Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau [premis]? Komen di bawah, dan jangan lupa follow. | Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow. |
+| 2 | Skenario | [transisi skenario] [reaksi pertama: meremehkan, lega atau menjalani seperti biasa]. [Satu sisi positif kecil, boleh satu celetukan lucu]. [Benda dari hook muncul lagi]. | Kamu pikir ini cuma hal kecil. Toh kamu nggak pernah ke Mars, kan. |
+| 3 | Eskalasi | [transisi eskalasi] [waktu berlalu bila transisinya belum menyebutnya, mis. "beberapa minggu kemudian"], [akibat 1 yang makin berat]. [Mitos berlabel, lalu faktanya]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung]. | Makin lama, orbitnya berubah. Musim jadi kacau. Meteor mulai kelihatan dari teras kamu. |
+| 4 | Twist | [transisi twist], [pihak tak terduga yang diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2]. | Ironisnya, astronom malah senang. Agen wisata antariksa kebanjiran order, dong. |
+| 5 | Insight | Jadi [topik] bukan cuma soal [hal permukaan]. Ternyata dia [peran tersembunyi yang baru kelihatan]. | Jadi planet bukan cuma soal langit sepi. Ternyata mereka penjaga yang nggak kelihatan. |
+| 6 | Penutup | Sekarang coba kamu lihat [benda dari hook]. [Benda itu jadi bermakna baru: serius dan reflektif, tanpa humor]. | Sekarang coba kamu lihat poster tata surya di kamarmu. Satu titik biru, sendirian. |
+| 7 | CTA | Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau [premis]? Komen di bawah, dan jangan lupa follow. | Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow. |
 
 Langkah 1 menyesuaikan jenis skenario (lompat waktu hanya untuk `KEJUTAN` dan `HILANG_ADA`; lihat **Hook** di bawah):
 
@@ -41,7 +41,7 @@ Langkah 1 menyesuaikan jenis skenario (lompat waktu hanya untuk `KEJUTAN` dan `H
 |---|---|
 | `KEJUTAN` | Bagaimana jika [waktu dekat, mis. besok pagi atau malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? |
 | `HILANG_ADA` | Bagaimana jika [waktu dekat, mis. besok pagi atau malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? |
-| `KEMAMPUAN` | Bagaimana jika mulai [waktu dekat, mis. malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata kamu [bisa atau tidak bisa …]? (waktu hanya tepat setelah "mulai") |
+| `KEMAMPUAN` | Bagaimana jika mulai [waktu dekat, mis. malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata kamu [bisa atau nggak bisa …]? (waktu hanya tepat setelah "mulai") |
 | `SEJARAH_ALTERNATIF` | Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata [masa lalunya berbeda]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
 | `SKALA` | Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [sesuatu itu] [sebesar atau sekecil …]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
 
@@ -53,11 +53,12 @@ Narasi yang selalu dibuka dengan "Awalnya kamu mungkin …", lalu "Tapi tunggu d
 
 | Langkah | Transisi (pilih satu) |
 |---|---|
-| Skenario | "Awalnya kamu mungkin"<br>"Di hari pertama, semuanya terasa biasa saja"<br>"Kamu pikir ini cuma hal kecil"<br>"Beberapa jam kemudian, kamu sadar ada yang berbeda"<br>"Kamu coba jalani seperti biasa" |
-| Eskalasi | "Tapi tunggu dulu"<br>"Beberapa hari kemudian"<br>"Dan di sinilah masalahnya mulai terlihat"<br>"Tapi ada hal yang tidak kamu duga"<br>"Seiring waktu berjalan" |
-| Twist | "Tapi anehnya"<br>"Yang tidak terduga"<br>"Di sisi lain"<br>"Ternyata ada yang justru diuntungkan"<br>"Ironisnya" |
+| Skenario | "Awalnya sih kamu santai aja"<br>"Hari pertama, semuanya masih biasa aja"<br>"Kamu pikir ini cuma hal kecil"<br>"Beberapa jam kemudian, kamu baru sadar ada yang beda"<br>"Kamu coba jalanin aja kayak biasa" |
+| Eskalasi | "Tapi tunggu dulu"<br>"Beberapa hari kemudian"<br>"Nah, di sinilah masalahnya mulai kelihatan"<br>"Tapi ada yang nggak kamu duga"<br>"Makin lama" |
+| Twist | "Tapi anehnya"<br>"Yang nggak disangka"<br>"Di sisi lain"<br>"Eh, ternyata ada yang malah untung"<br>"Ironisnya" |
 
-- Transisi pertama di setiap daftar adalah milik naskah emas. Ketiganya **tidak boleh** dipakai bersamaan.
+- Ketiga transisi pertama di setiap daftar **tidak boleh** dipakai bersamaan. "Awalnya kamu mungkin" (milik naskah emas) sudah dicoret owner: terlalu baku. Kata-kata lama lainnya ("Seiring waktu berjalan", "Yang tidak terduga", …) masih dikenali di topik lama.
+- Transisi boleh didahului "Nah," ("Nah, beberapa minggu kemudian, …").
 - "Beberapa jam kemudian" dan "Beberapa hari kemudian" boleh memakai satuan waktu lain ("Beberapa minggu kemudian").
 - **Dilarang memakai transisi yang sama 2x berturut-turut dalam satu naskah**, termasuk dua baris dalam satu beat.
 - **Pemilihan acak oleh studio, bukan oleh model.** Untuk **Buatkan 3 topik**, Render Studio memilih transisi setiap opsi secara acak dan menuliskannya di prompt; ketiga opsi selalu berbeda di setiap langkah. Untuk film, brief memakai transisi dari topik yang dipilih, atau pilihan acak untuk film itu bila topiknya tidak membawanya.
@@ -68,17 +69,81 @@ Narasi yang selalu dibuka dengan "Awalnya kamu mungkin …", lalu "Tapi tunggu d
 Sebelum opsi tampil ke owner, `validateOption` memeriksa setiap opsi:
 
 - ketujuh langkah ada, dengan labelnya, dan urutannya benar;
-- Hook, Insight, Penutup dan CTA dibuka dengan kata pembukanya ("Bagaimana jika", "Jadi", "Sekarang coba kamu lihat", "Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau"); Skenario, Eskalasi dan Twist dibuka dengan salah satu transisi dari daftarnya (**Variasi Transisi** di atas); Insight memuat "bukan cuma soal", CTA "Komen di bawah" dan "jangan lupa follow";
+- Hook, Insight, Penutup dan CTA dibuka dengan kata pembukanya ("Bagaimana jika", "Jadi", "Sekarang coba kamu lihat", "Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau"); Skenario, Eskalasi dan Twist dibuka dengan salah satu transisi dari daftarnya (**Variasi Transisi** di atas); Insight memuat "bukan cuma soal", CTA "Komen di bawah" dan "jangan lupa follow";
 - tidak ada transisi yang dipakai 2x dalam satu naskah;
 - Hook menyebut "kamu", berupa pertanyaan, memakai benda atau tempat di rumahmu, dan tidak lompat waktu bila jenisnya melarang;
 - benda di baris `Objek:` ada di Hook dan kembali di Penutup; bukan benda dari contoh; tiga opsi, tiga benda berbeda;
 - tanpa kata terlarang: warung, petani, karung, papan harga, dolar di luar domain ekonomi; doodle, lab, laboratorium, observatorium, peneliti, ilmuwan, kecuali judulnya menyebutnya.
+
+- gaya ngobrol, fakta, mitos, humor dan penutup serius (**Gaya ngobrol** di bawah);
+- durasinya di dalam rentang dan panjang naskahnya cocok (**Durasi per topik** di bawah).
 
 Lalu variasinya (`variationProblems`): ketiga transisi bawaan tidak dipakai bersamaan, dan tidak ada langkah yang memakai transisi yang sama dengan naskah sebelumnya di sesi yang sama.
 
 Opsi yang gagal diminta ulang sekali, dengan alasan per opsi dan transisi baru. Bila tiga opsi yang lolos belum terkumpul, yang gagal dibuang dan satu panggilan lagi menulis opsi baru dengan benda dan transisi lain. Owner hanya melihat opsi yang lolos.
 
 Contoh tambahan dari owner disimpan di [user-examples.json](user-examples.json) (fase 2: tombol **Simpan sebagai contoh**); yang lolos rumus ikut masuk prompt.
+
+## Gaya ngobrol (bawaan semua film baru, bukan pilihan)
+
+Keputusan owner (11 Des 2026), setelah membandingkan naskah baku dengan naskah ngobrol: narasi **wajib** bahasa lisan santai, seperti ngobrol sama teman. Daftar kata dan pemeriksanya ada di satu tempat, `app/electron/lib/gaya.cjs`; dipakai prompt **Buatkan 3 topik**, brief agent, dan linter.
+
+| | Aturan |
+|---|---|
+| Pakai | nggak, bayangin / coba bayangin, nah, bakal, lakuin, kelihatan, numpuk, aja, gara-gara, pas, sih, dong, gitu (secara alami, jangan dijejalkan) |
+| Dilarang | merupakan, adalah, tersebut, whereby, "Awalnya kamu mungkin" |
+| Hemat | kata buku lain (tidak, namun, sehingga, telah, dapat, …): lebih dari 3 dalam satu naskah dianggap terlalu baku |
+| FAKTA (wajib) | satu fakta nyata dengan angka, tahun, atau kata "faktanya"; punya baris `fakta` bersumber di FACTS.md |
+| MITOS (wajib) | satu anggapan populer, **diberi label** ("Mitosnya …", "… Itu mitos."), lalu langsung diuji atau dibantah fakta; di Skenario atau Eskalasi, bukan di Twist |
+| HUMOR (wajib) | satu atau dua celetukan ringan di Skenario, Eskalasi atau Twist; tidak mengejek orang |
+| PENUTUP (wajib) | **serius dan reflektif, tanpa humor**; objek personal dari hook kembali di sini |
+
+**Buatkan 3 topik** menolak opsi yang melanggar. Untuk film, linter memberi **WARN** (tidak menahan build) pada film yang `beats.json`-nya berisi `"gaya": "ngobrol"` (semua film baru):
+
+- `gaya_ngobrol`: ada kata kaku, kurang dari 4 kata lisan yang berbeda, atau terlalu banyak kata buku (CTA tidak dihitung);
+- `mitos`: ada label mitos dan ada ujinya; `fakta_isyarat`: ada angka, tahun atau "faktanya";
+- `humor`: ada partikelnya ("sih", "dong", "kan", …) di Skenario sampai Twist; lucu atau tidaknya dinilai agent lewat rubrik; `penutup_serius`: tidak ada canda di penutup.
+
+Ketiga naskah emas owner di bawah ditulis sebelum aturan ini, jadi tidak ditiru bahasanya, hanya strukturnya. Yang ditunjukkan ke model di prompt adalah dua naskah ngobrol ini (ditulis studio; `CHAT` di `topics.cjs`):
+
+### Naskah ngobrol 1: Bagaimana jika semut tiba-tiba menghilang (83 dtk)
+
+| Langkah | Naskah |
+|---|---|
+| Hook | Bagaimana jika besok pagi kamu buka toples gula di dapurmu, dan nggak ada satu semut pun di seluruh dunia? |
+| Skenario | Kamu pikir ini cuma hal kecil. Malah enak sih, toples gula aman, nggak perlu lagi drama niupin semut dari kue. Kamu sampai senyum-senyum sendiri di dapur. |
+| Eskalasi | Beberapa minggu kemudian, sampah di halaman mulai numpuk. Mitosnya, semut itu cuma tukang rusuh. Faktanya, di Bumi ada sekitar 20 kuadriliun semut, dan kerjaan mereka bersih-bersih sama gemburin tanah. Gara-gara mereka nggak ada, tanah jadi keras, tanaman di pot kamu layu, dan bau busuknya kecium sampai ke teras. |
+| Twist | Yang nggak disangka, ada yang lagi pesta besar. Rayap. Semut itu musuh bebuyutannya, jadi sekarang mereka bebas makan kayu, termasuk kusen pintu kamu. Kecoa juga ikutan senang, soalnya saingan rebutan remah udah nggak ada. |
+| Insight | Jadi semut bukan cuma soal gigitan yang bikin gatal. Ternyata mereka petugas kebersihan yang nggak pernah minta gaji. |
+| Penutup | Sekarang coba kamu lihat toples gula di dapurmu. Bersih, aman, dan sepi. Kadang yang kita anggap pengganggu justru yang diam-diam menjaga rumah kita. |
+| CTA | Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau semua semut hilang? Komen di bawah, dan jangan lupa follow. |
+| Objek | toples gula |
+
+### Naskah ngobrol 2: Bagaimana jika di tata surya hanya ada planet Bumi (97 dtk)
+
+| Langkah | Naskah |
+|---|---|
+| Hook | Bagaimana jika malam ini kamu menatap poster tata surya di kamarmu, dan semua planet selain Bumi hilang? |
+| Skenario | Hari pertama, semuanya masih biasa aja. Kamu tetap berangkat kerja, tetap kena macet, dan jujur aja, kamu juga nggak pernah ke Mars, kan. Malah ada untungnya sih. Hafalan planet buat anak SD jadi gampang banget: tinggal satu. |
+| Eskalasi | Tapi ada yang nggak kamu duga. Mitosnya, Jupiter itu tameng yang selalu nangkis asteroid buat kita. Faktanya, massa Jupiter lebih dari dua kali gabungan semua planet lain, dan tarikannya bisa menjauhkan batu, bisa juga malah melemparnya ke arah kita. Pas Jupiter hilang, jutaan asteroid pelan-pelan pindah jalur. Nggak ada lagi yang bisa nebak, batu mana yang bakal lewat di atas rumah kamu. |
+| Twist | Eh, ternyata ada yang malah untung. Tukang ramal bintang. Planet pembawa sialnya udah nggak ada, jadi semua zodiak bisa dikarang ulang dari nol. Pabrik poster juga panen, soalnya satu sekolahan harus ganti gambar, dong. |
+| Insight | Jadi tata surya bukan cuma soal bola-bola cantik di langit. Ternyata mereka tetangga yang bikin Bumi punya tempat. |
+| Penutup | Sekarang coba kamu lihat poster tata surya di kamarmu. Satu titik biru, sendirian, di kertas yang gelap. Rumah terasa lengkap karena ada tetangganya, dan kita baru sadar pas semuanya pergi. |
+| CTA | Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow. |
+| Objek | poster tata surya |
+
+Fakta di dua naskah itu: ±20 kuadriliun semut (Schultheiss dkk., PNAS 2022); massa Jupiter ±2,5 kali gabungan planet lain, dan perannya sebagai "tameng" memang dibantah simulasi (Horner & Jones, 2008).
+
+## Durasi per topik (di antara 60 dan 120 dtk)
+
+- Field **Durasi** di wizard adalah **batas bawah** (bawaan 60). Setiap opsi **Buatkan 3 topik** punya durasinya sendiri: bilangan bulat di antara max(60, field) dan 120, tanpa kedua ujungnya (61–119 bila field 60). Ketiganya berbeda paling sedikit 10 dtk dan menyebar: satu di sepertiga bawah, satu di tengah, satu di atas rentang. Studio yang mengundinya, bukan model.
+- **Panjang naskah mengikuti durasi:** total karakter ketujuh langkah ≈ durasi × 14,25 (15 karakter/dtk × 0,95: 855 karakter untuk 60 dtk), toleransi ±10 %. Opsi yang durasinya di luar rentang, atau naskahnya tidak cocok, ditolak. Bila hanya angka durasinya yang meleset, durasinya disetel dari panjang naskah itu sendiri (tetap harus di dalam rentang dan menyebar).
+- Jendela per beat mengikuti durasi itu: Hook tetap 5 dtk dan CTA 4–5 dtk, beat lain berbagi sisanya secara proporsional (`beats.cjs`).
+- Wizard menampilkan **±90 dtk** di setiap opsi. Memilih opsi menyetel durasi film; field Durasi ikut berubah, sedangkan batas bawah untuk **Ulangi** tetap yang dipilih owner.
+
+## Suara ngobrol
+
+Film baru memakai gaya suara `conversational`: `films/<slug>/voice.json` (ditulis Render Studio, dibaca `core/tts/elevenlabs.py`) berisi voice Dimas, eleven_multilingual_v2, stability 0.35, similarity_boost 0.75, style 0.4, speaker boost, speed 1.0. Pilihan **Narator (gaya lama)** di wizard mengembalikan Genesius 1.1. Film lama tidak punya `voice.json` dan tidak berubah.
 
 ## Tiga naskah contoh dari tiga domain
 
@@ -138,7 +203,7 @@ Film itu tidak diubah; ia menjadi kasus uji. Begitu juga film versi 2 (`films/ba
 | Unsur | Aturan | Cek linter (WARN saja, untuk awal) |
 |---|---|---|
 | Sudut pandang | narator bicara ke "kamu" dan menjadikan penonton tokoh utama; tanpa tokoh ketiga bernama kecuali diminta di wizard | `pov_kamu`: "kamu" ≥ 2 kali di narasi (beat cta tidak dihitung); `tokoh`: WARN untuk nama ketiga yang tidak diminta |
-| Hook | ajakan berimajinasi, bukan pernyataan: "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …", atau "Bagaimana jika … kamu …?" | `hook_imajinatif`: diawali bayangkan / coba / kalau kamu / andaikan, atau "bagaimana jika" dengan "kamu" |
+| Hook | ajakan berimajinasi, bukan pernyataan: "Bayangin kamu …", "Coba bayangin …", "Kalau kamu …", "Andaikan …", atau "Bagaimana jika … kamu …?" | `hook_imajinatif`: diawali bayangkan / coba / kalau kamu / andaikan, atau "bagaimana jika" dengan "kamu" |
 | Momen indrawi | apa yang kamu lihat, dengar, rasakan, cek, buka atau pegang | `sensory`: "kamu lihat/melihat", "kamu dengar/mendengar", "kamu rasakan/merasakan", "kamu cek", "kamu buka", "kamu pegang"; boleh satu kata di antaranya ("kamu mulai merasakan") |
 | Belokan dramatis | satu jeda sebelum kejutan | `dramatis`: "eh tunggu", "tapi coba tebak", "dan yang aneh", "tapi tunggu", "anehnya" |
 | Akhir film | objek kembali di penutup, lalu satu pertanyaan langsung ke penonton, di penutup atau di CTA. Tanpa disclaimer lisan | `penutup_tanya`: ada "?" di beat penutup atau beat CTA |
@@ -399,7 +464,7 @@ Total anggarannya 856 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil (boleh satu celetukan lucu) dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.1
@@ -412,7 +477,7 @@ Total anggarannya 856 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "eskalasi",
    "fn": "eskalasi",
    "label": "Eskalasi",
-   "hint": "dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)",
+   "hint": "dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi; di sini atau di skenario: satu mitos berlabel yang langsung dibantah fakta (topik harga: montage label harga naik)",
    "t": [
     14.1,
     24.1
@@ -451,7 +516,7 @@ Total anggarannya 856 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "penutup",
    "fn": "penutup",
    "label": "Penutup: benda dari hook",
-   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya, lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
+   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya (serius dan reflektif, tanpa humor), lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
    "t": [
     43.2,
     56

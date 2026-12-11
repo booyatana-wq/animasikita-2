@@ -5,6 +5,8 @@ const G = require('./genre.cjs');
 
 const CPS = 15;                    // planning rate, characters of speech per second (the brief's rule of thumb)
 const FILL = .95;                  // narration time per beat (T1 coverage >= 85 %, short breaths between lines)
+const RATE = CPS * FILL;           // characters of script per second of film, the whole sheet together (60 s: 855)
+const MIN_DUR = 60, MAX_DUR = 120; // Bagaimana Jika: a topic's own duration lies strictly between these two (topics.cjs durRange)
 const HOOK = 3;                    // the hook's first line starts within the first 3 s
 
 // per genre: the beats after the hook, in order, with their share of the time after the hook. fn: the rubric's function names
@@ -48,14 +50,14 @@ const SHEETS = {
     tail: { id: 'cta', fn: 'cta', dur: 5, emo: 'mengajak', label: 'CTA', hint: 'hanya kalimat ajakan, diucapkan persis seperti beats.json "cta", di atas adegan penutup di dalam dunia film (ending.js makeEndScene): tombol FOLLOW, lalu SUBSCRIBE, lalu karakter mengetuk' },
     // a CTA that asks the viewer first ("Menurut kamu, …? Komen di bawah, …"): the question closes the penutup (no buttons), the cta beat
     // is the call alone, so the follow and subscribe buttons never come up while the narrator still asks
-    ask: { tail: 4, penutup: { w: 14, hint: '"Sekarang coba kamu lihat [benda dari hook]." dengan arti barunya, lalu pertanyaan ke penonton persis seperti beats.json "ask", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar' } },
+    ask: { tail: 4, penutup: { w: 14, hint: '"Sekarang coba kamu lihat [benda dari hook]." dengan arti barunya (serius dan reflektif, tanpa humor), lalu pertanyaan ke penonton persis seperti beats.json "ask", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar' } },
     hook: { fn: 'hook', emo: 'penasaran', label: 'Hook: ajakan berimajinasi', hint: '"Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis terjadi]?", diucapkan di baris pertama, paling lama 5 detik' },
     beats: [
-      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil dan benda dari hook; satu momen indrawi ("kamu lihat …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
-      { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi (topik harga: montage label harga naik)' },
+      { id: 'skenario', fn: 'skenario', w: 10, emo: 'akrab', label: 'Skenario', hint: 'dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil (boleh satu celetukan lucu) dan benda dari hook; satu momen indrawi ("kamu lihat …"); angka ilustrasi bulat (FACTS.md: ilustrasi)' },
+      { id: 'eskalasi', fn: 'eskalasi', w: 11, emo: 'cemas', label: 'Eskalasi', hint: 'dibuka dengan transisi eskalasi film ini (satu dari TRANSISI_ESKALASI), waktu berlalu, lalu 3 akibat yang makin berat, yang terakhir menyentuh hidupmu, masing-masing benda atau aksi; di sini atau di skenario: satu mitos berlabel yang langsung dibantah fakta (topik harga: montage label harga naik)' },
       { id: 'twist', fn: 'twist', w: 11, emo: 'kaget', label: 'Twist', hint: 'dibuka dengan transisi twist film ini (satu dari TRANSISI_TWIST): pihak tak terduga yang diuntungkan atau berkembang, sebagai kontras, bukan fakta tambahan (split-screen kontras)' },
       { id: 'insight', fn: 'insight', w: 10, emo: 'paham', label: 'Insight', hint: '"Jadi [topik] bukan cuma soal [hal permukaan]." lalu peran tersembunyinya; satu kalimat yang bisa dikutip, paling banyak 14 kata ("quote": true)' },
-      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: benda dari hook', hint: '"Sekarang coba kamu lihat [benda dari hook]." dengan arti barunya, lalu satu pertanyaan ke penonton; tanpa tombol, tanpa disclaimer dan tanpa label layar' },
+      { id: 'penutup', fn: 'penutup', w: 9, emo: 'hangat', label: 'Penutup: benda dari hook', hint: '"Sekarang coba kamu lihat [benda dari hook]." dengan arti barunya, serius dan reflektif tanpa humor, lalu satu pertanyaan ke penonton; tanpa tombol, tanpa disclaimer dan tanpa label layar' },
     ],
   },
 };
@@ -120,7 +122,7 @@ function whatifFacts(form = {}) {
 function beatsFile(v, { visual = null } = {}) {
   const genre = G.isGenre(v.genre) ? v.genre : 'edukasi';
   const call = genre === G.WHATIF ? splitCta(v.cta || G.WHATIF_CTA) : { ask: '' };
-  const f = { version: 1, genre, dur: v.dur, cps: CPS, hook_by: HOOK, beats: beatSheet(genre, v.dur, { ask: !!call.ask }) };
+  const f = { version: 1, genre, gaya: 'ngobrol', dur: v.dur, cps: CPS, hook_by: HOOK, beats: beatSheet(genre, v.dur, { ask: !!call.ask }) };
   if (genre === 'marketing') { f.product = v.product || ''; f.cta = v.cta || ''; }
   if (genre === G.WHATIF) {
     f.scenario = G.isScenario(v.scenario) ? v.scenario : G.scenarioFor(v.title); f.character = v.character || ''; f.object = v.object || ''; f.twist = v.twist || '';
@@ -131,4 +133,4 @@ function beatsFile(v, { visual = null } = {}) {
   return f;
 }
 
-module.exports = { beatSheet, splitCta, beatsFile, marketingFacts, whatifFacts, SHEETS, CPS, HOOK };
+module.exports = { RATE, FILL, MIN_DUR, MAX_DUR, beatSheet, splitCta, beatsFile, marketingFacts, whatifFacts, SHEETS, CPS, HOOK };

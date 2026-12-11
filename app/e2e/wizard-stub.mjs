@@ -26,7 +26,7 @@ for (const d of fs.readdirSync(path.join(lib, 'styles'), { withFileTypes: true }
 fs.cpSync(path.join(lib, 'styles', 'kafekita-flat', 'engine'), path.join(root, 'styles', 'kafekita-flat', 'engine'), { recursive: true });
 fs.mkdirSync(path.join(root, 'tools'), { recursive: true }); for (const t of ['narration_coverage.py', 'script_lint.mjs']) fs.copyFileSync(path.join(lib, 'tools', t), path.join(root, 'tools', t));
 // the genre rules the lint reads (kinds of what-if scenario, the default CTA) and the example hooks it compares against
-fs.mkdirSync(path.join(root, 'app', 'electron', 'lib'), { recursive: true }); for (const m of ['genre.cjs', 'beats.cjs']) fs.copyFileSync(path.join(lib, 'app', 'electron', 'lib', m), path.join(root, 'app', 'electron', 'lib', m));
+fs.mkdirSync(path.join(root, 'app', 'electron', 'lib'), { recursive: true }); for (const m of ['genre.cjs', 'gaya.cjs', 'beats.cjs']) fs.copyFileSync(path.join(lib, 'app', 'electron', 'lib', m), path.join(root, 'app', 'electron', 'lib', m));
 fs.mkdirSync(path.join(root, 'docs', 'genre-bagaimana-jika'), { recursive: true }); fs.copyFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'hooks.json'), path.join(root, 'docs', 'genre-bagaimana-jika', 'hooks.json'));
 fs.mkdirSync(path.join(root, 'films'), { recursive: true });
 fs.mkdirSync(userData, { recursive: true });
@@ -58,6 +58,11 @@ try {
   await sel.locator('option').first().waitFor({ state: 'attached', timeout: 20000 });
   const groups = await sel.locator('optgroup').evaluateAll(g => g.map(x => [x.label, x.children.length]));
   step('styles: "Style saya" first, then the library', groups[0][0] === 'Style saya' && groups[1][0] === 'Library' && groups[1][1] > 50, JSON.stringify(groups));
+  step('a new film: 60 s, delivery "Ngobrol" (conversational), voice Dimas at speed 1', (await win.getByTestId('w-dur').inputValue()) === '60' && (await win.getByTestId('w-delivery').inputValue()) === 'conversational'
+    && (await win.getByTestId('w-voice').inputValue()) === 'Da9mBQXUDjGbMqGMf3IC' && (await win.getByTestId('w-speed').inputValue()) === '1', await win.getByTestId('w-delivery-hint').innerText());
+  await win.getByTestId('w-delivery').selectOption('narator');
+  step('the narrator (the old style) brings back Genesius at 1.1', (await win.getByTestId('w-voice').inputValue()) === '2lcxSPWqG78QhJnKPyMX' && (await win.getByTestId('w-speed').inputValue()) === '1.1', await win.getByTestId('w-delivery-hint').innerText());
+  await win.getByTestId('w-delivery').selectOption('conversational');
   step('default style is KafeKita Flat', (await sel.inputValue()) === 'kafekita-flat');
   const genre = win.getByTestId('w-genre');
   const gOpts = await genre.locator('option').allInnerTexts();
@@ -118,6 +123,8 @@ try {
   step('brief: topic, 30 s, KafeKita Flat, T1, engine, anti-abstract, branch, no push', ['Cara menyimpan biji kopi', 'Duration: 30.0 s', 'KafeKita Flat', 'tier T1', 'styles/kafekita-flat/engine/', 'anti-abstract', `feat/film-${SLUG}`, 'Never push', 'SUBF=4'].every(s => brief.includes(s)));
   step('brief: the TUJUAN chosen in the form (Storytelling & Hiburan) with its script rubric, FACTS.md and the "Baris → fungsi" self-check before the voice', ['Content purpose (TUJUAN KONTEN): Storytelling & Hiburan', '## Script rubric: Storytelling & Hiburan', 'twist or a resolution', 'FACTS.md with its source', 'Baris → fungsi', 'only after that table', 'replaces none'].every(s => brief.includes(s)));
   const beats = JSON.parse(fs.readFileSync(path.join(root, 'films', SLUG, 'beats.json'), 'utf8'));
+  const vj = JSON.parse(fs.readFileSync(path.join(root, 'films', SLUG, 'voice.json'), 'utf8'));
+  step('the film carries its own voice settings (voice.json) and the chat style (beats.json "gaya")', vj.delivery === 'conversational' && vj.stability === .35 && vj.similarity_boost === .75 && vj.style === .4 && vj.use_speaker_boost === true && vj.speed === 1 && beats.gaya === 'ngobrol', JSON.stringify(vj));
   step('brief level 2: Render Studio wrote beats.json (Storytelling, 30 s: hook, setup, conflict, twist, resolution, ending)', beats.genre === 'cerita' && beats.dur === 30 && beats.beats.map(b => b.id).join(',') === 'hook,setup,conflict,twist,resolution,ending', beats.beats.map(b => `${b.id} ${b.t.join('–')}`).join(', '));
   step('brief level 2: the brief carries the beat sheet, "beat" tags and the lint gate', ['## Beat sheet (brief level 2)', `films/${SLUG}/beats.json`, '- twist (beat,', 'emotion kaget', '"beat"', `node tools/script_lint.mjs films/${SLUG}`].every(x => brief.includes(x)));
 
@@ -166,7 +173,7 @@ try {
   const wOpts = await win.getByTestId('w-genre').locator('option').allInnerTexts();
   step('TUJUAN has a fourth option, Bagaimana Jika, now chosen; its hint; the suggestion is gone',
     wOpts.join('|') === 'Marketing & Promosi|Edukasi & Fakta|Storytelling & Hiburan|Bagaimana Jika' && (await win.getByTestId('w-genre').inputValue()) === 'bagaimana-jika'
-    && /ajakan "Bayangkan kamu …" ≤ 5 dtk/.test(await win.getByTestId('w-genre-hint').innerText()) && !(await win.getByTestId('w-genre-suggest').count()), wOpts.join(' | '));
+    && /ajakan "Bayangin kamu …" ≤ 5 dtk/.test(await win.getByTestId('w-genre-hint').innerText()) && !(await win.getByTestId('w-genre-suggest').count()), wOpts.join(' | '));
   step('optional fields Karakter, Objek personal, Twist; web research off by default; no marketing fields',
     await win.getByTestId('w-character').isVisible() && await win.getByTestId('w-object').isVisible() && await win.getByTestId('w-twist').isVisible()
     && !(await win.getByTestId('w-research').isChecked()) && !(await win.getByTestId('w-product').count()));

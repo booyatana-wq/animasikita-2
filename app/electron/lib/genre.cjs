@@ -2,6 +2,8 @@
 // from it: what a topic option must contain (Bahasa Indonesia, for the "Buatkan 3 topik" prompt) and what the film agent's script
 // must contain (English, for the brief). The rubrics add to the existing checks (coverage, readcheck, ASR); they replace none. Pure.
 
+const GY = require('./gaya.cjs');
+
 const GENRES = [
   { id: 'marketing', label: 'Marketing & Promosi' },
   { id: 'edukasi', label: 'Edukasi & Fakta' },
@@ -41,13 +43,16 @@ const SCENARIOS = [
     title: /(?:tidak ada|tak ada|hilang|lenyap|menghilang|berhenti|\bmati\b|\bpadam\b|mengering|tanpa|habis|dihapus|tidak minum|tidak makan|tidak tidur|hanya ada|cuma ada|tinggal|satu-satunya)/i,
     marks: ['tidak ada', 'tak ada', 'hilang', 'lenyap', 'menghilang', 'berhenti', 'mati', 'padam', 'mengering', 'kering', 'tanpa', 'habis', 'dihapus', 'sirna', 'tidak minum', 'tidak makan', 'tidak tidur', 'hanya ada', 'cuma ada', 'tinggal', 'tersisa', 'satu satunya'] },
 ];
+// spoken Indonesian: every phrase with "tidak" also counts with "nggak" ("tidak ada" / "nggak ada")
+for (const x of SCENARIOS) x.marks = [...x.marks, ...x.marks.filter(m => /\btidak\b/.test(m)).map(m => m.replace(/\btidak\b/g, 'nggak'))];
+const formal = t => String(t || '').replace(/\b(?:nggak|ngga|enggak|gak)\b/gi, 'tidak');
 const SCENARIO_IDS = SCENARIOS.map(x => x.id);
 const SUGGEST = ['SEJARAH_ALTERNATIF', 'HILANG_ADA', 'SKALA', 'KEMAMPUAN', 'KEJUTAN'];   // the most specific first
 const isScenario = id => SCENARIO_IDS.includes(id);
 const scenarioOf = id => SCENARIOS.find(x => x.id === id) || null;
 // the kind a title suggests (the wizard's default); KEJUTAN when nothing more specific shows
 function scenarioFor(title) {
-  const t = String(title || '');
+  const t = formal(title);
   return SUGGEST.find(id => scenarioOf(id).title.test(t)) || 'KEJUTAN';
 }
 // words common to any hook: never "khas" enough to call two hooks the same (the lint's "hook monoton")
@@ -61,19 +66,27 @@ const WHATIF_CTA = 'Kalau kamu suka video seperti ini, jangan lupa follow atau s
 // The skenario, eskalasi and twist steps each open with ONE transition of their list (the first of each is the golden scripts'
 // own). The studio picks them at random (pickTransitions), a different one for every option and every film; "Beberapa jam/hari
 // kemudian" takes any unit of time ("Beberapa minggu kemudian"). One source for topics.cjs, brief.cjs, beats.cjs and the lint.
-const TRANSISI_SKENARIO = ['Awalnya kamu mungkin', 'Di hari pertama, semuanya terasa biasa saja', 'Kamu pikir ini cuma hal kecil',
-  'Beberapa jam kemudian, kamu sadar ada yang berbeda', 'Kamu coba jalani seperti biasa'];
-const TRANSISI_ESKALASI = ['Tapi tunggu dulu', 'Beberapa hari kemudian', 'Dan di sinilah masalahnya mulai terlihat', 'Tapi ada hal yang tidak kamu duga',
-  'Seiring waktu berjalan'];
-const TRANSISI_TWIST = ['Tapi anehnya', 'Yang tidak terduga', 'Di sisi lain', 'Ternyata ada yang justru diuntungkan', 'Ironisnya'];
+// They are spoken the way one talks to a friend (gaya.cjs). LAMA: how each was written before that, still recognised in an older
+// topic; "Awalnya kamu mungkin" is banned in a new script (gaya.cjs KAKU).
+const TRANSISI_SKENARIO = ['Awalnya sih kamu santai aja', 'Hari pertama, semuanya masih biasa aja', 'Kamu pikir ini cuma hal kecil',
+  'Beberapa jam kemudian, kamu baru sadar ada yang beda', 'Kamu coba jalanin aja kayak biasa'];
+const TRANSISI_ESKALASI = ['Tapi tunggu dulu', 'Beberapa hari kemudian', 'Nah, di sinilah masalahnya mulai kelihatan', 'Tapi ada yang nggak kamu duga',
+  'Makin lama'];
+const TRANSISI_TWIST = ['Tapi anehnya', 'Yang nggak disangka', 'Di sisi lain', 'Eh, ternyata ada yang malah untung', 'Ironisnya'];
+const LAMA = {
+  skenario: ['Awalnya kamu mungkin', 'Di hari pertama, semuanya terasa biasa saja', '', 'Beberapa jam kemudian, kamu sadar ada yang berbeda', 'Kamu coba jalani seperti biasa'],
+  eskalasi: ['', '', 'Dan di sinilah masalahnya mulai terlihat', 'Tapi ada hal yang tidak kamu duga', 'Seiring waktu berjalan'],
+  twist: ['', 'Yang tidak terduga', '', 'Ternyata ada yang justru diuntungkan', ''],
+};
 const TRANSISI = { skenario: TRANSISI_SKENARIO, eskalasi: TRANSISI_ESKALASI, twist: TRANSISI_TWIST };
 const TRANSISI_STEPS = ['skenario', 'eskalasi', 'twist'];
 const TRANSISI_LABEL = { skenario: 'Skenario', eskalasi: 'Eskalasi', twist: 'Twist' };
 const TRANSISI_NOTE = 'Naskah emas menggunakan satu variasi, tapi Anda WAJIB menggunakan variasi berbeda untuk setiap film baru. Jangan meniru naskah emas kata per kata.';
 const tnorm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[“”"'‘’«»]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
 const TIME_UNIT = '(?:detik|menit|jam|hari|minggu|pekan|bulan|tahun|dekade|abad)';
-const TRANSISI_RE = Object.fromEntries(TRANSISI_STEPS.map(s => [s, TRANSISI[s].map(t =>
-  new RegExp(`^${tnorm(t).replace(/^beberapa (?:jam|hari) kemudian/, `beberapa ${TIME_UNIT} kemudian`)}(?: |$)`))]));
+const tsrc = t => tnorm(t).replace(/^beberapa (?:jam|hari) kemudian/, `beberapa ${TIME_UNIT} kemudian`);
+const TRANSISI_RE = Object.fromEntries(TRANSISI_STEPS.map(s => [s, TRANSISI[s].map((t, i) =>
+  new RegExp(`^(?:nah )?(?:${[t, LAMA[s][i]].filter(Boolean).map(tsrc).join('|').replace(/(^|\|)nah /g, '$1')})(?: |$)`))]));
 // the transition a step's text opens with: its index in the step's list, or -1
 const transitionOf = (step, text) => (TRANSISI_RE[step] || []).findIndex(re => re.test(tnorm(text)));
 // the transition a sentence of any step opens with, as "step:index" (the longest when two fit), or ''
@@ -207,16 +220,17 @@ const SCRIPT_RUBRIC = {
   ],
   'bagaimana-jika': [
     'Point of view: the narrator invites the viewer in as the protagonist ("kamu"), never tells about a third person. Say "kamu" in at least two lines. No named third character ("Bu Tuti", "Pak Darto" or any other name) unless the wizard gave one (beats.json "character"); then that name is said or shown in at least one line and stays the same person all film long.',
-    'Tone: relaxed, dramatic, a little imaginative, like a popular-science story told in Indonesian: at least one sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and one dramatic turn (the transitions below are the turns).',
-    'Hook (0–5 s, about 75 characters): an invitation to imagine in the first line, starting "Bayangkan kamu …", "Coba bayangkan …", "Kalau kamu …", "Andaikan …" or "Bagaimana jika kamu …?"; not a statement and not a statistic. The framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
-    `Transitions (so the narration never sounds like a template): the scenario, the escalation and the twist each open with ONE transition of their list, a different one for every film (the brief names this film's; never the golden scripts' three, ${quoted([TRANSISI_SKENARIO[0], TRANSISI_ESKALASI[0], TRANSISI_TWIST[0]])}, together). Never the same transition twice in a row in one script, two lines of one beat included. Scenario: ${quoted(TRANSISI_SKENARIO)}. Escalation: ${quoted(TRANSISI_ESKALASI)} ("Beberapa hari kemudian" takes any unit of time). Twist: ${quoted(TRANSISI_TWIST)}.`,
+    'Tone: a chat with a friend (the narration style in the brief), relaxed, dramatic, a little imaginative: at least one sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and one dramatic turn (the transitions below are the turns).',
+    'Hook (0–5 s, about 75 characters): an invitation to imagine in the first line, starting "Bayangin kamu …", "Coba bayangin …", "Kalau kamu …", "Andaikan …" or "Bagaimana jika kamu …?"; not a statement and not a statistic. The framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
+    `Transitions (so the narration never sounds like a template): the scenario, the escalation and the twist each open with ONE transition of their list, a different one for every film (the brief names this film's; never the first of all three lists, ${quoted([TRANSISI_SKENARIO[0], TRANSISI_ESKALASI[0], TRANSISI_TWIST[0]])}, together). Never the same transition twice in a row in one script, two lines of one beat included. Scenario: ${quoted(TRANSISI_SKENARIO)}. Escalation: ${quoted(TRANSISI_ESKALASI)} ("Beberapa hari kemudian" takes any unit of time). Twist: ${quoted(TRANSISI_TWIST)}.`,
     'Scenario (its transition, then): you (the viewer) shrug it off, feel relieved or carry on as usual, one small upside, and the thing at home from the hook again; your own home and life (not a profession such as a researcher or a doctor unless the title asks).',
     'Escalation (its transition, then): time passes ("beberapa minggu kemudian" when the transition does not say it), then three consequences, each heavier, the last one touching your own life, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',
     'Twist (its transition, then): one or two unexpected parties that gain or thrive because of the premise, told as a contrast (the split-screen helper, makeSplit), never one more fact or number.',
+    'One fact and one myth: a popular belief about the topic, named as a myth ("mitosnya …", "itu mitos"), then tested or refuted right away by a true fact ("faktanya …", a number or a year), in the scenario or the escalation. Light humour: one or two asides in the scenario, escalation or twist; none in the closing.',
     'Insight: "Jadi … bukan cuma soal …", then the hidden role; one quotable sentence of at most 14 words; mark its line "quote": true.',
-    'Closing (penutup): "Sekarang coba kamu lihat [the thing from the hook] …": the same thing with a new meaning. Its last line asks the viewer one direct question (a "?": the first sentence of the formula\'s CTA step, beats.json "ask"), while the doodle thinks it over and no button is on screen. No spoken disclaimer and no label on screen: an illustrative number stays honest in FACTS.md (Jenis: ilustrasi).',
+    'Closing (penutup): "Sekarang coba kamu lihat [the thing from the hook] …": the same thing with a new meaning, said seriously and reflectively, with no joke. Its last line asks the viewer one direct question (a "?": the first sentence of the formula\'s CTA step, beats.json "ask"), while the doodle thinks it over and no button is on screen. No spoken disclaimer and no label on screen: an illustrative number stays honest in FACTS.md (Jenis: ilustrasi).',
     'CTA (the last beat): only the call to follow ("Komen di bawah, dan jangan lupa follow."), spoken word for word as beats.json "cta" says, over the ending scene in the film\'s world: the follow button, the subscribe button, then the tap, all within this sentence, never during the question before it (the channel and the buttons are things in the world, never a flat card).',
-    'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → warm (closing) → inviting (CTA), as in beats.json "emo".',
+    'Emotion that moves: curious (hook) → familiar (scenario) → worried (escalation) → surprised (twist) → understanding (insight) → quiet and reflective (closing) → inviting (CTA), as in beats.json "emo".',
     'Numbers are illustrations, not research: every illustrative number has a FACTS.md row of type "ilustrasi" (an internal record); nothing on screen labels it CONTOH. At most 2 external facts (type "fakta"), each with its source.',
   ],
 };
@@ -226,6 +240,7 @@ function scriptRubric(genre) {
   return {
     required: SCRIPT_RUBRIC[g],
     rules: [
+      GY.RULE_EN,
       'Every narration line adds information or moves the story; cut any line that only fills time ("di era modern ini", "tahukah kamu", "semoga bermanfaat", "yuk simak").',
       'The hook lands in the first 3 s of the film (the first line, or a visual hook under it).',
       'Every number that is spoken or shown is recorded in FACTS.md with its source (illustrative prices are typed "ilustrasi" there; no film labels a number CONTOH on screen).',
@@ -236,4 +251,4 @@ function scriptRubric(genre) {
 }
 
 module.exports = { TRANSISI_SKENARIO, TRANSISI_ESKALASI, TRANSISI_TWIST, TRANSISI, TRANSISI_STEPS, TRANSISI_LABEL, TRANSISI_NOTE, transitionOf, transitionKey,
-  transitionText, pickTransitions, variationProblems, seededRng, GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA,SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };
+  transitionText, pickTransitions, variationProblems, seededRng, GENRES, IDS, WHATIF, WHATIF_TITLE, WHATIF_CTA,SCENARIOS, SCENARIO_IDS, SUGGEST, TIME_JUMP, GENERIC, isScenario, scenarioOf, scenarioFor, formal, scenarioList, isGenre, labelOf, looksWhatIf, defaultGenre, genreFor, topicRubric, TOPIC_BANS, objectRule, scriptRubric, BY_STYLE };

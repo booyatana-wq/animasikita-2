@@ -21,12 +21,12 @@ const ctx = (title, extra = {}) => ({ title, dom: D.detectDomain(title), kind: G
 // one option that follows the formula, for the trees
 const GOOD = {
   hook: 'Bagaimana jika besok pagi kamu membuka jendela kamarmu, dan semua pohon di luar sudah hilang?',
-  skenario: 'Awalnya kamu mungkin senang. Tidak ada lagi daun kering yang harus disapu, dan jendela kamarmu jadi lebih terang.',
-  eskalasi: 'Tapi tunggu dulu. Beberapa minggu kemudian, siang jadi jauh lebih panas. Tanah di lereng longsor saat hujan. Dan buah di dapurmu makin langka.',
-  twist: 'Tapi anehnya, ada yang justru diuntungkan. Penjual kipas angin. Dan rumput liar yang kini mendapat semua cahaya matahari.',
-  insight: 'Jadi pohon bukan cuma soal teduh. Mereka adalah penjaga udara, air dan tanah di sekitarmu.',
+  skenario: 'Awalnya sih kamu santai aja. Nggak ada lagi daun kering yang harus disapu, dan jendela kamarmu jadi jauh lebih terang. Enak juga, kan.',
+  eskalasi: 'Tapi tunggu dulu. Beberapa minggu kemudian, siang jadi panas banget. Mitosnya, semua oksigen kita datang dari hutan. Faktanya, sekitar separuhnya dari laut. Tapi gara-gara pohon hilang, tanah di lereng longsor pas hujan. Dan buah di dapurmu makin langka.',
+  twist: 'Tapi anehnya, ada yang malah untung. Penjual kipas angin. Dan rumput liar yang sekarang kebagian semua cahaya matahari, dong.',
+  insight: 'Jadi pohon bukan cuma soal teduh. Ternyata mereka penjaga udara, air dan tanah di sekitarmu.',
   penutup: 'Sekarang coba kamu lihat jendela kamarmu. Pemandangan hijau itu ternyata penyejuk rumahmu.',
-  cta: 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau semua pohon hilang? Komen di bawah, dan jangan lupa follow.',
+  cta: 'Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau semua pohon hilang? Komen di bawah, dan jangan lupa follow.',
 };
 const opt = (steps = {}, objek = 'jendela kamar') => T.formatOption({ steps: { ...GOOD, ...steps }, objek });
 const GOLDEN_HASH = '334863e266409634';                              // sha256 of the owner's two scripts in T.EXAMPLES (8322a5e)
@@ -35,7 +35,7 @@ describe('the formula: seven steps, fixed in code', () => {
   it('the steps, their order, their opening words; step 1 by the kind of scenario', () => {
     expect(T.FORMULA.map(f => f.id)).toEqual(['hook', 'skenario', 'eskalasi', 'twist', 'insight', 'penutup', 'cta']);
     expect(T.FORMULA.map(f => f.starts)).toEqual(['Bagaimana jika', undefined, undefined, undefined, 'Jadi', 'Sekarang coba kamu lihat',
-      'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau']);
+      'Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau']);
     expect(T.FORMULA.slice(1, 4).map(f => f.turns)).toEqual([T.TRANSISI_SKENARIO, T.TRANSISI_ESKALASI, T.TRANSISI_TWIST]);
     for (const f of T.FORMULA) expect(f.template.startsWith(f.starts || `[transisi ${f.id}]`), f.id).toBe(true);
     expect(T.FORMULA[6].template).toMatch(/Komen di bawah, dan jangan lupa follow\.$/);
@@ -44,11 +44,15 @@ describe('the formula: seven steps, fixed in code', () => {
     for (const k of ['SEJARAH_ALTERNATIF', 'SKALA']) expect(T.HOOK_BY_KIND[k]).toMatch(/tanpa frasa lompat waktu/);
   });
   it('the owner\'s ants and solar system pass; the dollar script, written before the formula, does not (and says why)', () => {
-    for (const e of T.EXAMPLES) expect(T.validateOption(T.formatOption(e), ctx(e.title, { borrowed: [] })), e.title).toMatchObject({ ok: true, problems: [] });
+    for (const e of T.EXAMPLES) expect(T.validateOption(T.formatOption(e), ctx(e.title, { borrowed: [], chat: false })), e.title).toMatchObject({ ok: true, problems: [] });
+    // the owner's two predate the chat style; the prompt shows the same two told as a chat, which pass every rule, their own duration included
+    for (const e of T.EXAMPLES) expect(T.validateOption(T.formatOption(e), ctx(e.title, { borrowed: [] })).problems, e.title).toContain('kata baku kaku: "adalah", "awalnya kamu mungkin"');
+    for (const e of T.CHAT) expect(T.validateOption(T.formatOption(e), ctx(e.title, { borrowed: [], range: T.durRange(60), durasi: T.durFor(e.steps) })), e.title).toMatchObject({ ok: true, problems: [] });
+    expect(T.CHAT.map(e => e.title)).toEqual(T.EXAMPLES.map(e => e.title));
     const L = JSON.parse(fs.readFileSync(path.join(GOLD, 'lines.json'), 'utf8')), by = b => L.filter(l => l.beat === b).map(l => l.text).join(' ');
-    const dollar = T.validateOption(T.formatOption({ steps: Object.fromEntries(T.FORMULA.map(f => [f.id, by(f.id)])), objek: 'dompet' }), ctx('Bagaimana jika 1 dollar menjadi 20.000 rupiah'));
+    const dollar = T.validateOption(T.formatOption({ steps: Object.fromEntries(T.FORMULA.map(f => [f.id, by(f.id)])), objek: 'dompet' }), ctx('Bagaimana jika 1 dollar menjadi 20.000 rupiah', { chat: false }));
     expect(dollar.ok).toBe(false);
-    expect(dollar.problems).toEqual(expect.arrayContaining([expect.stringMatching(/^Skenario harus dibuka dengan salah satu transisi: "Awalnya kamu mungkin", /),
+    expect(dollar.problems).toEqual(expect.arrayContaining([expect.stringMatching(/^Skenario harus dibuka dengan salah satu transisi: "Awalnya sih kamu santai aja", /),
       'Penutup harus dibuka dengan "Sekarang coba kamu lihat"', 'objek "dompet" tidak ada di Hook']));
   });
   it('the golden scripts are the owner\'s, word for word, unchanged', () => {
@@ -60,9 +64,9 @@ describe('the formula: seven steps, fixed in code', () => {
 
 describe('the transitions: three lists, picked at random, never the same as the script before', () => {
   it('the owner\'s lists, one source (genre.cjs) for topics.cjs and brief.cjs', () => {
-    expect(T.TRANSISI_SKENARIO).toEqual(['Awalnya kamu mungkin', 'Di hari pertama, semuanya terasa biasa saja', 'Kamu pikir ini cuma hal kecil', 'Beberapa jam kemudian, kamu sadar ada yang berbeda', 'Kamu coba jalani seperti biasa']);
-    expect(T.TRANSISI_ESKALASI).toEqual(['Tapi tunggu dulu', 'Beberapa hari kemudian', 'Dan di sinilah masalahnya mulai terlihat', 'Tapi ada hal yang tidak kamu duga', 'Seiring waktu berjalan']);
-    expect(T.TRANSISI_TWIST).toEqual(['Tapi anehnya', 'Yang tidak terduga', 'Di sisi lain', 'Ternyata ada yang justru diuntungkan', 'Ironisnya']);
+    expect(T.TRANSISI_SKENARIO).toEqual(['Awalnya sih kamu santai aja', 'Hari pertama, semuanya masih biasa aja', 'Kamu pikir ini cuma hal kecil', 'Beberapa jam kemudian, kamu baru sadar ada yang beda', 'Kamu coba jalanin aja kayak biasa']);
+    expect(T.TRANSISI_ESKALASI).toEqual(['Tapi tunggu dulu', 'Beberapa hari kemudian', 'Nah, di sinilah masalahnya mulai kelihatan', 'Tapi ada yang nggak kamu duga', 'Makin lama']);
+    expect(T.TRANSISI_TWIST).toEqual(['Tapi anehnya', 'Yang nggak disangka', 'Di sisi lain', 'Eh, ternyata ada yang malah untung', 'Ironisnya']);
     const Bf = require('../electron/lib/brief.cjs');
     expect([Bf.TRANSISI_SKENARIO, Bf.TRANSISI_ESKALASI, Bf.TRANSISI_TWIST]).toEqual([G.TRANSISI_SKENARIO, G.TRANSISI_ESKALASI, G.TRANSISI_TWIST]);
   });
@@ -72,6 +76,10 @@ describe('the transitions: three lists, picked at random, never the same as the 
     expect(G.transitionOf('skenario', 'Beberapa hari kemudian, kamu sadar ada yang berbeda.')).toBe(3);
     expect(G.transitionOf('twist', 'Ironisnya, penjual kipas justru untung.')).toBe(4);
     expect(G.transitionOf('twist', 'Anehnya, penjual kipas untung.')).toBe(-1);
+    // a topic written before the chat style: its wording still reads as the same transition; a "Nah," in front of one is fine
+    expect(G.transitionOf('eskalasi', 'Seiring waktu berjalan, siang jadi panas.')).toBe(4);
+    expect(G.transitionOf('skenario', 'Awalnya kamu mungkin senang.')).toBe(0);
+    expect(G.transitionOf('eskalasi', 'Nah, beberapa minggu kemudian, siang jadi panas.')).toBe(1);
   });
   it('a batch of three: different in every step, never the golden three, never the step the script before had', () => {
     for (let k = 0; k < 300; k++) {
@@ -93,10 +101,10 @@ describe('the transitions: three lists, picked at random, never the same as the 
     expect(G.pickTransitions(1, { rng: G.seededRng('films/a') })).toEqual(G.pickTransitions(1, { rng: G.seededRng('films/a') }));
   });
   it('the variation rule says what repeats', () => {
-    expect(G.variationProblems({ skenario: 0, eskalasi: 0, twist: 0 })).toEqual(['ketiga transisi bawaan dipakai bersamaan ("Awalnya kamu mungkin" + "Tapi tunggu dulu" + "Tapi anehnya"): terdengar seperti templat']);
+    expect(G.variationProblems({ skenario: 0, eskalasi: 0, twist: 0 })).toEqual(['ketiga transisi bawaan dipakai bersamaan ("Awalnya sih kamu santai aja" + "Tapi tunggu dulu" + "Tapi anehnya"): terdengar seperti templat']);
     expect(G.variationProblems({ skenario: 2, eskalasi: 4, twist: 1 }, [{ skenario: 2, eskalasi: 0, twist: 1 }])).toEqual([
       'Skenario memakai transisi yang sama dengan naskah sebelumnya ("Kamu pikir ini cuma hal kecil"): pilih transisi lain',
-      'Twist memakai transisi yang sama dengan naskah sebelumnya ("Yang tidak terduga"): pilih transisi lain']);
+      'Twist memakai transisi yang sama dengan naskah sebelumnya ("Yang nggak disangka"): pilih transisi lain']);
     expect(G.variationProblems({ skenario: 2, eskalasi: 4, twist: 1 }, [{ skenario: 1, eskalasi: 0, twist: 3 }])).toEqual([]);
   });
 });
@@ -115,12 +123,12 @@ describe('validateOption: every rule', () => {
     expect(p(opt().replace(/^Twist: .*\n/m, ''))).toContain('langkah Twist tidak ada (tulis ketujuh langkah dengan labelnya)');
     const swapped = opt().split('\n'); [swapped[2], swapped[3]] = [swapped[3], swapped[2]];
     expect(p(swapped.join('\n'))).toContain('urutan langkah harus Hook → Skenario → Eskalasi → Twist → Insight → Penutup → CTA');
-    expect(p(opt({ skenario: 'Kamu mungkin senang.' }))).toContain('Skenario harus dibuka dengan salah satu transisi: "Awalnya kamu mungkin", "Di hari pertama, semuanya terasa biasa saja", "Kamu pikir ini cuma hal kecil", "Beberapa jam kemudian, kamu sadar ada yang berbeda", "Kamu coba jalani seperti biasa"');
-    expect(p(opt({ eskalasi: 'Lalu siang jadi panas.' }))).toContain('Eskalasi harus dibuka dengan salah satu transisi: "Tapi tunggu dulu", "Beberapa hari kemudian", "Dan di sinilah masalahnya mulai terlihat", "Tapi ada hal yang tidak kamu duga", "Seiring waktu berjalan"');
-    expect(p(opt({ twist: 'Anehnya, penjual kipas senang.' }))).toContain('Twist harus dibuka dengan salah satu transisi: "Tapi anehnya", "Yang tidak terduga", "Di sisi lain", "Ternyata ada yang justru diuntungkan", "Ironisnya"');
+    expect(p(opt({ skenario: 'Kamu mungkin senang.' }))).toContain('Skenario harus dibuka dengan salah satu transisi: "Awalnya sih kamu santai aja", "Hari pertama, semuanya masih biasa aja", "Kamu pikir ini cuma hal kecil", "Beberapa jam kemudian, kamu baru sadar ada yang beda", "Kamu coba jalanin aja kayak biasa"');
+    expect(p(opt({ eskalasi: 'Lalu siang jadi panas.' }))).toContain('Eskalasi harus dibuka dengan salah satu transisi: "Tapi tunggu dulu", "Beberapa hari kemudian", "Nah, di sinilah masalahnya mulai kelihatan", "Tapi ada yang nggak kamu duga", "Makin lama"');
+    expect(p(opt({ twist: 'Anehnya, penjual kipas senang.' }))).toContain('Twist harus dibuka dengan salah satu transisi: "Tapi anehnya", "Yang nggak disangka", "Di sisi lain", "Eh, ternyata ada yang malah untung", "Ironisnya"');
     // every transition of the lists opens its step; the same one twice in a row in one script does not pass
     for (const s of G.TRANSISI_STEPS) G.TRANSISI[s].forEach(t => expect(p(opt({ [s]: `${t}, lalu siang jadi panas.` })).filter(x => /transisi/.test(x)), t).toEqual([]));
-    expect(p(opt({ eskalasi: 'Seiring waktu berjalan, siang jadi panas. Seiring waktu berjalan, tanah longsor.' }))).toContain('transisi "Seiring waktu berjalan" dipakai 2x dalam satu naskah: pakai sekali saja');
+    expect(p(opt({ eskalasi: 'Makin lama, siang jadi panas. Makin lama, tanah longsor.' }))).toContain('transisi "Makin lama" dipakai 2x dalam satu naskah: pakai sekali saja');
     expect(p(opt({ eskalasi: 'Tapi tunggu dulu. Beberapa minggu kemudian, siang panas. Beberapa bulan kemudian, tanah longsor.' }))).toContain('transisi "Beberapa hari kemudian" dipakai 2x dalam satu naskah: pakai sekali saja');
     expect(p(opt({ insight: 'Jadi pohon itu penting.' }))).toContain('Insight harus memuat "bukan cuma soal …"');
     expect(p(opt({ cta: 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau pohon hilang?' }))).toEqual(['CTA harus memuat "Komen di bawah"', 'CTA harus memuat "jangan lupa follow"']);
@@ -149,9 +157,9 @@ describe('validateOption: every rule', () => {
   it('the banned words: the village shop outside the economy; doodle and the lab unless the title names them', () => {
     const p = (o, t = TREES) => T.validateOption(o, ctx(t)).problems;
     expect(p(opt({ twist: 'Tapi anehnya, ada yang justru untung. Petani kayu dan warung kipas.' }))).toContain('kata terlarang untuk judul ini: warung, petani');
-    expect(p(opt({ skenario: 'Awalnya kamu mungkin senang, seperti ilmuwan doodle di lab.' }))).toContain('kata terlarang untuk judul ini: doodle, lab, ilmuwan');
+    expect(p(opt({ skenario: 'Awalnya sih kamu santai aja, seperti ilmuwan doodle di lab.' }))).toContain('kata terlarang untuk judul ini: doodle, lab, ilmuwan');
     expect(p(opt({ twist: 'Tapi anehnya, ada yang justru untung. Warung kipas.' }), 'Bagaimana jika semua uang hilang?').filter(x => /terlarang/.test(x))).toEqual([]);
-    expect(p(opt({ skenario: 'Awalnya kamu mungkin senang, kerjamu di lab jadi sepi.' }), 'Bagaimana jika lab kampus tutup selamanya?').filter(x => /terlarang/.test(x))).toEqual([]);
+    expect(p(opt({ skenario: 'Awalnya sih kamu santai aja, kerjamu di lab jadi sepi.' }), 'Bagaimana jika lab kampus tutup selamanya?').filter(x => /terlarang/.test(x))).toEqual([]);
   });
 });
 
@@ -164,14 +172,14 @@ describe('the what-if prompt', () => {
     T.FORMULA.slice(1).forEach((f, i) => expect(p).toContain(`${i + 2}) ${f.label}: ${f.template}`));
     // the transitions: the lists, and the ones the studio picked for each option
     for (const s of ['VARIASI TRANSISI (wajib, supaya narasi tidak terdengar seperti templat)', `- Skenario: "${T.TRANSISI_SKENARIO.join('" | "')}"`, `- Twist: "${T.TRANSISI_TWIST.join('" | "')}"`,
-      '- opsi 1: Skenario "Kamu pikir ini cuma hal kecil", Eskalasi "Seiring waktu berjalan", Twist "Yang tidak terduga"',
-      '- opsi 3: Skenario "Di hari pertama, semuanya terasa biasa saja", Eskalasi "Tapi ada hal yang tidak kamu duga", Twist "Ironisnya"',
+      '- opsi 1: Skenario "Kamu pikir ini cuma hal kecil", Eskalasi "Makin lama", Twist "Yang nggak disangka"',
+      '- opsi 3: Skenario "Hari pertama, semuanya masih biasa aja", Eskalasi "Tapi ada yang nggak kamu duga", Twist "Ironisnya"',
       'DILARANG memakai transisi yang sama 2x berturut-turut dalam satu naskah.', G.TRANSISI_NOTE, 'Jangan memakai benda, adegan, pihak twist atau transisi dari contoh']) expect(p, s).toContain(s);
     // without turns: a random pick of three, different in every step
     const picked = [...T.whatifPrompt({ title: 'Bagaimana jika kamu bisa terbang?', dur: 60, style: doodle }).matchAll(/- opsi \d: Skenario "([^"]+)", Eskalasi "([^"]+)", Twist "([^"]+)"/g)];
     expect(picked).toHaveLength(3);
     for (const k of [1, 2, 3]) expect(new Set(picked.map(m => m[k])).size).toBe(3);
-    for (const s of ['tanpa tokoh ketiga bernama', 'Ketiga opsi memakai tiga benda berbeda', 'Jangan mengarang fakta sains', T.EXAMPLE_NOTE,
+    for (const s of ['tanpa tokoh ketiga bernama', 'Ketiga opsi memakai tiga benda berbeda', 'Jangan mengarang fakta sains', T.EXAMPLE_NOTE, 'Bahasa: lisan dan santai, kayak ngobrol sama teman (wajib, bukan pilihan)', 'FAKTA: satu fakta nyata', 'MITOS: satu anggapan populer', 'HUMOR: satu atau dua celetukan', 'PENUTUP: serius dan reflektif, TANPA humor', 'DURASI PER OPSI',
       'CONTOH (2 naskah utuh)', 'Contoh 1 (Ekologi)', 'Contoh 2 (Astronomi)', D.BAN_RULE, 'Kata "doodle", "lab"', 'Objek: <benda dari hook>']) expect(p, s).toContain(s);
     expect(p).not.toMatch(/Setting yang disarankan|teleskop, bulan dan bintang/);
     expect(T.whatifPrompt({ title: 'Bagaimana jika dinosaurus masih hidup?', dur: 60, style: doodle })).toContain(`1) Hook: ${T.HOOK_BY_KIND.SEJARAH_ALTERNATIF}`);
@@ -179,6 +187,64 @@ describe('the what-if prompt', () => {
     const planet = T.whatifPrompt({ title: 'Bagaimana jika di tata surya cuma ada planet bumi?', dur: 60, style: doodle });
     expect(planet).toContain('CONTOH (1 naskah utuh)');
     expect(planet).not.toContain('poster tata surya');
+  });
+});
+
+describe('the chat style: every option talks like a friend', () => {
+  const p = o => T.validateOption(o, ctx(TREES)).problems;
+  it('stiff words and bookish sentences are rejected', () => {
+    for (const w of ['merupakan', 'adalah', 'tersebut', 'whereby']) expect(p(opt({ insight: `Jadi pohon bukan cuma soal teduh. Mereka ${w} penjaga.` }))).toContain(`kata baku kaku: "${w}"`);
+    expect(p(opt({ skenario: 'Awalnya kamu mungkin senang. Nggak perlu menyapu lagi sih.' }))).toContain('kata baku kaku: "awalnya kamu mungkin"');
+    expect(p(opt({ penutup: 'Sekarang coba kamu lihat jendela kamarmu. Tidak hijau, tidak teduh, tidak sejuk, dan tidak ramai.' }))).toContain('terlalu baku: "tidak" 4× (pakai bahasa lisan, mis. "nggak" untuk "tidak")');
+    const flat = { skenario: 'Awalnya sih semuanya sama saja.', eskalasi: 'Tapi tunggu dulu. Mitosnya hutan. Faktanya laut.', twist: 'Tapi anehnya, rumput justru untung.' };
+    expect(p(opt(flat)).find(x => /kurang santai/.test(x))).toMatch(/^kurang santai: baru 1 kata lisan \(sih\), paling sedikit \d/);
+  });
+  it('a fact, a myth that is named and tested, a joke in the story, none in the penutup', () => {
+    expect(p(opt())).toEqual([]);
+    const noFact = GOOD.eskalasi.replace(/ Mitosnya.*laut\./, '');
+    expect(p(opt({ eskalasi: noFact }))).toEqual(['tidak ada FAKTA: sebut satu fakta nyata dengan angka, tahun atau "faktanya"',
+      'tidak ada MITOS berlabel: sebut satu anggapan populer sebagai mitos ("Mitosnya …"), lalu bantah dengan fakta']);
+    expect(p(opt({ eskalasi: 'Tapi tunggu dulu. Mitosnya, semua oksigen datang dari hutan. Di Bumi ada 3 triliun pohon. Siang panas banget gara-gara itu.', insight: 'Jadi pohon bukan cuma soal teduh. Mereka penjaga udara.', penutup: 'Sekarang coba kamu lihat jendela kamarmu. Kosong pas kamu tatap.' }))).toEqual(['MITOS tidak diuji: langsung lanjutkan dengan faktanya ("Faktanya …")']);
+    expect(p(opt({ skenario: 'Awalnya sih kamu santai aja. Nggak perlu menyapu daun lagi.'.replace(' sih', ''), twist: 'Tapi anehnya, penjual kipas angin malah untung.' }))).toEqual(expect.arrayContaining([expect.stringMatching(/^tidak ada HUMOR ringan/)]));
+    expect(p(opt({ penutup: 'Sekarang coba kamu lihat jendela kamarmu. Kosong, dong. Lucu banget.' }))).toContain('Penutup harus serius, tanpa humor (ada "dong", "lucu")');
+  });
+});
+
+describe('the duration of a topic: strictly between max(60, field) and 120, three apart and spread', () => {
+  it('the range the field leaves', () => {
+    expect([30, 60, 75, 90].map(T.durRange)).toEqual([{ min: 61, max: 119 }, { min: 61, max: 119 }, { min: 76, max: 119 }, { min: 91, max: 119 }]);
+    for (const d of [99, 120, 180]) expect(T.durRange(d), d).toBe(null);                  // three durations 10 s apart no longer fit
+  });
+  it('three durations: whole seconds inside the range, 10 s apart or more, one in each third; what is taken leaves the rest', () => {
+    for (const field of [30, 60, 75, 90, 98]) for (let k = 0; k < 60; k++) {
+      const r = T.durRange(field), d = T.completeDurations([], r);
+      expect(d).toHaveLength(3);
+      for (const x of d) { expect(Number.isInteger(x)).toBe(true); expect(x).toBeGreaterThan(Math.max(60, field)); expect(x).toBeLessThan(120); }
+      expect(d[1] - d[0]).toBeGreaterThanOrEqual(10); expect(d[2] - d[1]).toBeGreaterThanOrEqual(10);
+      expect(d.map(x => T.third(x, r))).toEqual([0, 1, 2]);
+      const rest = T.completeDurations([d[1]], r); expect(rest.map(x => T.third(x, r))).toEqual([0, 2]);
+    }
+    const r = T.durRange(60);
+    expect(T.completeDurations([65, 70], r)).toBe(null);     // the same third
+    expect(T.completeDurations([78, 85], r)).toBe(null);     // 7 s apart
+    expect(T.completeDurations([60], r)).toBe(null);         // out of range
+  });
+  it('the validator: inside the range, and a script as long as it says (14.25 characters a second, ±10 %)', () => {
+    const r = T.durRange(60), n = T.charsOf(GOOD), own = T.durFor(GOOD);
+    expect(T.charsFor(60).about).toBe(855);
+    const P = (durasi, extra = '') => T.validateOption(opt() + extra, ctx(TREES, { range: r, ...(durasi ? { durasi } : {}) })).problems;
+    expect(own).toBeGreaterThan(60); expect(P(own)).toEqual([]);
+    expect(P(0, `\nDurasi: ${own} dtk`)).toEqual([]);             // read from the option's own line
+    expect(P(0)).toEqual(['baris "Durasi: <detik> dtk" tidak ada']);
+    expect(P(60)[0]).toBe('durasi 60 dtk di luar rentang 61–119 dtk'); expect(P(120)[0]).toBe('durasi 120 dtk di luar rentang 61–119 dtk');
+    expect(P(119)).toEqual([`panjang naskah ${n} karakter tidak cocok dengan durasi 119 dtk (harus 1527–1865 karakter): kurang ${1696 - n} karakter`]);
+    expect(T.formatOption(T.parseSteps(opt() + '\nDurasi: 90 dtk'))).toBe(opt());      // the topic itself carries no duration: the wizard does
+  });
+  it('the prompt sets each option\'s duration and its length', () => {
+    const p = T.whatifPrompt({ title: TREES, dur: 60, durs: [70, 95, 110], style: doodle });
+    expect(p).toContain('- opsi 1: Durasi: 70 dtk → total 898 sampai 1097 karakter');
+    expect(p).toContain('- opsi 3: Durasi: 110 dtk → total 1411 sampai 1724 karakter');
+    expect(p).toContain('Durasi: <detik> dtk');
   });
 });
 
@@ -212,10 +278,10 @@ describe('a chosen option fills the film\'s object and CTA', () => {
   });
   it('the brief: the topic\'s own transitions; otherwise a pick for the film, the same every time, never the golden three', () => {
     const { buildBrief, filmTransitions } = require('../electron/lib/brief.cjs');
-    const topic = opt({ skenario: 'Kamu coba jalani seperti biasa. Daun tidak perlu disapu.', eskalasi: 'Seiring waktu berjalan, siang jadi panas.', twist: 'Ironisnya, penjual kipas justru untung.' });
+    const topic = opt({ skenario: 'Kamu coba jalanin aja kayak biasa. Daun tidak perlu disapu.', eskalasi: 'Makin lama, siang jadi panas.', twist: 'Ironisnya, penjual kipas justru untung.' });
     expect(filmTransitions(topic, 'x')).toEqual({ from: 'topic', turns: { skenario: 4, eskalasi: 4, twist: 4 } });
     const b = buildBrief(validate({ ...form, topic }, [doodle], {}), 'pohon');
-    expect(b).toContain('- Transitions (the narration must not sound like a template): this film opens the skenario with "Kamu coba jalani seperti biasa", the eskalasi with "Seiring waktu berjalan" and the twist with "Ironisnya" (the topic\'s own: keep them).');
+    expect(b).toContain('- Transitions (the narration must not sound like a template): this film opens the skenario with "Kamu coba jalanin aja kayak biasa", the eskalasi with "Makin lama" and the twist with "Ironisnya" (the topic\'s own: keep them).');
     expect(b).toContain(`CONTOH.md: "${G.TRANSISI_NOTE}"`);
     // the golden three in a topic (or no steps at all): the film gets its own pick
     for (const t of [opt(), 'Kamu bangun, pohon hilang semua.']) {
@@ -259,12 +325,17 @@ let p = ''; process.stdin.on('data', d => { p += d; }); process.stdin.on('end', 
   if (mode === 'error') return process.stdout.write(JSON.stringify({ type: 'result', is_error: true, result: 'boom' }));
   const G = ${JSON.stringify(GOOD)};
   const set = [...p.matchAll(/- opsi (\\d): Skenario "([^"]+)", Eskalasi "([^"]+)", Twist "([^"]+)"/g)].map(m => ({ skenario: m[2], eskalasi: m[3], twist: m[4] }));
-  const gold = { skenario: 'Awalnya kamu mungkin', eskalasi: 'Tapi tunggu dulu', twist: 'Tapi anehnya' };
+  const gold = { skenario: 'Awalnya sih kamu santai aja', eskalasi: 'Tapi tunggu dulu', twist: 'Tapi anehnya' };
   const mk = (thing, room, t, o = {}) => ({ ...G, hook: 'Bagaimana jika besok pagi kamu membuka ' + thing + ' ' + room + 'mu, dan semua pohon di luar sudah hilang?',
-    skenario: t.skenario + '. Tidak ada lagi daun yang harus disapu.', eskalasi: t.eskalasi + ', siang jadi jauh lebih panas. Tanah longsor. Buah makin langka.',
-    twist: t.twist + ', penjual kipas angin justru untung. Dan rumput liar.',
+    skenario: t.skenario + '. Nggak ada lagi daun yang harus disapu, enak sih, kan.', eskalasi: t.eskalasi + ', siang jadi panas banget. Mitosnya, semua oksigen dari hutan. Faktanya, sekitar separuhnya dari laut. Tanah longsor gara-gara itu. Buah makin langka.',
+    twist: t.twist + ', penjual kipas angin justru untung. Dan rumput liar, dong.',
     penutup: 'Sekarang coba kamu lihat ' + thing + ' ' + room + 'mu. Pemandangan hijau itu ternyata penyejuk rumahmu.', ...o, objek: thing + ' ' + room });
-  const fmt = s => ['Hook', 'Skenario', 'Eskalasi', 'Twist', 'Insight', 'Penutup', 'CTA'].map(l => l + ': ' + s[l.toLowerCase()]).join('\\n') + '\\nObjek: ' + s.objek;
+  // the length and the duration the prompt sets for each option (DURASI PER OPSI): padded to the middle of what it allows. mode
+  // 'wrong-dur' says 45 dtk, 'short' stops at the bare script
+  const D = [...p.matchAll(/- opsi \\d: Durasi: (\\d+) dtk → total (\\d+) sampai (\\d+) karakter/g)].map(m => ({ d: +m[1], n: (+m[2] + +m[3]) / 2 }));
+  const KEYS = ['hook', 'skenario', 'eskalasi', 'twist', 'insight', 'penutup', 'cta'];
+  const fill = (s, i) => { const o = { ...s, durasi: D[i].d }; while (mode !== 'short' && KEYS.map(k => o[k]).join(' ').length < D[i].n - 15) o.eskalasi += ' Dan itu baru awalnya aja, lho.'; return o; };
+  const fmt = s => ['Hook', 'Skenario', 'Eskalasi', 'Twist', 'Insight', 'Penutup', 'CTA'].map(l => l + ': ' + s[l.toLowerCase()]).join('\\n') + '\\nObjek: ' + s.objek + '\\nDurasi: ' + (mode === 'wrong-dur' ? 45 : s.durasi) + ' dtk';
   const things = [['jendela', 'kamar'], ['pintu', 'dapur'], ['tirai', 'ruang tamu']];
   const t = i => (mode === 'stubborn' || (mode === 'golden' && n === 1)) ? gold : mode === 'copy' && n === 1 ? set[0]
     : mode === 'first' && n === 1 && i === 0 ? JSON.parse(process.env.FAKE_FIRST) : set[i] || set[0];
@@ -272,10 +343,10 @@ let p = ''; process.stdin.on('data', d => { p += d; }); process.stdin.on('end', 
   if (mode === 'fix-once' && n === 1) opts = [opts[0], { ...opts[1], twist: 'Penjual kipas senang.' }, mk('lemari', 'kamar', t(2), { twist: t(2).twist + ', warung es justru untung.' })];
   if (mode === 'always-bad') opts = opts.map(o => ({ ...o, insight: 'Pohon itu penting.' }));
   if (mode === 'dup') opts = [0, 1, 2].map(i => mk('jendela', 'kamar', t(i)));
-  process.stdout.write(JSON.stringify({ type: 'result', is_error: false, result: opts.map((o, i) => (i + 1) + '.\\n' + fmt(o)).join('\\n\\n'), duration_ms: 5 }));
+  process.stdout.write(JSON.stringify({ type: 'result', is_error: false, result: opts.map(fill).map((o, i) => (i + 1) + '.\\n' + fmt(o)).join('\\n\\n'), duration_ms: 5 }));
 });`;
 const TWIST_TURNS = `Twist harus dibuka dengan salah satu transisi: ${G.TRANSISI_TWIST.map(t => `"${t}"`).join(', ')}`;
-const TEMPLATE = 'ketiga transisi bawaan dipakai bersamaan ("Awalnya kamu mungkin" + "Tapi tunggu dulu" + "Tapi anehnya"): terdengar seperti templat';
+const TEMPLATE = 'ketiga transisi bawaan dipakai bersamaan ("Awalnya sih kamu santai aja" + "Tapi tunggu dulu" + "Tapi anehnya"): terdengar seperti templat';
 // every option of a result: its transitions, all different step by step, never the golden three together
 const distinct = r => { const x = r.options.map(o => T.turnsOf(T.parseSteps(o).steps));
   for (const s of G.TRANSISI_STEPS) { expect(x.every(y => y[s] >= 0)).toBe(true); expect(new Set(x.map(y => y[s])).size, s).toBe(x.length); }
@@ -293,7 +364,7 @@ describe('suggest for Bagaimana Jika, with a fake CLI', () => {
     const r = await go('good');
     expect(r).toMatchObject({ ok: true, count: 3, calls: 1, retried: false, dropped: [], kind: 'HILANG_ADA', domain: { id: 'EKOLOGI' }, error: null });
     expect(r.options[0].split('\n').map(l => l.split(':')[0])).toEqual(['Hook', 'Skenario', 'Eskalasi', 'Twist', 'Insight', 'Penutup', 'CTA', 'Objek']);
-    for (const o of r.options) expect(T.validateOption(o, ctx(TREES)).ok).toBe(true);
+    for (const o of r.options) expect(T.validateOption(o, ctx(TREES)).problems).toEqual([]);
     distinct(r);
     expect(prompts()[0]).toContain('RUMUS 7 LANGKAH');
     expect(prompts()[0]).toContain('VARIASI TRANSISI');
@@ -303,7 +374,7 @@ describe('suggest for Bagaimana Jika, with a fake CLI', () => {
     expect(r).toMatchObject({ ok: true, count: 3, calls: 2, retried: true });
     expect(r.dropped).toEqual([[TWIST_TURNS], ['kata terlarang untuk judul ini: warung'],
       ['objek "jendela kamar" sudah dipakai opsi lain: pilih benda lain']]);                  // the second answer repeats the first one's object
-    expect(r.options.map(o => T.parseSteps(o).objek)).toEqual(['jendela kamar', 'pintu dapur', 'tirai ruang tamu']);
+    expect(r.options.map(o => T.parseSteps(o).objek).sort()).toEqual(['jendela kamar', 'pintu dapur', 'tirai ruang tamu']);   // shown by duration
     distinct(r);
     const second = prompts()[1];
     expect(second).toContain(`Koreksi: jawaban sebelumnya tidak mengikuti rumus 7 langkah.\n- opsi 2: ${TWIST_TURNS}\n- opsi 3: kata terlarang untuk judul ini: warung`);
@@ -347,12 +418,33 @@ describe('suggest for Bagaimana Jika, with a fake CLI', () => {
     const r = await go('always-bad');
     expect(r).toMatchObject({ ok: false, count: 0, options: [], calls: 3, error: 'Belum ada opsi yang lolos rumus 7 langkah setelah 3 percobaan. Coba lagi.' });
     expect(r.dropped).toHaveLength(9);
-    expect(prompts()[2]).toContain('Tulis 3 opsi BARU, dengan benda dan sudut pandang yang berbeda, tepat mengikuti rumus 7 langkah dan transisi yang ditetapkan di atas.');
+    expect(prompts()[2]).toContain('Tulis 3 opsi BARU, dengan benda dan sudut pandang yang berbeda, tepat mengikuti rumus 7 langkah, transisi dan durasi yang ditetapkan di atas.');
   });
   it('the same object three times: one is kept, the rest asked again; what passes is shown with the reason', async () => {
     const r = await go('dup');
     expect(r).toMatchObject({ ok: false, count: 1, calls: 3, error: 'Hanya 1 opsi yang lolos rumus 7 langkah setelah 3 percobaan. Klik Coba lagi untuk opsi lain.' });
     expect(r.dropped[0]).toEqual(['objek "jendela kamar" sudah dipakai opsi lain: pilih benda lain']);
+  });
+  it('the durations: three, apart and spread, with the option; a wrong one is set from the script\'s own length', async () => {
+    const r = await go('good'), range = T.durRange(60);
+    expect(r.durations).toHaveLength(3);
+    expect(r.durations.map(d => T.third(d, range))).toEqual([0, 1, 2]);                    // shown from short to long
+    r.options.forEach((o, i) => { expect(T.validateOption(o, ctx(TREES, { range, durasi: r.durations[i] })).problems).toEqual([]); expect(o).not.toMatch(/Durasi/); });
+    fs.rmSync(path.join(dir, 'topic-cwd'), { recursive: true });
+    const w = await go('wrong-dur');                                                       // every option says 45 dtk
+    expect(w).toMatchObject({ ok: true, count: 3, calls: 1 });
+    expect(w.durations.map(d => T.third(d, range))).toEqual([0, 1, 2]);
+  });
+  it('scripts too short for any duration in the range are dropped', async () => {
+    const r = await go('short');
+    expect(r).toMatchObject({ ok: false, count: 0, calls: 3, durations: [] });
+    expect(r.dropped[0][0]).toMatch(/^panjang naskah \d+ karakter tidak cocok dengan durasi \d+ dtk/);
+  });
+  it('the field as the lower limit: 90 gives 91–119; 120 leaves no range, and says so without a call', async () => {
+    process.env.FAKE_MODE = 'good';
+    const at = d => T.suggest(cli, { title: TREES, dur: d, style: doodle, genre: W }, { cwd: path.join(dir, 'topic-cwd'), timeoutS: 20 });
+    const r = await at(90); expect(r.ok).toBe(true); expect(Math.min(...r.durations)).toBeGreaterThan(90); expect(Math.max(...r.durations)).toBeLessThan(120);
+    expect(await at(120)).toMatchObject({ ok: false, count: 0, calls: 0, error: expect.stringMatching(/Durasi 120 dtk terlalu panjang sebagai batas bawah/) });
   });
   it('a CLI error is reported as before, after one call', async () => {
     const r = await go('error');
