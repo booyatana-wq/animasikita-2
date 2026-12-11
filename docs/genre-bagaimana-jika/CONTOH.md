@@ -27,23 +27,60 @@ Setiap topik dan setiap naskah Bagaimana Jika mengikuti tujuh langkah ini, berur
 
 | # | Langkah | Bentuk | Contoh |
 |---|---|---|---|
-| 1 | Hook | Bagaimana jika [waktu dekat] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? | Bagaimana jika besok pagi kamu buka HP, dan tidak ada sinyal? |
-| 2 | Skenario | [transisi skenario] [reaksi pertama: meremehkan, lega atau menjalani seperti biasa]. [Satu sisi positif kecil, boleh satu celetukan lucu]. [Benda dari hook muncul lagi]. | Kamu pikir ini cuma hal kecil. Toh kamu nggak pernah ke Mars, kan. |
+| 1 | Hook | (a) DISCOVERY: Bayangin [waktu dekat] kamu [menemukan premisnya lewat kanal yang masuk akal], [premis terjadi]. Atau (b) DIRECT: Pernah bayangin gak [premis terjadi]? | Coba bayangin saat kamu nonton berita, pembawa acara berita bilang kalau 1 dollar menginjak angka 20.000 rupiah. |
+| 2 | Skenario | [transisi skenario] [reaksi pertama: meremehkan, lega atau menjalani seperti biasa]. [Satu sisi positif kecil, boleh satu celetukan lucu]. [Objek muncul lagi; kalau hook-nya DIRECT, di sinilah objeknya pertama kali muncul]. | Kamu pikir ini cuma hal kecil. Toh kamu nggak pernah ke Mars, kan. |
 | 3 | Eskalasi | [transisi eskalasi] [waktu berlalu bila transisinya belum menyebutnya, mis. "beberapa minggu kemudian"], [akibat 1 yang makin berat]. [Mitos berlabel, lalu faktanya]. [Akibat 2 yang lebih berat]. [Akibat 3 yang menyentuh hidupmu langsung]. | Makin lama, orbitnya berubah. Musim jadi kacau. Meteor mulai kelihatan dari teras kamu. |
 | 4 | Twist | [transisi twist], [pihak tak terduga yang diuntungkan atau berkembang]. [Pihak tak terduga 1]. [Pihak tak terduga 2]. | Ironisnya, astronom malah senang. Agen wisata antariksa kebanjiran order, dong. |
 | 5 | Insight | Jadi [topik] bukan cuma soal [hal permukaan]. Ternyata dia [peran tersembunyi yang baru kelihatan]. | Jadi planet bukan cuma soal langit sepi. Ternyata mereka penjaga yang nggak kelihatan. |
-| 6 | Penutup | Sekarang coba kamu lihat [benda dari hook]. [Benda itu jadi bermakna baru: serius dan reflektif, tanpa humor]. | Sekarang coba kamu lihat poster tata surya di kamarmu. Satu titik biru, sendirian. |
+| 6 | Penutup | Sekarang coba kamu lihat [objek]. [Benda itu jadi bermakna baru: serius dan reflektif, tanpa humor]. | Sekarang coba kamu lihat poster tata surya di kamarmu. Satu titik biru, sendirian. |
 | 7 | CTA | Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau [premis]? Komen di bawah, dan jangan lupa follow. | Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau semua planet tiba-tiba hilang? Komen di bawah, dan jangan lupa follow. |
 
 Langkah 1 menyesuaikan jenis skenario (lompat waktu hanya untuk `KEJUTAN` dan `HILANG_ADA`; lihat **Hook** di bawah):
 
 | Jenis | Hook |
 |---|---|
-| `KEJUTAN` | Bagaimana jika [waktu dekat, mis. besok pagi atau malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? |
-| `HILANG_ADA` | Bagaimana jika [waktu dekat, mis. besok pagi atau malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [premis terjadi]? |
-| `KEMAMPUAN` | Bagaimana jika mulai [waktu dekat, mis. malam ini] kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata kamu [bisa atau nggak bisa …]? (waktu hanya tepat setelah "mulai") |
-| `SEJARAH_ALTERNATIF` | Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan ternyata [masa lalunya berbeda]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
-| `SKALA` | Bagaimana jika kamu [aksi sehari-hari dengan benda di rumah yang mewakili topik], dan [sesuatu itu] [sebesar atau sekecil …]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
+| `KEJUTAN` | (a) DISCOVERY: Bayangin [waktu dekat, mis. besok pagi atau malam ini] kamu [menemukan premisnya lewat kanal yang masuk akal], [premis terjadi]. Atau (b) DIRECT: Pernah bayangin gak [premis terjadi]? |
+| `HILANG_ADA` | (a) DISCOVERY: Bayangin [waktu dekat, mis. besok pagi atau malam ini] kamu [menemukan premisnya lewat kanal yang masuk akal], [premis terjadi]. Atau (b) DIRECT: Pernah bayangin gak [premis terjadi]? |
+| `KEMAMPUAN` | (a) DISCOVERY: Bayangin mulai [waktu dekat, mis. malam ini] kamu [menemukan premisnya lewat kanal yang masuk akal], kamu [bisa atau nggak bisa …]. Atau (b) DIRECT: Pernah bayangin gak kamu [bisa atau nggak bisa …]? (waktu hanya tepat setelah "mulai") |
+| `SEJARAH_ALTERNATIF` | (a) DISCOVERY: Bayangin kamu [menemukan premisnya lewat kanal yang masuk akal], [masa lalunya berbeda]. Atau (b) DIRECT: Pernah bayangin gak [masa lalunya berbeda]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
+| `SKALA` | (a) DISCOVERY: Bayangin kamu [menemukan premisnya lewat kanal yang masuk akal], [sesuatu itu] [sebesar atau sekecil …]. Atau (b) DIRECT: Pernah bayangin gak [sesuatu itu] [sebesar atau sekecil …]? (tanpa frasa lompat waktu seperti "besok pagi" atau "tiba-tiba") |
+
+## Hook kausal (wajib, semua film baru)
+
+Keputusan owner (11 Des 2026): hook harus punya alasan. Hook lama menempelkan aksi sehari-hari ke premis yang tidak ada hubungannya, dan ketiga opsi terdengar sama. Aturan dan pemeriksanya ada di `app/electron/lib/hook.cjs`; dipakai prompt **Buatkan 3 topik**, brief agent, dan linter. Wajib salah satu:
+
+- **(a) DISCOVERY:** tokoh MENEMUKAN atau MENGALAMI premis lewat kanal yang masuk akal untuk topik itu.
+- **(b) DIRECT:** pertanyaan langsung ke premis ("Pernah bayangin gak …", "Coba bayangin …"), tanpa aksi-benda paksaan.
+
+**Dilarang** aksi dengan benda yang tidak kausal dengan premis. Tesnya: "kalau aku melakukan itu, apa aku jadi tahu premisnya?"
+
+| | Contoh owner | Kenapa |
+|---|---|---|
+| BURUK | "Bagaimana jika besok pagi kamu masak mi instan di dapurmu, dan satu dollar jadi dua puluh ribu rupiah?" | masak mi nggak bikin kamu tahu kurs |
+| BURUK | "Bagaimana jika malam ini kamu nonton televisi di ruang tamumu, dan satu dollar jadi dua puluh ribu rupiah?" | nonton TV nggak bikin kamu tahu kurs; nonton BERITA baru masuk akal |
+| BURUK | "Bagaimana jika besok sore kamu menghitung isi celengan di kamarmu, dan satu dollar jadi dua puluh ribu rupiah?" | celengan rupiah nggak ada hubungannya dengan kurs |
+| BAGUS | "Bayangin kamu buka Instagram dan melihat postingan media berita yang kamu follow bikin postingan 1 dollar sudah tembus 20.000 rupiah." | DISCOVERY |
+| BAGUS | "Coba bayangin saat kamu nonton berita, pembawa acara berita bilang kalau 1 dollar menginjak angka 20.000 rupiah." | DISCOVERY |
+| BAGUS | "Pernah bayangin gak gimana jadinya kalau nilai tukar 1 dollar ke rupiah jadi 20.000 rupiah?" | DIRECT |
+
+Tiru polanya, jangan kalimatnya.
+
+| Domain | Kanal yang masuk akal (DISCOVERY) |
+|---|---|
+| EKONOMI | postingan berita di Instagram, pembawa acara berita, grup WA keluarga, aplikasi bank atau kurs, papan harga, struk belanja, harga di warung, tagihan |
+| BIOLOGI_TUBUH | timbangan, cermin kamar mandi, jam tangan yang mengukur detak, termometer, tensimeter, tangan di dada, postingan berita kesehatan |
+| ASTRONOMI_ALAM | langit dari jendela atau halaman, poster, kalender, jam, prakiraan cuaca, pemandangan di luar, postingan berita |
+| EKOLOGI | halaman, kebun, jendela, pohon atau pot di depan rumah, suara di luar (atau nggak adanya), tempat hewan itu biasa muncul, postingan berita |
+| PSIKOLOGI_PIKIRAN | cermin, isi kepala temanmu, obrolan, chat, foto lama, mimpi, postingan berita |
+| SEJARAH | buku pelajaran, uang kertas, peta, nama jalan, museum, KTP, postingan berita |
+| TEKNOLOGI_AI | layar HP atau laptop, notifikasi, sinyal, aplikasi yang nggak bisa dibuka, chat, saklar lampu, postingan berita |
+| UMUM | postingan berita di Instagram, pembawa acara berita, grup WA keluarga, pemandangan dari jendela, jam atau kalender |
+
+- **Tiga opsi, tiga pembuka.** Studio menetapkannya di prompt, acak: satu "Bayangin …" dan satu "Coba bayangin …" (DISCOVERY), satu "Pernah bayangin gak …" (DIRECT). Paling banyak dua opsi yang tampil dibuka sama.
+- **Objek personal tetap berputar.** DISCOVERY: objeknya kanal itu sendiri (layar HP, struk, cermin). DIRECT tidak memuat benda, jadi objeknya pertama kali muncul di Skenario. Keduanya kembali di Penutup.
+- "Bagaimana jika … kamu …" masih boleh, hanya untuk DISCOVERY. Hook tidak harus berupa pertanyaan.
+- `validateOption` **menolak** hook yang tidak kausal. Di linter, `hook_kausal` FAIL (WARN bila `SCRIPT_STRICT=0`), hanya untuk film dengan `"gaya": "ngobrol"`; film lama dan ketiga naskah emas tidak diperiksa.
+- Di luar EKONOMI, prompt memakai pola yang sama dengan "[premis]" sebagai ganti dollar, supaya larangan kata domain tetap berlaku.
 
 ## Variasi Transisi
 
@@ -69,10 +106,10 @@ Narasi yang selalu dibuka dengan "Awalnya kamu mungkin …", lalu "Tapi tunggu d
 Sebelum opsi tampil ke owner, `validateOption` memeriksa setiap opsi:
 
 - ketujuh langkah ada, dengan labelnya, dan urutannya benar;
-- Hook, Insight, Penutup dan CTA dibuka dengan kata pembukanya ("Bagaimana jika", "Jadi", "Sekarang coba kamu lihat", "Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau"); Skenario, Eskalasi dan Twist dibuka dengan salah satu transisi dari daftarnya (**Variasi Transisi** di atas); Insight memuat "bukan cuma soal", CTA "Komen di bawah" dan "jangan lupa follow";
+- Insight, Penutup dan CTA dibuka dengan kata pembukanya ("Jadi", "Sekarang coba kamu lihat", "Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau"); Skenario, Eskalasi dan Twist dibuka dengan salah satu transisi dari daftarnya (**Variasi Transisi** di atas); Insight memuat "bukan cuma soal", CTA "Komen di bawah" dan "jangan lupa follow";
 - tidak ada transisi yang dipakai 2x dalam satu naskah;
-- Hook menyebut "kamu", berupa pertanyaan, memakai benda atau tempat di rumahmu, dan tidak lompat waktu bila jenisnya melarang;
-- benda di baris `Objek:` ada di Hook dan kembali di Penutup; bukan benda dari contoh; tiga opsi, tiga benda berbeda;
+- Hook kausal (**Hook kausal** di bawah), dan tidak lompat waktu bila jenisnya melarang;
+- benda di baris `Objek:` ada di Hook (atau di Skenario, bila hook-nya DIRECT) dan kembali di Penutup; bukan benda dari contoh; tiga opsi, tiga benda berbeda;
 - tanpa kata terlarang: warung, petani, karung, papan harga, dolar di luar domain ekonomi; doodle, lab, laboratorium, observatorium, peneliti, ilmuwan, kecuali judulnya menyebutnya.
 
 - gaya ngobrol, fakta, mitos, humor dan penutup serius (**Gaya ngobrol** di bawah);
@@ -95,7 +132,7 @@ Keputusan owner (11 Des 2026), setelah membandingkan naskah baku dengan naskah n
 | Hemat | kata buku lain (tidak, namun, sehingga, telah, dapat, …): lebih dari 3 dalam satu naskah dianggap terlalu baku |
 | FAKTA (wajib) | satu fakta nyata dengan angka, tahun, atau kata "faktanya"; punya baris `fakta` bersumber di FACTS.md |
 | MITOS (wajib) | satu anggapan populer, **diberi label** ("Mitosnya …", "… Itu mitos."), lalu langsung diuji atau dibantah fakta; di Skenario atau Eskalasi, bukan di Twist |
-| HUMOR (wajib) | satu atau dua celetukan ringan di Skenario, Eskalasi atau Twist; tidak mengejek orang |
+| HUMOR (wajib) | satu atau dua celetukan ringan di Skenario, Eskalasi atau Twist; tidak mengejek orang; **memakai hal harian orang Indonesia** (mantan, grup WA keluarga, tanggal tua/gajian/THR, cicilan, ojol, kopi sachet, ibu/arisan/tetangga, token listrik, kuota internet, kondangan; warung hanya di topik ekonomi). Dilarang situasi yang jarang dialami orang Indonesia. BURUK: "sisa dollar liburan di lacimu jadi berharga". BAGUS: "Dan kalau mantan lewat di depan mata, deg-deganmu sekarang dua kali lipat." |
 | PENUTUP (wajib) | **serius dan reflektif, tanpa humor**; objek personal dari hook kembali di sini |
 
 **Buatkan 3 topik** menolak opsi yang melanggar. Untuk film, linter memberi **WARN** (tidak menahan build) pada film yang `beats.json`-nya berisi `"gaya": "ngobrol"` (semua film baru):
@@ -103,15 +140,16 @@ Keputusan owner (11 Des 2026), setelah membandingkan naskah baku dengan naskah n
 - `gaya_ngobrol`: ada kata kaku, kurang dari 4 kata lisan yang berbeda, atau terlalu banyak kata buku (CTA tidak dihitung);
 - `mitos`: ada label mitos dan ada ujinya; `fakta_isyarat`: ada angka, tahun atau "faktanya";
 - `humor`: ada partikelnya ("sih", "dong", "kan", …) di Skenario sampai Twist; lucu atau tidaknya dinilai agent lewat rubrik; `penutup_serius`: tidak ada canda di penutup.
+- `humor_relate`: humornya (baris `"humor": true` di lines.json, atau seluruh cerita) memuat paling sedikit satu hal harian Indonesia dari daftar `SENTUH` di `gaya.cjs`, dan tidak memuat situasi yang jarang dialami. Di **Buatkan 3 topik**, opsi yang humornya belum relate diminta ulang; bila masih begitu, opsi tetap tampil dengan tanda ⚠.
 
 Ketiga naskah emas owner di bawah ditulis sebelum aturan ini, jadi tidak ditiru bahasanya, hanya strukturnya. Yang ditunjukkan ke model di prompt adalah dua naskah ngobrol ini (ditulis studio; `CHAT` di `topics.cjs`):
 
-### Naskah ngobrol 1: Bagaimana jika semut tiba-tiba menghilang (83 dtk)
+### Naskah ngobrol 1: Bagaimana jika semut tiba-tiba menghilang (85 dtk)
 
 | Langkah | Naskah |
 |---|---|
-| Hook | Bagaimana jika besok pagi kamu buka toples gula di dapurmu, dan nggak ada satu semut pun di seluruh dunia? |
-| Skenario | Kamu pikir ini cuma hal kecil. Malah enak sih, toples gula aman, nggak perlu lagi drama niupin semut dari kue. Kamu sampai senyum-senyum sendiri di dapur. |
+| Hook | Coba bayangin besok pagi kamu buka toples gula yang biasanya dikerubungi semut, dan nggak ada satu pun yang datang. |
+| Skenario | Kamu pikir ini cuma hal kecil. Malah enak sih, toples gula aman, ibu kamu pun berhenti ngomel gara-gara tutupnya nggak rapat. Kamu sampai senyum-senyum sendiri di dapur. |
 | Eskalasi | Beberapa minggu kemudian, sampah di halaman mulai numpuk. Mitosnya, semut itu cuma tukang rusuh. Faktanya, di Bumi ada sekitar 20 kuadriliun semut, dan kerjaan mereka bersih-bersih sama gemburin tanah. Gara-gara mereka nggak ada, tanah jadi keras, tanaman di pot kamu layu, dan bau busuknya kecium sampai ke teras. |
 | Twist | Yang nggak disangka, ada yang lagi pesta besar. Rayap. Semut itu musuh bebuyutannya, jadi sekarang mereka bebas makan kayu, termasuk kusen pintu kamu. Kecoa juga ikutan senang, soalnya saingan rebutan remah udah nggak ada. |
 | Insight | Jadi semut bukan cuma soal gigitan yang bikin gatal. Ternyata mereka petugas kebersihan yang nggak pernah minta gaji. |
@@ -123,8 +161,8 @@ Ketiga naskah emas owner di bawah ditulis sebelum aturan ini, jadi tidak ditiru 
 
 | Langkah | Naskah |
 |---|---|
-| Hook | Bagaimana jika malam ini kamu menatap poster tata surya di kamarmu, dan semua planet selain Bumi hilang? |
-| Skenario | Hari pertama, semuanya masih biasa aja. Kamu tetap berangkat kerja, tetap kena macet, dan jujur aja, kamu juga nggak pernah ke Mars, kan. Malah ada untungnya sih. Hafalan planet buat anak SD jadi gampang banget: tinggal satu. |
+| Hook | Pernah bayangin gak gimana jadinya kalau semua planet di tata surya hilang, dan cuma Bumi yang sisa? |
+| Skenario | Hari pertama, semuanya masih biasa aja. Kamu tetap kena macet, terus pulang dan melirik poster tata surya di kamarmu. Toh kamu nggak pernah ke Mars, kan. Yang heboh cuma grup WA keluarga, om kamu udah kirim puluhan pesan terusan, dong. |
 | Eskalasi | Tapi ada yang nggak kamu duga. Mitosnya, Jupiter itu tameng yang selalu nangkis asteroid buat kita. Faktanya, massa Jupiter lebih dari dua kali gabungan semua planet lain, dan tarikannya bisa menjauhkan batu, bisa juga malah melemparnya ke arah kita. Pas Jupiter hilang, jutaan asteroid pelan-pelan pindah jalur. Nggak ada lagi yang bisa nebak, batu mana yang bakal lewat di atas rumah kamu. |
 | Twist | Eh, ternyata ada yang malah untung. Tukang ramal bintang. Planet pembawa sialnya udah nggak ada, jadi semua zodiak bisa dikarang ulang dari nol. Pabrik poster juga panen, soalnya satu sekolahan harus ganti gambar, dong. |
 | Insight | Jadi tata surya bukan cuma soal bola-bola cantik di langit. Ternyata mereka tetangga yang bikin Bumi punya tempat. |
@@ -451,7 +489,7 @@ Total anggarannya 856 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "hook",
    "fn": "hook",
    "label": "Hook: ajakan berimajinasi",
-   "hint": "\"Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis terjadi]?\", diucapkan di baris pertama, paling lama 5 detik",
+   "hint": "hook kausal: kamu menemukan premisnya lewat kanal yang masuk akal (\"Bayangin kamu …\"), atau pertanyaan langsung (\"Pernah bayangin gak …?\"); tanpa aksi-benda yang nggak ada hubungannya; diucapkan di baris pertama, paling lama 5 detik",
    "t": [
     0,
     5
@@ -464,7 +502,7 @@ Total anggarannya 856 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil (boleh satu celetukan lucu) dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil (boleh satu celetukan lucu) dan objek personalnya; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.1
@@ -516,7 +554,7 @@ Total anggarannya 856 karakter (≤ 900). Film 30 dtk memakai bentuk yang sama, 
    "id": "penutup",
    "fn": "penutup",
    "label": "Penutup: benda dari hook",
-   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya (serius dan reflektif, tanpa humor), lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
+   "hint": "\"Sekarang coba kamu lihat [objek personal].\" dengan arti barunya (serius dan reflektif, tanpa humor), lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
    "t": [
     43.2,
     56

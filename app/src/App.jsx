@@ -89,7 +89,7 @@ const GENRE_HINT = {
   marketing: 'masalah nyata → produk (nama wajib) → 2 bukti konkret → CTA persis',
   edukasi: 'hook ≤ 3 dtk → 2–3 fakta + sumber → mekanisme lewat benda → takeaway → penutup',
   cerita: 'tokoh + tujuan → konflik → twist/resolusi · emosi naik-turun · pesan tersirat',
-  'bagaimana-jika': 'gaya ngobrol · ajakan "Bayangin kamu …" ≤ 5 dtk → kamu (penonton) + objekmu → 3 dampak → "Eh, tunggu": twist (yang justru untung) → insight ≤ 14 kata · 1 fakta + 1 mitos yang dibantah + humor ringan → penutup serius: objek kembali + pertanyaan ke kamu (di penutup atau CTA) → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
+  'bagaimana-jika': 'gaya ngobrol · ajakan "Bayangin kamu …" ≤ 5 dtk, kausal → kamu (penonton) + objekmu → 3 dampak → "Eh, tunggu": twist (yang justru untung) → insight ≤ 14 kata · 1 fakta + 1 mitos yang dibantah + humor yang relate → penutup serius: objek kembali + pertanyaan ke kamu (di penutup atau CTA) → CTA follow/subscribe · angka ilustrasi tanpa label layar · tanpa riset web',
 };
 const WHATIF = 'bagaimana-jika';
 const DUR_LABEL = d => (d >= 120 ? `${d / 60} menit` : `${d} dtk`);
@@ -141,7 +141,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
   const suggest = async () => {
     setTp(x => ({ ...x, busy: true, error: '' }));
     const r = await api.suggestTopics({ title: f.title, dur: f.genre === WHATIF ? durMin : Number(f.dur), style: f.style, genre: f.genre, ...(f.genre === WHATIF ? { scenario } : {}) }).catch(() => ({ ok: false, options: [], error: 'Gagal memanggil CLI.' }));
-    setTp(x => ({ busy: false, sel: r.options.length ? null : x.sel, options: r.options.length ? r.options : x.options, durations: r.options.length ? r.durations || [] : x.durations, error: r.ok ? '' : r.error || 'Gagal membuat topik.', seconds: r.seconds ?? null }));
+    setTp(x => ({ busy: false, sel: r.options.length ? null : x.sel, options: r.options.length ? r.options : x.options, durations: r.options.length ? r.durations || [] : x.durations, warnings: r.options.length ? r.warnings || [] : x.warnings, error: r.ok ? '' : r.error || 'Gagal membuat topik.', seconds: r.seconds ?? null }));
   };
   const pick = i => { setTp(x => ({ ...x, sel: i })); setF(x => ({ ...x, topic: tp.options[i], ...(tp.durations[i] ? { dur: tp.durations[i] } : {}) })); };
   return (
@@ -163,7 +163,7 @@ function Wizard({ defaults, auth, running, log, exit, onCreate, onResume, onStop
             {tp.options.map((o, i) => (
               <label key={i} className={`topic-opt ${tp.sel === i ? 'on' : ''}`} data-testid={`w-opt-${i + 1}`}>
                 <input type="radio" name="topic-opt" checked={tp.sel === i} onChange={() => pick(i)} disabled={locked} />
-                <span className="n">{i + 1}</span><span className="t">{o}</span>
+                <span className="n">{i + 1}</span><span className="t">{o}{tp.warnings?.[i] ? <em className="warn-t small" data-testid={`w-opt-warn-${i + 1}`}>{`\n⚠ ${tp.warnings[i]}`}</em> : null}</span>
                 {tp.durations[i] ? <span className="badge opt-dur" title="durasi film bila opsi ini dipilih" data-testid={`w-opt-dur-${i + 1}`}>±{tp.durations[i]} dtk</span> : null}</label>))}
             <div className="topics-foot"><span className="muted small">Pilih satu untuk mengisi TOPIK{tp.durations.length ? ' dan DURASI film' : ''} (tetap bisa diedit).</span>
               <button onClick={() => suggest()} disabled={locked || tp.busy || !f.title.trim() || !auth?.ok} data-testid="w-topics-retry">Ulangi</button></div>

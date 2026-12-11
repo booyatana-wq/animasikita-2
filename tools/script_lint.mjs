@@ -44,7 +44,9 @@
 // opts.strict (default: SCRIPT_STRICT is not 0) decides those WARN-or-FAIL checks; opts.root is the repository root the hooks of the
 // other what-if films are read from (default: the one this file is in); opts.others ([{ name, text }]) replaces those hooks.
 // A film made with the chat style (beats.json "gaya": "ngobrol") adds WARN-only checks: gaya_ngobrol (spoken words, no stiff ones), and
-// for Bagaimana Jika: mitos (named, then tested), fakta_isyarat, humor (particles) and penutup_serius (no joke in the penutup).
+// for Bagaimana Jika: mitos (named, then tested), fakta_isyarat, humor (particles), humor_relate (the joke, a line marked "humor": true or any
+// of the story, uses a touchpoint of everyday life in Indonesia) and penutup_serius (no joke in the penutup). Such a what-if also gets
+// hook_kausal (hook.cjs): the hook discovers the premise through a fitting channel, or asks about it directly; else WARN, FAIL under SCRIPT_STRICT.
 // FACTS.md rows are read from its tables: the "Angka" cell (else the first) holds the numbers, "Jenis" says ilustrasi or fakta (a
 // table without that column: a row that says ilustrasi, pengandaian or contoh is an illustration, any other row an external fact).
 // It adds to narration_coverage.py, readcheck and the ASR check; it replaces none. No dependencies, nothing written.
@@ -78,9 +80,9 @@ export function wordNumbers(s) {
 }
 const LIMITS = { hook: 3, overLength: 1.3, takeawayWords: 14, whatifHook: 5, hookSlack: .5, cps: 15, maxFacts: 2 };
 export const WHATIF = 'bagaimana-jika';
-const HOOK_Q = /^(?:(?:bagaimana|gimana|apa jadinya|apa yang terjadi) (?:jika|kalau|bila|seandainya)|(?:coba )?(?:bayangkan|bayangin)|seandainya|andaikan|andai|kalau kamu)\b/;
+const HOOK_Q = /^(?:(?:bagaimana|gimana|apa jadinya|apa yang terjadi) (?:jika|kalau|bila|seandainya)|(?:coba )?(?:bayangkan|bayangin)|pernah (?:(?:kamu|nggak|gak|ga) )*(?:bayangin|bayangkan|kebayang)|seandainya|andaikan|andai|kalau kamu)\b/;
 // the viewer's point of view (WARN-only style checks): hook openers, sensory moments, dramatic turns
-export const POV = { opener: /^(?:bayangkan|bayangin|coba|kalau kamu|andaikan)\b/, whatIf: /^bagaimana jika\b/, minKamu: 2,
+export const POV = { opener: /^(?:bayangkan|bayangin|coba|pernah bayangin|kalau kamu|andaikan)\b/, whatIf: /^bagaimana jika\b/, minKamu: 2,
   sensoryRe: /\bkamu(?: [a-z]+)? (?:lihat|melihat|dengar|mendengar|rasakan|merasakan|rasain|ngerasain|cek|buka|pegang)\b/g,
   sensory: ['kamu lihat/melihat', 'kamu dengar/mendengar', 'kamu rasakan/merasakan', 'kamu cek', 'kamu buka', 'kamu pegang'],   // shown in the WARN; sensoryRe decides
   dramatis: ['eh tunggu', 'tapi coba tebak', 'dan yang aneh', 'tapi tunggu', 'anehnya',
@@ -141,6 +143,8 @@ function sheetFor(genre, dur) {
 }
 // the chat style (its word lists, the fact, the myth, the humour): Render Studio's own module, else null
 function gayaLib() { const f = path.join(HERE, 'app', 'electron', 'lib', 'gaya.cjs'); try { return fs.existsSync(f) ? req(f) : null; } catch { return null; } }
+// the causal hook (its two forms, the channels per domain) and the domain of a title: Render Studio's own modules, else null
+function hookLib() { const d = path.join(HERE, 'app', 'electron', 'lib'); try { return fs.existsSync(path.join(d, 'hook.cjs')) ? { ...req(path.join(d, 'hook.cjs')), detectDomain: req(path.join(d, 'domain.cjs')).detectDomain } : null; } catch { return null; } }
 // the genre rules (the kinds of what-if scenario, their framing phrases, the default CTA): Render Studio's own module, else null
 function genreLib() { const f = path.join(HERE, 'app', 'electron', 'lib', 'genre.cjs'); try { return fs.existsSync(f) ? req(f) : null; } catch { return null; } }
 const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
@@ -249,6 +253,9 @@ function chat({ lines, text, sheet, genre, add, GY }) {
   add('fakta_isyarat', f.length ? 'PASS' : 'WARN', f.length ? `isyarat fakta di ${f.map(l => l.id).join('+')}` : 'tidak ada isyarat fakta (angka, tahun atau "faktanya")');
   const h = GY.humor(say(body.filter(l => ['skenario', 'eskalasi', 'twist'].includes(l.beat))));
   add('humor', h.length ? 'PASS' : 'WARN', h.length ? `partikel humor: ${h.join(', ')} (lucunya dinilai agent)` : 'tidak ada isyarat humor ringan di skenario, eskalasi atau twist ("sih", "dong", "kan", …)');
+  // humor_relate: the joke (the line marked "humor": true, else anywhere in the story) uses a touchpoint of everyday life in Indonesia
+  const tale = body.filter(l => ['skenario', 'eskalasi', 'twist'].includes(l.beat)), marked = tale.filter(l => l.humor === true), r = GY.relate(say(marked.length ? marked : tale)), far = GY.relate(say(tale)).jarang;
+  add('humor_relate', r.kena.length && !far ? 'PASS' : 'WARN', far ? `humor dari situasi yang jarang dialami orang Indonesia: "${far}"` : r.kena.length ? `hal harian Indonesia: ${r.kena.join(', ')}${marked.length ? ` (${marked.map(l => l.id).join('+')})` : ''}` : `humor belum kena buat orang Indonesia${marked.length ? ` (${marked.map(l => l.id).join('+')})` : ''}: pakai ${GY.SENTUH_SAY}`);
   const c = GY.canda(say(body.filter(l => l.beat === 'penutup')));
   add('penutup_serius', c.length ? 'WARN' : 'PASS', c.length ? `penutup harus serius, tanpa humor: "${c.join('", "')}"` : 'penutup tanpa humor');
 }
@@ -268,6 +275,13 @@ function whatif({ lines, text, sheet, facts, tl, add, strict, dir, root, opts })
   const long = hookEnd > LIMITS.whatifHook + LIMITS.hookSlack, how = tlh.length ? 'timeline' : `perkiraan ${LIMITS.cps} karakter/dtk`;
   add('tanya', ask && !long ? 'PASS' : 'WARN', [ask ? `${h.id}: pembuka "${text(h).split(/[,?]/)[0].trim()}…"` : `${h.id}: hook bukan pembuka what-if ("bayangkan kamu …", "coba bayangkan …", "kalau kamu …", "andaikan …", "bagaimana jika …?")`,
     `${long ? 'terlalu lama: ' : ''}${hookEnd.toFixed(1)} dtk (${how}; batas ${LIMITS.whatifHook} dtk)`].join('; '));
+
+  // hook_kausal: the viewer discovers the premise through a fitting channel, or the hook asks about it directly (new films: "gaya")
+  const HK = sheet.gaya === 'ngobrol' ? hookLib() : null;
+  if (HK) {
+    const dm = HK.detectDomain(sheet.title || '').id, hk = HK.hookKind(hookText(lines, text), { title: sheet.title || '', domain: dm });
+    add('hook_kausal', hk.kind ? 'PASS' : strict ? 'FAIL' : 'WARN', hk.kind ? (hk.kind === 'discovery' ? 'DISCOVERY: premisnya ditemukan lewat kanal yang masuk akal' : 'DIRECT: pertanyaan langsung ke premis') : `hook tidak kausal (${hk.why}): ${HK.fixHint(dm)}`);
+  }
 
   // tokoh: the viewer is the protagonist; a named character only when the wizard asked for one
   const askLine = String(sheet.ask || '').trim(), isAsk = l => askLine && norm(text(l)).includes(norm(askLine));      // the question to the viewer, which always says "kamu"

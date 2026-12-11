@@ -37,10 +37,11 @@ describe('the formula: seven steps, fixed in code', () => {
     expect(T.FORMULA.map(f => f.starts)).toEqual(['Bagaimana jika', undefined, undefined, undefined, 'Jadi', 'Sekarang coba kamu lihat',
       'Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau']);
     expect(T.FORMULA.slice(1, 4).map(f => f.turns)).toEqual([T.TRANSISI_SKENARIO, T.TRANSISI_ESKALASI, T.TRANSISI_TWIST]);
-    for (const f of T.FORMULA) expect(f.template.startsWith(f.starts || `[transisi ${f.id}]`), f.id).toBe(true);
+    expect(T.FORMULA[0].template).toMatch(/^\(a\) DISCOVERY: Bayangin .* Atau \(b\) DIRECT: Pernah bayangin gak/);
+    for (const f of T.FORMULA.slice(1)) expect(f.template.startsWith(f.starts || `[transisi ${f.id}]`), f.id).toBe(true);
     expect(T.FORMULA[6].template).toMatch(/Komen di bawah, dan jangan lupa follow\.$/);
     expect(Object.keys(T.HOOK_BY_KIND).sort()).toEqual([...G.SCENARIO_IDS].sort());
-    expect(T.HOOK_BY_KIND.KEMAMPUAN).toMatch(/^Bagaimana jika mulai \[waktu dekat/);
+    expect(T.HOOK_BY_KIND.KEMAMPUAN).toMatch(/^\(a\) DISCOVERY: Bayangin mulai \[waktu dekat/);
     for (const k of ['SEJARAH_ALTERNATIF', 'SKALA']) expect(T.HOOK_BY_KIND[k]).toMatch(/tanpa frasa lompat waktu/);
   });
   it('the owner\'s ants and solar system pass; the dollar script, written before the formula, does not (and says why)', () => {
@@ -133,11 +134,15 @@ describe('validateOption: every rule', () => {
     expect(p(opt({ insight: 'Jadi pohon itu penting.' }))).toContain('Insight harus memuat "bukan cuma soal …"');
     expect(p(opt({ cta: 'Menurut kamu, apa hal pertama yang bakal kamu lakukan kalau pohon hilang?' }))).toEqual(['CTA harus memuat "Komen di bawah"', 'CTA harus memuat "jangan lupa follow"']);
   });
-  it('the hook: "kamu", a question, a thing at home, and no time jump where the kind forbids it', () => {
+  it('the hook: a discovery through a fitting channel or a direct question, and no time jump where the kind forbids it', () => {
     const p = (o, t = TREES) => T.validateOption(o, ctx(t)).problems;
-    expect(p(opt({ hook: 'Bagaimana jika besok pagi semua pohon di luar jendela kamar hilang?' }))).toContain('Hook harus menyebut "kamu"');
-    expect(p(opt({ hook: 'Bagaimana jika besok pagi kamu membuka jendela kamarmu, dan semua pohon hilang.' }))).toContain('Hook harus berupa pertanyaan ("…?")');
-    expect(p(opt({ hook: 'Bagaimana jika besok pagi kamu berjalan di hutan, dan semua pohon hilang?' }), TREES)).toContain('Hook harus memakai benda atau tempat di rumahmu (mis. "… di kamarmu", "… di dapur")');
+    for (const hook of ['Bagaimana jika besok pagi kamu masak mi di dapurmu, dan semua pohon hilang?', 'Coba bayangin kamu lagi cuci piring di dapur, terus semua pohon hilang.', 'Besok semua pohon hilang.', 'Bagaimana jika semua pohon hilang?'])
+      expect(p(opt({ hook })).filter(x => /^Hook tidak kausal/.test(x)), hook).toHaveLength(1);
+    expect(p(opt({ hook: 'Bagaimana jika besok pagi kamu masak mi di dapurmu, dan semua pohon hilang?' }), TREES)[0]).toMatch(/pakai \(a\) DISCOVERY: kamu MENEMUKAN premisnya lewat kanal yang masuk akal \(halaman, kebun.*\(b\) DIRECT/);
+    expect(p(opt({ hook: 'Coba bayangin kamu buka jendela kamarmu, dan nggak ada satu pun pohon di luar.' }))).toEqual([]);      // a statement is fine now
+    // a direct question holds no thing: the object comes in with the skenario instead (GOOD's has it)
+    expect(p(opt({ hook: 'Pernah bayangin gak kalau semua pohon di dunia hilang?' }))).toEqual([]);
+    expect(p(opt({ hook: 'Pernah bayangin gak kalau semua pohon di dunia hilang?', skenario: GOOD.skenario.replace('jendela kamarmu', 'rumahmu') }))).toEqual(['objek "jendela kamar" tidak ada di Skenario (hook-nya DIRECT)']);
     const dino = 'Bagaimana jika dinosaurus masih hidup?';
     expect(G.scenarioFor(dino)).toBe('SEJARAH_ALTERNATIF');
     expect(p(opt({ hook: 'Bagaimana jika besok pagi kamu membuka jendela kamarmu, dan dinosaurus lewat?' }), dino))
@@ -147,7 +152,7 @@ describe('validateOption: every rule', () => {
   });
   it('the object: in the hook, back in the penutup, not an example\'s, not another option\'s', () => {
     const p = (o, extra) => T.validateOption(o, ctx(TREES, extra)).problems;
-    expect(p(opt({}, ''))).toContain('baris "Objek: <benda dari hook>" tidak ada');
+    expect(p(opt({}, ''))).toContain('baris "Objek: <objek personal>" tidak ada');
     expect(p(opt({}, 'sapu lidi'))).toEqual(['objek "sapu lidi" tidak ada di Hook', 'objek "sapu lidi" tidak kembali di Penutup']);
     expect(p(opt({ penutup: 'Sekarang coba kamu lihat halaman. Sepi sekali.' }))).toContain('objek "jendela kamar" tidak kembali di Penutup');
     expect(p(opt({ hook: 'Bagaimana jika besok pagi kamu menatap poster di kamarmu, dan semua pohon hilang?', penutup: 'Sekarang coba kamu lihat poster itu. Kosong.' }, 'poster')))
@@ -180,7 +185,7 @@ describe('the what-if prompt', () => {
     expect(picked).toHaveLength(3);
     for (const k of [1, 2, 3]) expect(new Set(picked.map(m => m[k])).size).toBe(3);
     for (const s of ['tanpa tokoh ketiga bernama', 'Ketiga opsi memakai tiga benda berbeda', 'Jangan mengarang fakta sains', T.EXAMPLE_NOTE, 'Bahasa: lisan dan santai, kayak ngobrol sama teman (wajib, bukan pilihan)', 'FAKTA: satu fakta nyata', 'MITOS: satu anggapan populer', 'HUMOR: satu atau dua celetukan', 'PENUTUP: serius dan reflektif, TANPA humor', 'DURASI PER OPSI',
-      'CONTOH (2 naskah utuh)', 'Contoh 1 (Ekologi)', 'Contoh 2 (Astronomi)', D.BAN_RULE, 'Kata "doodle", "lab"', 'Objek: <benda dari hook>']) expect(p, s).toContain(s);
+      'CONTOH (2 naskah utuh)', 'Contoh 1 (Ekologi)', 'Contoh 2 (Astronomi)', D.BAN_RULE, 'Kata "doodle", "lab"', 'Objek: <objek personal>', 'HOOK KAUSAL (wajib)', 'orang Indonesia: WAJIB pakai satu hal harian']) expect(p, s).toContain(s);
     expect(p).not.toMatch(/Setting yang disarankan|teleskop, bulan dan bintang/);
     expect(T.whatifPrompt({ title: 'Bagaimana jika dinosaurus masih hidup?', dur: 60, style: doodle })).toContain(`1) Hook: ${T.HOOK_BY_KIND.SEJARAH_ALTERNATIF}`);
     expect(T.whatifPrompt({ title: 'Bagaimana jika kamu bisa terbang?', dur: 60, style: doodle, scenario: 'SKALA' })).toContain('Jenis skenario: SKALA');   // the form's choice wins
@@ -326,8 +331,12 @@ let p = ''; process.stdin.on('data', d => { p += d; }); process.stdin.on('end', 
   const G = ${JSON.stringify(GOOD)};
   const set = [...p.matchAll(/- opsi (\\d): Skenario "([^"]+)", Eskalasi "([^"]+)", Twist "([^"]+)"/g)].map(m => ({ skenario: m[2], eskalasi: m[3], twist: m[4] }));
   const gold = { skenario: 'Awalnya sih kamu santai aja', eskalasi: 'Tapi tunggu dulu', twist: 'Tapi anehnya' };
-  const mk = (thing, room, t, o = {}) => ({ ...G, hook: 'Bagaimana jika besok pagi kamu membuka ' + thing + ' ' + room + 'mu, dan semua pohon di luar sudah hilang?',
-    skenario: t.skenario + '. Nggak ada lagi daun yang harus disapu, enak sih, kan.', eskalasi: t.eskalasi + ', siang jadi panas banget. Mitosnya, semua oksigen dari hutan. Faktanya, sekitar separuhnya dari laut. Tanah longsor gara-gara itu. Buah makin langka.',
+  const hooks = [...p.matchAll(/- opsi \\d: (DISCOVERY|DIRECT), dibuka "([^"]+?) …"/g)].map(m => m[2]);
+  const hookOf = (i, thing, room) => mode === 'monoton' && n === 1 ? 'Bayangin kamu membuka ' + thing + ' ' + room + 'mu, dan semua pohon di luar sudah hilang.'
+    : mode === 'aksi' && n === 1 ? 'Bagaimana jika besok pagi kamu masak mi di dapurmu, dan semua pohon hilang?'
+    : /^Pernah/.test(hooks[i]) ? hooks[i] + ' kalau semua pohon di dunia hilang?' : hooks[i] + ' kamu membuka ' + thing + ' ' + room + 'mu, dan semua pohon di luar sudah hilang.';
+  const mk = (thing, room, t, i = 0, o = {}) => ({ ...G, hook: hookOf(i, thing, room),
+    skenario: t.skenario + '. Kamu lihat ' + thing + ' ' + room + 'mu, nggak ada lagi daun yang harus disapu. ' + (mode === 'no-humor' ? 'Enak sih, kan.' : 'Grup WA keluarga heboh sih, kan.'), eskalasi: t.eskalasi + ', siang jadi panas banget. Mitosnya, semua oksigen dari hutan. Faktanya, sekitar separuhnya dari laut. Tanah longsor gara-gara itu. Buah makin langka.',
     twist: t.twist + ', penjual kipas angin justru untung. Dan rumput liar, dong.',
     penutup: 'Sekarang coba kamu lihat ' + thing + ' ' + room + 'mu. Pemandangan hijau itu ternyata penyejuk rumahmu.', ...o, objek: thing + ' ' + room });
   // the length and the duration the prompt sets for each option (DURASI PER OPSI): padded to the middle of what it allows. mode
@@ -336,13 +345,13 @@ let p = ''; process.stdin.on('data', d => { p += d; }); process.stdin.on('end', 
   const KEYS = ['hook', 'skenario', 'eskalasi', 'twist', 'insight', 'penutup', 'cta'];
   const fill = (s, i) => { const o = { ...s, durasi: D[i].d }; while (mode !== 'short' && KEYS.map(k => o[k]).join(' ').length < D[i].n - 15) o.eskalasi += ' Dan itu baru awalnya aja, lho.'; return o; };
   const fmt = s => ['Hook', 'Skenario', 'Eskalasi', 'Twist', 'Insight', 'Penutup', 'CTA'].map(l => l + ': ' + s[l.toLowerCase()]).join('\\n') + '\\nObjek: ' + s.objek + '\\nDurasi: ' + (mode === 'wrong-dur' ? 45 : s.durasi) + ' dtk';
-  const things = [['jendela', 'kamar'], ['pintu', 'dapur'], ['tirai', 'ruang tamu']];
+  const things = [['jendela', 'kamar'], ['pintu', 'teras'], ['tirai', 'ruang tamu']];
   const t = i => (mode === 'stubborn' || (mode === 'golden' && n === 1)) ? gold : mode === 'copy' && n === 1 ? set[0]
     : mode === 'first' && n === 1 && i === 0 ? JSON.parse(process.env.FAKE_FIRST) : set[i] || set[0];
-  let opts = things.map(([a, b], i) => mk(a, b, t(i)));
-  if (mode === 'fix-once' && n === 1) opts = [opts[0], { ...opts[1], twist: 'Penjual kipas senang.' }, mk('lemari', 'kamar', t(2), { twist: t(2).twist + ', warung es justru untung.' })];
+  let opts = things.map(([a, b], i) => mk(a, b, t(i), i));
+  if (mode === 'fix-once' && n === 1) opts = [opts[0], { ...opts[1], twist: 'Penjual kipas senang.' }, mk('kebun', 'rumah', t(2), 2, { twist: t(2).twist + ', warung es justru untung.' })];
   if (mode === 'always-bad') opts = opts.map(o => ({ ...o, insight: 'Pohon itu penting.' }));
-  if (mode === 'dup') opts = [0, 1, 2].map(i => mk('jendela', 'kamar', t(i)));
+  if (mode === 'dup') opts = [0, 1, 2].map(i => mk('jendela', 'kamar', t(i), i));
   process.stdout.write(JSON.stringify({ type: 'result', is_error: false, result: opts.map(fill).map((o, i) => (i + 1) + '.\\n' + fmt(o)).join('\\n\\n'), duration_ms: 5 }));
 });`;
 const TWIST_TURNS = `Twist harus dibuka dengan salah satu transisi: ${G.TRANSISI_TWIST.map(t => `"${t}"`).join(', ')}`;
@@ -374,11 +383,27 @@ describe('suggest for Bagaimana Jika, with a fake CLI', () => {
     expect(r).toMatchObject({ ok: true, count: 3, calls: 2, retried: true });
     expect(r.dropped).toEqual([[TWIST_TURNS], ['kata terlarang untuk judul ini: warung'],
       ['objek "jendela kamar" sudah dipakai opsi lain: pilih benda lain']]);                  // the second answer repeats the first one's object
-    expect(r.options.map(o => T.parseSteps(o).objek).sort()).toEqual(['jendela kamar', 'pintu dapur', 'tirai ruang tamu']);   // shown by duration
+    expect(r.options.map(o => T.parseSteps(o).objek).sort()).toEqual(['jendela kamar', 'pintu teras', 'tirai ruang tamu']);   // shown by duration
     distinct(r);
     const second = prompts()[1];
     expect(second).toContain(`Koreksi: jawaban sebelumnya tidak mengikuti rumus 7 langkah.\n- opsi 2: ${TWIST_TURNS}\n- opsi 3: kata terlarang untuk judul ini: warung`);
     expect(second).toContain('Benda yang sudah dipakai opsi yang lolos: "jendela kamar"; pakai benda lain.');
+  });
+  it('an everyday action that has nothing to do with the premise: asked again with the reason', async () => {
+    const r = await go('aksi');
+    expect(r).toMatchObject({ ok: true, count: 3, calls: 2, warnings: ['', '', ''] });
+    for (const d of r.dropped.slice(0, 3)) expect(d[0]).toMatch(/^Hook tidak kausal \("kamu masak" nggak bikin kamu tahu premisnya\)/);
+    expect(r.hooks.filter(h => h === 'direct').length).toBeLessThanOrEqual(2); expect(r.hooks).not.toContain(null);
+  });
+  it('three hooks that open alike: the third is asked again', async () => {
+    const r = await go('monoton');
+    expect(r).toMatchObject({ ok: true, count: 3, calls: 2 });
+    expect(r.dropped[0][0]).toMatch(/^Hook monoton: dua opsi lain juga dibuka seperti "Bayangin kamu membuka …"/);
+  });
+  it('a joke no Indonesian touchpoint is in: asked again, then shown with a warning, never dropped', async () => {
+    const r = await go('no-humor');
+    expect(r).toMatchObject({ ok: true, count: 3, calls: 2 });
+    for (const w of r.warnings) expect(w).toMatch(/^humor belum kena buat orang Indonesia: pakai satu hal harian mereka \(mantan, grup WA keluarga/);
   });
   it('the golden three transitions together: asked again once with other transitions; the correction passes', async () => {
     const r = await go('golden');
