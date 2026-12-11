@@ -26,7 +26,7 @@ for (const d of fs.readdirSync(path.join(lib, 'styles'), { withFileTypes: true }
 fs.cpSync(path.join(lib, 'styles', 'kafekita-flat', 'engine'), path.join(root, 'styles', 'kafekita-flat', 'engine'), { recursive: true });
 fs.mkdirSync(path.join(root, 'tools'), { recursive: true }); for (const t of ['narration_coverage.py', 'script_lint.mjs']) fs.copyFileSync(path.join(lib, 'tools', t), path.join(root, 'tools', t));
 // the genre rules the lint reads (kinds of what-if scenario, the default CTA) and the example hooks it compares against
-fs.mkdirSync(path.join(root, 'app', 'electron', 'lib'), { recursive: true }); for (const m of ['genre.cjs', 'gaya.cjs', 'beats.cjs']) fs.copyFileSync(path.join(lib, 'app', 'electron', 'lib', m), path.join(root, 'app', 'electron', 'lib', m));
+fs.mkdirSync(path.join(root, 'app', 'electron', 'lib'), { recursive: true }); for (const m of ['genre.cjs', 'gaya.cjs', 'beats.cjs', 'hook.cjs', 'domain.cjs']) fs.copyFileSync(path.join(lib, 'app', 'electron', 'lib', m), path.join(root, 'app', 'electron', 'lib', m));
 fs.mkdirSync(path.join(root, 'docs', 'genre-bagaimana-jika'), { recursive: true }); fs.copyFileSync(path.join(lib, 'docs', 'genre-bagaimana-jika', 'hooks.json'), path.join(root, 'docs', 'genre-bagaimana-jika', 'hooks.json'));
 fs.mkdirSync(path.join(root, 'films'), { recursive: true });
 fs.mkdirSync(userData, { recursive: true });

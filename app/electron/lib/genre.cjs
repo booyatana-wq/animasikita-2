@@ -28,7 +28,7 @@ const TIME_JUMP = ['besok pagi', 'besok', 'tiba tiba', 'mendadak', 'suatu pagi',
 const SCENARIOS = [
   { id: 'KEJUTAN', label: 'Kejutan', hint: 'perubahan mendadak di dunia sekarang; boleh lompat waktu ("besok pagi", "tiba-tiba")', jump: true,
     title: /(?:menjadi|jadi|naik|turun|tiba-tiba|besok|mendadak|berubah|diganti|dilarang|gratis|wajib)/i,
-    marks: [...TIME_JUMP, 'jadi', 'menjadi', 'berubah', 'naik', 'turun', 'diganti', 'dilarang', 'gratis', 'wajib'] },
+    marks: [...TIME_JUMP, 'jadi', 'jadinya', 'menjadi', 'berubah', 'naik', 'turun', 'tembus', 'menginjak', 'menyentuh', 'melonjak', 'anjlok', 'diganti', 'dilarang', 'gratis', 'wajib'] },
   { id: 'KEMAMPUAN', label: 'Kemampuan', hint: 'kamu (atau kita) bisa sesuatu yang mustahil; framing personal, tanpa lompat waktu ("mulai detik ini" boleh: awal kemampuan)', jump: false, onset: true,
     title: /\b(?:bisa|mampu|dapat|punya kekuatan|kekuatan super|tidak perlu|tak perlu)\b/i,
     personal: ['kamu', 'kita', 'aku', 'kalian', 'anda', 'kau'], marks: ['bisa', 'mampu', 'dapat', 'punya', 'tidak perlu', 'tak perlu'] },
@@ -56,7 +56,7 @@ function scenarioFor(title) {
   return SUGGEST.find(id => scenarioOf(id).title.test(t)) || 'KEJUTAN';
 }
 // words common to any hook: never "khas" enough to call two hooks the same (the lint's "hook monoton")
-const GENERIC = ['jadi', 'menjadi', 'bisa', 'dapat', 'punya', 'naik', 'turun', 'mati', 'tanpa', 'dulu', 'besok'];
+const GENERIC = ['jadi', 'menjadi', 'bisa', 'dapat', 'punya', 'naik', 'turun', 'mati', 'tanpa', 'dulu', 'besok', 'jadinya', 'tembus', 'menginjak', 'menyentuh', 'melonjak', 'anjlok'];
 // what renderers and the lint need (regular expressions as their source text)
 const scenarioList = () => SCENARIOS.map(x => ({ id: x.id, label: x.label, hint: x.hint, title: x.title.source }));
 // Bagaimana Jika: every film ends with a spoken call to follow (the wizard's CTA field may replace it)
@@ -221,7 +221,7 @@ const SCRIPT_RUBRIC = {
   'bagaimana-jika': [
     'Point of view: the narrator invites the viewer in as the protagonist ("kamu"), never tells about a third person. Say "kamu" in at least two lines. No named third character ("Bu Tuti", "Pak Darto" or any other name) unless the wizard gave one (beats.json "character"); then that name is said or shown in at least one line and stays the same person all film long.',
     'Tone: a chat with a friend (the narration style in the brief), relaxed, dramatic, a little imaginative: at least one sensory moment ("kamu lihat", "kamu dengar", "kamu (mulai) merasakan", "kamu cek", "kamu buka", "kamu pegang") and one dramatic turn (the transitions below are the turns).',
-    'Hook (0–5 s, about 75 characters): an invitation to imagine in the first line, starting "Bayangin kamu …", "Coba bayangin …", "Kalau kamu …", "Andaikan …" or "Bagaimana jika kamu …?"; not a statement and not a statistic. The framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
+    'Hook (0–5 s, about 75 characters): an invitation to imagine in the first line, starting "Bayangin kamu …", "Coba bayangin …" or "Pernah bayangin gak …?" ("Bagaimana jika kamu …?" only for a discovery); not a statement and not a statistic. It is causal: the viewer discovers the premise through a channel that would really tell them, or the hook asks about it directly; never an everyday action unrelated to the premise. The framing follows the kind of scenario (beats.json "scenario", see below), in your own words.',
     `Transitions (so the narration never sounds like a template): the scenario, the escalation and the twist each open with ONE transition of their list, a different one for every film (the brief names this film's; never the first of all three lists, ${quoted([TRANSISI_SKENARIO[0], TRANSISI_ESKALASI[0], TRANSISI_TWIST[0]])}, together). Never the same transition twice in a row in one script, two lines of one beat included. Scenario: ${quoted(TRANSISI_SKENARIO)}. Escalation: ${quoted(TRANSISI_ESKALASI)} ("Beberapa hari kemudian" takes any unit of time). Twist: ${quoted(TRANSISI_TWIST)}.`,
     'Scenario (its transition, then): you (the viewer) shrug it off, feel relieved or carry on as usual, one small upside, and the thing at home from the hook again; your own home and life (not a profession such as a researcher or a doctor unless the title asks).',
     'Escalation (its transition, then): time passes ("beberapa minggu kemudian" when the transition does not say it), then three consequences, each heavier, the last one touching your own life, each a concrete object or action (for rising prices: the price-tag montage helper, makePriceMontage).',

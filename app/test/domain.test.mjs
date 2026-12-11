@@ -140,7 +140,7 @@ describe('the ant title: an everyday yard, not a lab', () => {
   it('the prompt: the viewer\'s home, the seven steps, no lab, the ant example left out (same subject), the time jump allowed', () => {
     const p = T.topicPrompt({ title: ANT, dur: 60, style: doodle, genre: W });
     expect(p).toContain('Jenis skenario: HILANG_ADA');
-    expect(p).toContain('1) Hook: Bagaimana jika [waktu dekat, mis. besok pagi atau malam ini] kamu');
+    expect(p).toContain('1) Hook: (a) DISCOVERY: Bayangin [waktu dekat, mis. besok pagi atau malam ini] kamu');
     // named once each, to forbid them
     expect(p.replace('(bukan peneliti, ilmuwan atau dokter)', '').replace(/Kata "doodle", "lab".*?menyebutnya\./, '')).not.toMatch(LAB);
     expect(p).not.toMatch(/mis\. HP-mu|kamu ada di pihak mana|toples gula|kutu daun/);     // the owner's own ant script is not shown for ants
@@ -151,18 +151,18 @@ describe('the ant title: an everyday yard, not a lab', () => {
     const b = buildBrief(validate({ title: ANT, topic: 'Kamu bangun, halaman tanpa semut.', dur: 60, style: 'doodle-cerita', voiceId: 'abcdefgh12', speed: 1.1, genre: W }, [doodle], {}), 'semut');
     expect(b).toContain('- Domain (detected from the title): EKOLOGI');
     expect(b).toContain('- The owner\'s seven-step formula');
-    expect(b).toContain('- Personal object (the thing at home named in the hook; it comes back in the penutup)');
+    expect(b).toContain('- Personal object (a thing of the viewer: the channel of a discovery hook, or after a direct question the thing the skenario brings in; it comes back in the penutup)');
     expect(b).toContain('- Twist (an unexpected party that gains or thrives because of the premise, opened with this film\'s twist transition)');
     expect(b).toMatch(/- Transitions \(the narration must not sound like a template\): this film opens the skenario with "[^"]+", the eskalasi with "[^"]+" and the twist with "[^"]+" \(picked at random for this film\)/);
     expect(b).not.toMatch(/sugar jar|a new threat to us|Open on the side that feels good/);
     expect(b).toContain('HILANG_ADA (Hilang / ada): sesuatu lenyap (atau muncul) dari dunia: disappearance; boleh lompat waktu');
     const hint = id => B.beatsFile({ genre: W, dur: 60 }).beats.find(x => x.id === id).hint;
-    expect(hint('hook')).toMatch(/^"Bagaimana jika \[waktu dekat\] kamu/);
+    expect(hint('hook')).toMatch(/^hook kausal: kamu menemukan premisnya/);
     expect(hint('skenario')).toMatch(/^dibuka dengan transisi skenario film ini/);
     expect(hint('eskalasi')).toMatch(/^dibuka dengan transisi eskalasi film ini \(satu dari TRANSISI_ESKALASI\), waktu berlalu/);
     expect(hint('twist')).toMatch(/^dibuka dengan transisi twist film ini \(satu dari TRANSISI_TWIST\)/);
     expect(hint('insight')).toMatch(/^"Jadi \[topik\] bukan cuma soal/);
-    expect(hint('penutup')).toMatch(/^"Sekarang coba kamu lihat \[benda dari hook\]\."/);
+    expect(hint('penutup')).toMatch(/^"Sekarang coba kamu lihat \[objek personal\]\."/);
     expect(hint('cta')).toMatch(/^hanya kalimat ajakan/);
   });
   it('the owner\'s ant script passes the linter: "besok pagi kamu bangun" is allowed for HILANG_ADA, nothing FAILs', () => {
@@ -188,6 +188,7 @@ describe('the ant title: an everyday yard, not a lab', () => {
       const r = lintScript(dir, { strict: true, others: [] }), c = id => r.checks.find(x => x.id === id);
       expect(r.checks.filter(x => x.status === 'FAIL'), JSON.stringify(r.checks.filter(x => x.status === 'FAIL'))).toEqual([]);
       expect(c('framing')).toMatchObject({ status: 'PASS', detail: 'HILANG_ADA: "tidak ada" (lompat waktu "besok pagi" boleh)' });
+      expect(c('hook_kausal')).toMatchObject({ status: 'PASS', detail: expect.stringMatching(/^DISCOVERY/) });   // the owner's own hook already was one
       for (const id of ['objek', 'twist', 'penutup_tanya', 'dramatis', 'hook_imajinatif', 'pov_kamu', 'cta']) expect(c(id).status, `${id}: ${c(id).detail}`).toBe('PASS');
       this_report = r.checks.map(x => `${x.status.padEnd(4)} ${x.id.padEnd(15)} ${x.detail}`).join('\n');
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }

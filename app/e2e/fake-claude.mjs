@@ -29,7 +29,7 @@ if (args.includes('--output-format') && args[args.indexOf('--output-format') + 1
   if (['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELEVENLABS_API_KEY'].some(k => process.env[k])) problems.push('env');
   if (path.basename(process.cwd()) !== 'topic-cwd') problems.push('cwd');
   const whatif = /RUMUS 7 LANGKAH/.test(brief);                       // Bagaimana Jika: the seven-step formula (topics.cjs)
-  if (whatif ? !/Objek: <benda dari hook>/.test(brief) || !/VARIASI TRANSISI/.test(brief) || !/DURASI PER OPSI/.test(brief) || !/kayak ngobrol sama teman/.test(brief) : !/TEPAT 3 opsi/.test(brief) || !/anti-abstrak/.test(brief) || !/Larangan: kalimat pengisi/.test(brief)) problems.push('prompt');
+  if (whatif ? !/Objek: <objek personal>/.test(brief) || !/HOOK KAUSAL/.test(brief) || !/Humor: <kalimat/.test(brief) || !/VARIASI TRANSISI/.test(brief) || !/DURASI PER OPSI/.test(brief) || !/kayak ngobrol sama teman/.test(brief) : !/TEPAT 3 opsi/.test(brief) || !/anti-abstrak/.test(brief) || !/Larangan: kalimat pengisi/.test(brief)) problems.push('prompt');
   if (problems.length) res('fake-claude topics: ' + problems.join(','), true);
   await sleep(1500);
   if (/GAGAL/.test(title)) res('something went wrong upstream', true);
@@ -38,15 +38,17 @@ if (args.includes('--output-format') && args[args.indexOf('--output-format') + 1
   if (whatif) {                                                      // three options that pass the formula's checks, for the trees,
     // each with the transitions the prompt sets for it ("- opsi N: Skenario …, Eskalasi …, Twist …"), as a model that follows it
     const set = [...brief.matchAll(/- opsi (\d): Skenario "([^"]+)", Eskalasi "([^"]+)", Twist "([^"]+)"/g)].map(m => m.slice(2));
+    // a hook of the form and the opening the prompt sets ("- opsi N: DISCOVERY, dibuka …"), and a joke an Indonesian viewer knows
+    const hooks = [...brief.matchAll(/- opsi \d: (?:DISCOVERY|DIRECT), dibuka "([^"]+?) …"/g)].map(m => m[1]);
     // and each as long as the duration the prompt sets for it ("- opsi N: Durasi: 76 dtk → total 975 sampai 1191 karakter")
     const durs = [...brief.matchAll(/- opsi \d: Durasi: (\d+) dtk → total (\d+) sampai (\d+) karakter/g)].map(m => ({ d: +m[1], n: (+m[2] + +m[3]) / 2 }));
     const fit = (text, { d, n }) => { let t = text; while (t.replace(/\n/g, ' ').replace(/\w+: /g, '').length < n) t = t.replace('Buah makin langka.', 'Buah makin langka. Dan itu baru awalnya aja, lho.'); return `${t}\nDurasi: ${d} dtk`; };
-    const one = (thing, room, [sk, es, tw] = set[0] || [], i = 0) => fit([`Hook: Bagaimana jika besok pagi kamu membuka ${thing} ${room}mu, dan semua pohon di luar sudah hilang?`,
-      `Skenario: ${sk}. Nggak ada lagi daun yang harus disapu, enak sih, kan.`, `Eskalasi: ${es}, siang jadi panas banget. Mitosnya, semua oksigen kita dari hutan. Faktanya, sekitar separuhnya dari laut. Tanah longsor gara-gara itu. Buah makin langka.`,
+    const one = (thing, room, [sk, es, tw] = set[0] || [], i = 0) => fit([/^Pernah/.test(hooks[i]) ? 'Hook: Pernah bayangin gak kalau semua pohon di dunia hilang?' : `Hook: ${hooks[i] || 'Bayangin'} besok pagi kamu membuka ${thing} ${room}mu, dan semua pohon di luar sudah hilang.`,
+      `Skenario: ${sk}. Kamu lihat ${thing} ${room}mu, nggak ada lagi daun yang harus disapu. Grup WA keluarga langsung heboh sih, kan.`, `Eskalasi: ${es}, siang jadi panas banget. Mitosnya, semua oksigen kita dari hutan. Faktanya, sekitar separuhnya dari laut. Tanah longsor gara-gara itu. Buah makin langka.`,
       `Twist: ${tw}, penjual kipas angin justru untung. Rumput liar juga, dong.`, 'Insight: Jadi pohon bukan cuma soal teduh. Ternyata mereka penjaga udara dan air.',
       `Penutup: Sekarang coba kamu lihat ${thing} ${room}mu. Pemandangan hijau itu ternyata penyejuk rumahmu.`,
-      'CTA: Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau semua pohon hilang? Komen di bawah, dan jangan lupa follow.', `Objek: ${thing} ${room}`].join('\n'), durs[i]);
-    res(['1.', one('jendela', 'kamar', set[0], 0), '2.', one('pintu', 'dapur', set[1], 1), '3.', one('tirai', 'ruang tamu', set[2], 2)].join('\n'));
+      'CTA: Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau semua pohon hilang? Komen di bawah, dan jangan lupa follow.', `Objek: ${thing} ${room}`, 'Humor: Grup WA keluarga langsung heboh sih, kan.'].join('\n'), durs[i]);
+    res(['1.', one('jendela', 'kamar', set[0], 0), '2.', one('pintu', 'teras', set[1], 1), '3.', one('tirai', 'ruang tamu', set[2], 2)].join('\n'));
   }
   if (/DUA/.test(title)) res(`1. Pesan utama: opsi satu ${tag}. Di meja: toples dan timbangan.\n2. Pesan utama: opsi dua ${tag}. Di meja: kalender dan kantong.`);
   const cfile = path.join(process.cwd(), '.fake-topics-count'); const n = (fs.existsSync(cfile) ? Number(fs.readFileSync(cfile, 'utf8')) : 0) + 1; fs.writeFileSync(cfile, String(n));

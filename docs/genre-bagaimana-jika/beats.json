@@ -9,7 +9,7 @@
    "id": "hook",
    "fn": "hook",
    "label": "Hook: ajakan berimajinasi",
-   "hint": "\"Bagaimana jika [waktu dekat] kamu [aksi dengan benda di rumah yang mewakili topik], dan [premis terjadi]?\", diucapkan di baris pertama, paling lama 5 detik",
+   "hint": "hook kausal: kamu menemukan premisnya lewat kanal yang masuk akal (\"Bayangin kamu …\"), atau pertanyaan langsung (\"Pernah bayangin gak …?\"); tanpa aksi-benda yang nggak ada hubungannya; diucapkan di baris pertama, paling lama 5 detik",
    "t": [
     0,
     5
@@ -22,7 +22,7 @@
    "id": "skenario",
    "fn": "skenario",
    "label": "Skenario",
-   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil (boleh satu celetukan lucu) dan benda dari hook; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
+   "hint": "dibuka dengan transisi skenario film ini (brief: Transitions; satu dari genre.cjs TRANSISI_SKENARIO), lalu reaksi pertama (meremehkan, lega atau menjalani seperti biasa), satu sisi positif kecil (boleh satu celetukan lucu) dan objek personalnya; satu momen indrawi (\"kamu lihat …\"); angka ilustrasi bulat (FACTS.md: ilustrasi)",
    "t": [
     5,
     14.1
@@ -74,7 +74,7 @@
    "id": "penutup",
    "fn": "penutup",
    "label": "Penutup: benda dari hook",
-   "hint": "\"Sekarang coba kamu lihat [benda dari hook].\" dengan arti barunya (serius dan reflektif, tanpa humor), lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
+   "hint": "\"Sekarang coba kamu lihat [objek personal].\" dengan arti barunya (serius dan reflektif, tanpa humor), lalu pertanyaan ke penonton persis seperti beats.json \"ask\", sebagai baris terakhir beat ini: dunia hidup, karakter bereaksi, kamera push-in, TANPA tombol; tanpa disclaimer dan tanpa label layar",
    "t": [
     43.2,
     56

@@ -98,9 +98,9 @@ describe('the genre, the wizard and the brief', () => {
   });
   it('the topic prompt: the owner\'s seven-step formula, the viewer as the protagonist, the thing at home, the unexpected party', () => {
     const p = topicPrompt({ title: form.title, dur: 60, style: styles.find(s => s.slug === 'doodle-cerita'), genre: W });
-    for (const x of ['Tujuan konten: Bagaimana Jika', 'Jenis skenario: KEJUTAN', 'RUMUS 7 LANGKAH', '1) Hook: Bagaimana jika [waktu dekat', '2) Skenario: [transisi skenario]', '3) Eskalasi: [transisi eskalasi]',
-      '4) Twist: [transisi twist]', 'VARIASI TRANSISI', '- opsi 3: Skenario "', '5) Insight: Jadi [topik] bukan cuma soal', '6) Penutup: Sekarang coba kamu lihat [benda dari hook]', '7) CTA: Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau',
-      'Penonton ("kamu") adalah tokohnya', 'tanpa tokoh ketiga bernama', 'Twist: pihak tak terduga yang justru untung', 'Jangan mengarang fakta sains', 'DURASI PER OPSI', 'Ikuti STRUKTURNYA, bukan kalimat, objek, atau adegannya.', 'Objek: <benda dari hook>'])
+    for (const x of ['Tujuan konten: Bagaimana Jika', 'Jenis skenario: KEJUTAN', 'RUMUS 7 LANGKAH', '1) Hook: (a) DISCOVERY: Bayangin [waktu dekat', 'HOOK KAUSAL (wajib)', '2) Skenario: [transisi skenario]', '3) Eskalasi: [transisi eskalasi]',
+      '4) Twist: [transisi twist]', 'VARIASI TRANSISI', '- opsi 3: Skenario "', '5) Insight: Jadi [topik] bukan cuma soal', '6) Penutup: Sekarang coba kamu lihat [objek]', '7) CTA: Menurut kamu, apa hal pertama yang bakal kamu lakuin kalau',
+      'Penonton ("kamu") adalah tokohnya', 'tanpa tokoh ketiga bernama', 'Twist: pihak tak terduga yang justru untung', 'Jangan mengarang fakta sains', 'DURASI PER OPSI', 'Ikuti STRUKTURNYA, bukan kalimat, objek, atau adegannya.', 'Objek: <objek personal>', 'Humor: <kalimat humornya'])
       expect(p, x).toContain(x);
     expect(p).not.toContain('Tokoh: <nama>');
     expect(p).not.toMatch(/ramalan/);                                                       // no spoken disclaimer asked for
