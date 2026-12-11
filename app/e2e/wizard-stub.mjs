@@ -58,10 +58,10 @@ try {
   await sel.locator('option').first().waitFor({ state: 'attached', timeout: 20000 });
   const groups = await sel.locator('optgroup').evaluateAll(g => g.map(x => [x.label, x.children.length]));
   step('styles: "Style saya" first, then the library', groups[0][0] === 'Style saya' && groups[1][0] === 'Library' && groups[1][1] > 50, JSON.stringify(groups));
-  step('a new film: 60 s, delivery "Ngobrol" (conversational), voice Dimas at speed 1', (await win.getByTestId('w-dur').inputValue()) === '60' && (await win.getByTestId('w-delivery').inputValue()) === 'conversational'
-    && (await win.getByTestId('w-voice').inputValue()) === 'Da9mBQXUDjGbMqGMf3IC' && (await win.getByTestId('w-speed').inputValue()) === '1', await win.getByTestId('w-delivery-hint').innerText());
+  step('a new film: 60 s, delivery "Ngobrol" (conversational), voice Genesius at speed 1', (await win.getByTestId('w-dur').inputValue()) === '60' && (await win.getByTestId('w-delivery').inputValue()) === 'conversational'
+    && (await win.getByTestId('w-voice').inputValue()) === '2lcxSPWqG78QhJnKPyMX' && (await win.getByTestId('w-speed').inputValue()) === '1', await win.getByTestId('w-delivery-hint').innerText());
   await win.getByTestId('w-delivery').selectOption('narator');
-  step('the narrator (the old style) brings back Genesius at 1.1', (await win.getByTestId('w-voice').inputValue()) === '2lcxSPWqG78QhJnKPyMX' && (await win.getByTestId('w-speed').inputValue()) === '1.1', await win.getByTestId('w-delivery-hint').innerText());
+  step('the narrator (the old style) brings back Genesius at 1.1, stability .5', (await win.getByTestId('w-voice').inputValue()) === '2lcxSPWqG78QhJnKPyMX' && (await win.getByTestId('w-speed').inputValue()) === '1.1' && /stability 0\.5 · style 0 /.test(await win.getByTestId('w-delivery-hint').innerText()), await win.getByTestId('w-delivery-hint').innerText());
   await win.getByTestId('w-delivery').selectOption('conversational');
   step('default style is KafeKita Flat', (await sel.inputValue()) === 'kafekita-flat');
   const genre = win.getByTestId('w-genre');

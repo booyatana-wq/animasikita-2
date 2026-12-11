@@ -1,12 +1,13 @@
 // How a film's voice speaks (its delivery): the ElevenLabs voice and settings, kept with the film as films/<slug>/voice.json, which
-// core/tts/elevenlabs.py reads beside lines.json. New films get "conversational": a friend talking, not a news anchor. A film
+// core/tts/elevenlabs.py reads beside lines.json. New films get "conversational": a friend talking, not a news anchor
+// (Genesius, the owner's choice of three samples, 11 Dec 2026). A film
 // without voice.json (made before this) keeps the voice and speed of Settings. Never a key. Pure, except filmVoice().
 const fs = require('fs');
 const path = require('path');
 
 const MODEL = 'eleven_multilingual_v2';
 const DELIVERIES = [
-  { id: 'conversational', label: 'Ngobrol (santai, seperti teman)', voice: 'Dimas', voice_id: 'Da9mBQXUDjGbMqGMf3IC', model: MODEL, stability: .35, similarity_boost: .75, style: .4, use_speaker_boost: true, speed: 1 },
+  { id: 'conversational', label: 'Ngobrol (santai, seperti teman)', voice: 'Genesius', voice_id: '2lcxSPWqG78QhJnKPyMX', model: MODEL, stability: .35, similarity_boost: .75, style: .4, use_speaker_boost: true, speed: 1 },
   { id: 'narator', label: 'Narator (gaya lama)', voice: 'Genesius', voice_id: '2lcxSPWqG78QhJnKPyMX', model: MODEL, stability: .5, similarity_boost: .75, style: 0, use_speaker_boost: true, speed: 1.1 },
 ];
 const DEFAULT = 'conversational';

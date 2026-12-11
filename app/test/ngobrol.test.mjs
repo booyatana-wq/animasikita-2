@@ -19,7 +19,7 @@ const { buildEnv } = require('../electron/lib/env.cjs');
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const { lintScript } = await import(pathToFileURL(path.join(ROOT, 'tools', 'script_lint.mjs')).href);
 const W = 'bagaimana-jika', doodle = { slug: 'doodle-cerita', name: 'Doodle Cerita', hasEngine: true };
-const form = { title: 'Bagaimana jika semua pohon menghilang?', topic: 'Kamu bangun, pohon hilang semua.', dur: 90, style: 'doodle-cerita', voiceId: 'Da9mBQXUDjGbMqGMf3IC', speed: 1, genre: W };
+const form = { title: 'Bagaimana jika semua pohon menghilang?', topic: 'Kamu bangun, pohon hilang semua.', dur: 90, style: 'doodle-cerita', voiceId: '2lcxSPWqG78QhJnKPyMX', speed: 1, genre: W };
 
 let dir;
 beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ngobrol-')); });
@@ -110,8 +110,8 @@ describe('the duration of a film: the wizard\'s list, or a topic\'s own', () => 
   it('the brief: the duration, the T2 tier, the chat rule, the fact, the myth, the joke and the serious penutup, the voice', () => {
     const b = buildBrief(validate({ ...form, dur: 87 }, [doodle], {}), 'pohon');
     for (const s of ['- Duration: 87.0 s', 'tier T2', '--dur 87', GY.RULE_EN, GY.PARTS_EN, 'One fact and one myth', 'said seriously and reflectively, with no joke',
-      'voice Da9mBQXUDjGbMqGMf3IC, speed 1, model eleven_multilingual_v2; delivery "conversational" (stability 0.35, similarity_boost 0.75, style 0.4, speaker boost on: a friend talking, not a news anchor)',
-      'films/pohon/voice.json', '--config "$HERE/voice.json" --voice "${EL_VOICE:-Da9mBQXUDjGbMqGMf3IC}" --model "${EL_MODEL:-eleven_multilingual_v2}" --speed "${EL_SPEED:-1}"',
+      'voice 2lcxSPWqG78QhJnKPyMX, speed 1, model eleven_multilingual_v2; delivery "conversational" (stability 0.35, similarity_boost 0.75, style 0.4, speaker boost on: a friend talking, not a news anchor)',
+      'films/pohon/voice.json', '--config "$HERE/voice.json" --voice "${EL_VOICE:-2lcxSPWqG78QhJnKPyMX}" --model "${EL_MODEL:-eleven_multilingual_v2}" --speed "${EL_SPEED:-1}"',
       'lines.json, beats.json, voice.json, src/', 'gaya_ngobrol', 'bakal kamu lakuin kalau']) expect(b, s).toContain(s);
     expect(b).not.toContain('avoid colloquial words starting with "ng-"');
     // every genre speaks as a chat; only the what-if asks for the fact and the myth
@@ -124,19 +124,19 @@ describe('the conversational voice', () => {
   it('a new film speaks conversationally unless the form says otherwise; its voice.json', () => {
     expect(V.DEFAULT).toBe('conversational');
     const v = validate(form, [doodle], {}); expect(v.delivery).toBe('conversational');
-    expect(V.voiceFile(v.delivery, { voiceId: v.voiceId, speed: v.speed })).toEqual({ version: 1, delivery: 'conversational', voice_id: 'Da9mBQXUDjGbMqGMf3IC', model: 'eleven_multilingual_v2',
+    expect(V.voiceFile(v.delivery, { voiceId: v.voiceId, speed: v.speed })).toEqual({ version: 1, delivery: 'conversational', voice_id: '2lcxSPWqG78QhJnKPyMX', model: 'eleven_multilingual_v2',
       stability: .35, similarity_boost: .75, style: .4, use_speaker_boost: true, speed: 1 });
     expect(V.voiceFile('narator')).toMatchObject({ voice_id: '2lcxSPWqG78QhJnKPyMX', stability: .5, style: 0, speed: 1.1 });
     expect(validate({ ...form, delivery: 'narator' }, [doodle], {}).delivery).toBe('narator');
     expect(() => validate({ ...form, delivery: 'berita' }, [doodle], {})).toThrow(/Gaya suara/);
   });
   it('a build uses the film\'s own voice before Settings\'; a film without voice.json keeps Settings\'', () => {
-    const set = { voiceId: '2lcxSPWqG78QhJnKPyMX', speed: 1.1 };
+    const set = { voiceId: 'Da9mBQXUDjGbMqGMf3IC', speed: 1.1 };          // Settings' voice, another one than the film's
     expect(V.filmVoice(dir)).toBe(null);
     const before = buildEnv({}, {}, { ...set, ...(V.filmVoice(dir) || {}) }, '');
-    expect(before).toMatchObject({ EL_VOICE: '2lcxSPWqG78QhJnKPyMX', EL_SPEED: '1.1' }); expect(before).not.toHaveProperty('EL_MODEL');
+    expect(before).toMatchObject({ EL_VOICE: 'Da9mBQXUDjGbMqGMf3IC', EL_SPEED: '1.1' }); expect(before).not.toHaveProperty('EL_MODEL');
     write('voice.json', V.voiceFile('conversational'));
-    expect(buildEnv({}, {}, { ...set, ...V.filmVoice(dir) }, '')).toMatchObject({ EL_VOICE: 'Da9mBQXUDjGbMqGMf3IC', EL_SPEED: '1', EL_MODEL: 'eleven_multilingual_v2' });
+    expect(buildEnv({}, {}, { ...set, ...V.filmVoice(dir) }, '')).toMatchObject({ EL_VOICE: '2lcxSPWqG78QhJnKPyMX', EL_SPEED: '1', EL_MODEL: 'eleven_multilingual_v2' });
     write('voice.json', { voice_id: 'x; rm', speed: 9, model: 'a b' }); expect(V.filmVoice(dir)).toEqual({});
     write('voice.json', '{ broken'); expect(V.filmVoice(dir)).toBe(null);
   });
@@ -162,7 +162,7 @@ describe('the conversational voice', () => {
       expect(a.body, a.out).toMatchObject({ voice: 'EnvVoice123', model_id: 'eleven_multilingual_v2', voice_settings: { stability: .5, similarity_boost: .75, style: 0, use_speaker_boost: true, speed: 1 } });
       write('voice.json', V.voiceFile('conversational'));
       const b = await tts();
-      expect(b.body, b.out).toMatchObject({ voice: 'Da9mBQXUDjGbMqGMf3IC', voice_settings: { stability: .35, similarity_boost: .75, style: .4, use_speaker_boost: true, speed: 1 } });
+      expect(b.body, b.out).toMatchObject({ voice: '2lcxSPWqG78QhJnKPyMX', voice_settings: { stability: .35, similarity_boost: .75, style: .4, use_speaker_boost: true, speed: 1 } });
       const c = await tts('--voice', 'CliVoice123', '--speed', '1.1');
       expect(c.body, c.out).toMatchObject({ voice: 'CliVoice123', voice_settings: { stability: .35, style: .4, speed: 1.1 } });
       write('lines.json', [{ id: 'v1', text: 'Nah, halo.', stability: .6 }]);

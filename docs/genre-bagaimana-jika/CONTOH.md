@@ -143,7 +143,7 @@ Fakta di dua naskah itu: ±20 kuadriliun semut (Schultheiss dkk., PNAS 2022); ma
 
 ## Suara ngobrol
 
-Film baru memakai gaya suara `conversational`: `films/<slug>/voice.json` (ditulis Render Studio, dibaca `core/tts/elevenlabs.py`) berisi voice Dimas, eleven_multilingual_v2, stability 0.35, similarity_boost 0.75, style 0.4, speaker boost, speed 1.0. Pilihan **Narator (gaya lama)** di wizard mengembalikan Genesius 1.1. Film lama tidak punya `voice.json` dan tidak berubah.
+Film baru memakai gaya suara `conversational`: `films/<slug>/voice.json` (ditulis Render Studio, dibaca `core/tts/elevenlabs.py`) berisi voice Genesius, eleven_multilingual_v2, stability 0.35, similarity_boost 0.75, style 0.4, speaker boost, speed 1.0. Pilihan **Narator (gaya lama)** di wizard mengembalikan setelan lama (Genesius 1.1, stability 0.5, style 0). Film lama tidak punya `voice.json` dan tidak berubah.
 
 ## Tiga naskah contoh dari tiga domain
 
